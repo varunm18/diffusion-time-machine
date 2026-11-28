@@ -6,7 +6,11 @@ from pathlib import Path
 from PIL import Image
 import numpy as np
 
-from scripts.splat_mvgen_year import prepare_aligned_year_workspace, prepare_workspace
+from scripts.splat_mvgen_year import (
+    _expand_and_fix_dust3r_transforms,
+    prepare_aligned_year_workspace,
+    prepare_workspace,
+)
 
 
 def test_prepare_workspace(tmp_path: Path):
@@ -77,3 +81,37 @@ def test_prepare_aligned_year_workspace(tmp_path: Path):
     assert (ws_2021 / "sparse" / "0" / "points3D.ply").exists()
     img_2021 = np.array(Image.open(ws_2021 / "images" / "frame_00.png"))
     assert img_2021[0, 0, 2] == 255 and img_2021[0, 0, 0] == 0
+
+
+def test_expand_and_fix_dust3r_transforms(tmp_path: Path):
+    """Verify DUSt3R cropped transforms (512x384) expand to actual 512x512 and interpolate missing frames."""
+    year_dir = tmp_path / "2016"
+    year_dir.mkdir()
+    all_frames = []
+    for i in range(3):
+        p = year_dir / f"frame_{i:02d}.png"
+        Image.new("RGB", (512, 512), color="white").save(p)
+        all_frames.append(p)
+
+    ws = tmp_path / "ws"
+    ws.mkdir()
+    c0 = np.eye(4)
+    c2 = np.eye(4)
+    c2[0, 3] = 2.0
+    transforms_path = ws / "transforms.json"
+    transforms_path.write_text(json.dumps({
+        "fl_x": 1000.0, "fl_y": 1000.0, "cx": 256.0, "cy": 192.0, "w": 512, "h": 384,
+        "frames": [
+            {"file_path": "images/frame_00.png", "fl_x": 1000.0, "fl_y": 1000.0, "cx": 256.0, "cy": 192.0, "w": 512, "h": 384, "transform_matrix": c0.tolist()},
+            {"file_path": "images/frame_02.png", "fl_x": 1000.0, "fl_y": 1000.0, "cx": 256.0, "cy": 192.0, "w": 512, "h": 384, "transform_matrix": c2.tolist()},
+        ],
+    }))
+
+    _expand_and_fix_dust3r_transforms(transforms_path, all_frames, ws, expand_all=True)
+
+    meta = json.loads(transforms_path.read_text())
+    assert meta["w"] == 512 and meta["h"] == 512 and meta["cy"] == 256.0
+    assert len(meta["frames"]) == 3
+    assert (ws / "images" / "frame_01.png").exists()
+    mid_c2w = np.array(meta["frames"][1]["transform_matrix"])
+    assert np.isclose(mid_c2w[0, 3], 1.0)

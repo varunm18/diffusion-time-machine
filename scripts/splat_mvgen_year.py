@@ -25,7 +25,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import numpy as np
+from PIL import Image
 from plyfile import PlyData, PlyElement
+from scipy.spatial.transform import Rotation, Slerp
 
 from src.viz import DUST3R, GSplat, MSplat, visualize, visualize_timeline
 
@@ -178,12 +180,88 @@ def prepare_workspace(
     return workspace
 
 
+def _expand_and_fix_dust3r_transforms(
+    transforms_path: Path,
+    all_frames: list[Path],
+    workspace: Path,
+    expand_all: bool = True,
+) -> None:
+    """Fix DUSt3R's cropped principal point/size to match actual images and SLERP-fill remaining frames."""
+    with open(transforms_path, "r") as f:
+        meta = json.load(f)
+
+    actual_w, actual_h = Image.open(all_frames[0]).size
+    solved_by_name = {Path(fr["file_path"]).name: fr for fr in meta.get("frames", [])}
+
+    key_indices, key_c2ws, key_flx, key_fly = [], [], [], []
+    for idx, p in enumerate(all_frames):
+        fr = solved_by_name.get(p.name)
+        if fr is not None:
+            key_indices.append(idx)
+            key_c2ws.append(np.array(fr["transform_matrix"], dtype=np.float64))
+            key_flx.append(float(fr.get("fl_x", meta.get("fl_x", 800.0))))
+            key_fly.append(float(fr.get("fl_y", meta.get("fl_y", 800.0))))
+
+    if not key_indices:
+        return
+
+    key_indices_arr = np.array(key_indices, dtype=float)
+    key_pos = np.array([m[:3, 3] for m in key_c2ws])
+    slerp = Slerp(key_indices_arr, Rotation.from_matrix([m[:3, :3] for m in key_c2ws])) if len(key_indices) > 1 else None
+
+    target_entries = list(enumerate(all_frames)) if expand_all else [(i, all_frames[i]) for i in key_indices]
+    new_frames = []
+    for idx, src_path in target_entries:
+        if src_path.name in solved_by_name:
+            fr = solved_by_name[src_path.name]
+            c2w = np.array(fr["transform_matrix"], dtype=np.float64)
+            fl_x = float(fr.get("fl_x", key_flx[0]))
+            fl_y = float(fr.get("fl_y", key_fly[0]))
+        else:
+            clamped = float(np.clip(idx, key_indices_arr[0], key_indices_arr[-1]))
+            c2w = np.eye(4, dtype=np.float64)
+            c2w[:3, 3] = [np.interp(clamped, key_indices_arr, key_pos[:, d]) for d in range(3)]
+            c2w[:3, :3] = slerp([clamped]).as_matrix()[0] if slerp is not None else key_c2ws[0][:3, :3]
+            fl_x = float(np.interp(clamped, key_indices_arr, key_flx))
+            fl_y = float(np.interp(clamped, key_indices_arr, key_fly))
+
+        new_frames.append({
+            "file_path": f"images/{src_path.name}",
+            "fl_x": fl_x,
+            "fl_y": fl_y,
+            "cx": actual_w / 2.0,
+            "cy": actual_h / 2.0,
+            "w": actual_w,
+            "h": actual_h,
+            "transform_matrix": c2w.tolist(),
+        })
+
+    if expand_all and len(new_frames) > len(key_indices):
+        images_dir = workspace / "images"
+        if images_dir.is_symlink():
+            images_dir.unlink()
+        elif images_dir.exists():
+            shutil.rmtree(images_dir)
+        images_dir.mkdir(parents=True, exist_ok=True)
+        for _, src_path in target_entries:
+            shutil.copy2(src_path, images_dir / src_path.name)
+
+    meta["fl_x"], meta["fl_y"] = new_frames[0]["fl_x"], new_frames[0]["fl_y"]
+    meta["cx"], meta["cy"] = actual_w / 2.0, actual_h / 2.0
+    meta["w"], meta["h"] = actual_w, actual_h
+    meta["frames"] = new_frames
+    with open(transforms_path, "w") as f:
+        json.dump(meta, f, indent=2)
+    print(f"[mvgen->3dgs] Updated transforms.json to {actual_w}x{actual_h} across {len(new_frames)} views")
+
+
 def prepare_dust3r_workspace(
     path_dir: Path,
     year: str,
     workspace: Path,
     keyframes: int = 12,
     max_points: int = 200_000,
+    expand_all: bool = True,
     opengl_poses: bool = True,
     device: str | None = None,
 ) -> Path:
@@ -216,6 +294,9 @@ def prepare_dust3r_workspace(
     dust3r = DUST3R(device=device)
     dust3r.run(image_dir=keyframe_dir, output_workspace=workspace)
     _subsample_ply(workspace / "sparse" / "0" / "points3D.ply", max_points=max_points)
+    _expand_and_fix_dust3r_transforms(
+        workspace / "transforms.json", all_frames, workspace, expand_all=expand_all
+    )
     if opengl_poses:
         _flip_transforms_to_opengl(workspace / "transforms.json")
     return workspace
@@ -279,17 +360,23 @@ def main(argv: list[str] | None = None) -> None:
                         help="Use mini-DUSt3R on keyframes of the anchor year for a dense surface point cloud")
     parser.add_argument("--dust3r_keyframes", type=int, default=12,
                         help="Max keyframes for DUSt3R to avoid OOM (default: 12)")
+    parser.add_argument("--no_expand_all", action="store_true",
+                        help="Train only on DUSt3R keyframes instead of SLERP-interpolating all frames")
     parser.add_argument("--max_points", type=int, default=200_000,
                         help="Subsample DUSt3R point cloud to at most this many points (default: 200000)")
     parser.add_argument("--include_refs", action="store_true",
                         help="Also include ref_0..2.png input photos (non-DUSt3R mode)")
     parser.add_argument("--iterations", type=int, default=3000, help="3DGS training iterations (default: 3000)")
+    parser.add_argument("--num_downscales", type=int, default=1,
+                        help="Coarse-to-fine downscale levels for MSplat (default: 1)")
+    parser.add_argument("--eval_mode", action="store_true",
+                        help="Hold out test views during MSplat training (default: train on all views)")
     parser.add_argument("--backend", choices=["auto", "msplat", "gsplat"], default="auto",
                         help="3DGS backend (default: auto-select msplat on macOS, gsplat elsewhere)")
     parser.add_argument("--device", type=str, default=None, help="Device override for DUSt3R/GSplat")
     parser.add_argument("--visualize", action="store_true", help="Launch Rerun 3D/4D viewer after training")
     parser.add_argument("--save_rrd", type=Path, default=None, help="Save Rerun recording (.rrd) instead of GUI")
-    parser.add_argument("--opacity_mult", type=float, default=3.0, help="Rerun opacity multiplier")
+    parser.add_argument("--opacity_mult", type=float, default=1.0, help="Rerun opacity multiplier (default: 1.0)")
     parser.add_argument("--scale_mult", type=float, default=1.0, help="Rerun scale multiplier")
     args = parser.parse_args(argv)
 
@@ -317,6 +404,7 @@ def main(argv: list[str] | None = None) -> None:
                     ws,
                     keyframes=args.dust3r_keyframes,
                     max_points=args.max_points,
+                    expand_all=not args.no_expand_all,
                     opengl_poses=opengl_poses,
                     device=args.device,
                 )
@@ -333,7 +421,12 @@ def main(argv: list[str] | None = None) -> None:
             prepare_aligned_year_workspace(path_dir, year, ws, anchor_workspace=anchor_ws)
 
         splatter = (
-            MSplat(iterations=args.iterations, keep_crs=keep_crs)
+            MSplat(
+                iterations=args.iterations,
+                num_downscales=args.num_downscales,
+                eval_mode=args.eval_mode,
+                keep_crs=keep_crs,
+            )
             if use_backend == "msplat"
             else GSplat(iterations=args.iterations, device=args.device)
         )
