@@ -76,11 +76,39 @@ def _init_rerun(app_id: str = "3dgs_visualizer", save_rrd: str | Path | None = N
         print(f"[Rerun] Recording will be saved to {rrd_path}")
 
 
+def _filter_streak_mask(
+    centers: np.ndarray,
+    scales: np.ndarray,
+    raw_opacity: np.ndarray,
+    max_rel_scale: float = 0.035,
+    max_aspect_ratio: float = 30.0,
+    min_opacity: float = 0.02,
+) -> np.ndarray:
+    """Return a boolean mask keeping valid surface splats and dropping giant needle/haze outliers."""
+    if len(centers) < 100:
+        return np.ones(len(centers), dtype=bool)
+    p5, p95 = np.percentile(centers, 5, axis=0), np.percentile(centers, 95, axis=0)
+    extent = float(np.linalg.norm(p95 - p5))
+    if extent <= 1e-8:
+        return np.ones(len(centers), dtype=bool)
+
+    max_s = scales.max(axis=-1)
+    min_s = np.maximum(scales.min(axis=-1), 1e-8)
+    ratio = max_s / min_s
+    med_scale = float(np.median(max_s))
+
+    keep = (max_s <= max_rel_scale * extent) & (raw_opacity > min_opacity)
+    if med_scale > 0:
+        keep &= ~((ratio > max_aspect_ratio) & (max_s > 5.0 * med_scale))
+    return keep
+
+
 def log_ply_file(
     ply_file: Path,
     opacity_mult: float = 3.0,
     scale_mult: float = 1.0,
     static: bool = True,
+    clean_streaks: bool = True,
 ) -> None:
     """
     Log a 3DGS PLY or point cloud PLY to Rerun.
@@ -113,6 +141,14 @@ def log_ply_file(
 
         # Opacity (sigmoid) with opacity multiplier to prevent see-through output
         raw_opacity = 1.0 / (1.0 + np.exp(-v["opacity"]))
+        if clean_streaks:
+            keep = _filter_streak_mask(centers, scales, raw_opacity)
+            dropped = int((~keep).sum())
+            if dropped > 0:
+                centers, scales, quats = centers[keep], scales[keep], quats[keep]
+                r, g, b, raw_opacity = r[keep], g[keep], b[keep], raw_opacity[keep]
+                print(f"[Rerun] Filtered {dropped:,} outlier streak/haze splats ({len(centers):,} kept).")
+
         boosted_opacity = np.clip(raw_opacity * opacity_mult, 0.0, 1.0) * 255.0
         colors = np.stack([r, g, b, boosted_opacity], axis=-1).astype(np.uint8)
 

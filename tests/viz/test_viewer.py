@@ -9,7 +9,7 @@ from unittest.mock import MagicMock, patch
 import numpy as np
 import pytest
 
-from src.viz.viewer import SH_C0, log_cameras, log_ply_file, visualize, visualize_splats, visualize_timeline
+from src.viz.viewer import SH_C0, _filter_streak_mask, log_cameras, log_ply_file, visualize, visualize_splats, visualize_timeline
 
 
 def test_sh_constant():
@@ -212,3 +212,25 @@ def test_visualize_timeline_logs_each_year_in_order(mock_log_ply, mock_rr, tmp_p
     assert mock_log_ply.call_args_list[0].args[0] == (ws_2016 / "scene_3dgs.ply").resolve()
     assert mock_log_ply.call_args_list[1].args[0] == (ws_2021 / "scene_3dgs.ply").resolve()
     assert all(c.kwargs["static"] is False for c in mock_log_ply.call_args_list)
+
+
+def test_filter_streak_mask_drops_oversized_and_needle_splats():
+    """Verify _filter_streak_mask drops oversized beams, extreme needles, and haze while keeping valid splats."""
+    rng = np.random.default_rng(0)
+    n = 200
+    centers = rng.uniform(-1.0, 1.0, size=(n, 3)).astype(np.float32)
+    scales = np.full((n, 3), 0.005, dtype=np.float32)
+    opa = np.full(n, 0.8, dtype=np.float32)
+
+    # Index 0: oversized beam (>3.5% of extent)
+    scales[0] = [0.5, 0.005, 0.005]
+    # Index 1: extreme needle (>30x ratio and >5x median)
+    scales[1] = [0.04, 0.0005, 0.0005]
+    # Index 2: transparent haze (opacity <= 0.02)
+    opa[2] = 0.005
+
+    keep = _filter_streak_mask(centers, scales, opa)
+    assert not keep[0]
+    assert not keep[1]
+    assert not keep[2]
+    assert keep[3:].all()
