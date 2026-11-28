@@ -9,7 +9,7 @@ from unittest.mock import MagicMock, patch
 import numpy as np
 import pytest
 
-from src.viz.viewer import SH_C0, log_ply_file, visualize, visualize_splats
+from src.viz.viewer import SH_C0, log_cameras, log_ply_file, visualize, visualize_splats, visualize_timeline
 
 
 def test_sh_constant():
@@ -172,3 +172,43 @@ def test_visualize_direct_ply_path(mock_log_ply, mock_rr, tmp_path: Path):
 
     mock_log_ply.assert_called_once_with(ply_file, opacity_mult=2.5, scale_mult=0.8)
     assert mock_rr.init.called
+
+
+@patch("src.viz.viewer.rr")
+def test_log_cameras_flips_opengl_poses(mock_rr, tmp_path: Path):
+    """Verify OPENGL-tagged transforms.json flips Y and Z axes back to OpenCV RDF for Rerun."""
+    ws = tmp_path / "gl_ws"
+    ws.mkdir()
+    transforms_data = {
+        "camera_convention": "OPENGL",
+        "fl_x": 500.0, "fl_y": 500.0, "cx": 256.0, "cy": 256.0, "w": 512, "h": 512,
+        "frames": [{"file_path": "images/missing.png", "transform_matrix": np.eye(4).tolist()}],
+    }
+    (ws / "transforms.json").write_text(json.dumps(transforms_data))
+
+    log_cameras(ws, static=False)
+
+    mock_rr.Transform3D.assert_called_once()
+    mat = mock_rr.Transform3D.call_args.kwargs["mat3x3"]
+    assert np.allclose(mat, np.diag([1.0, -1.0, -1.0]))
+
+
+@patch("src.viz.viewer.rr")
+@patch("src.viz.viewer.log_ply_file")
+def test_visualize_timeline_logs_each_year_in_order(mock_log_ply, mock_rr, tmp_path: Path):
+    """Verify visualize_timeline logs sorted years on the 'year' timeline with static=False."""
+    ws_2021 = tmp_path / "ws_2021"
+    ws_2016 = tmp_path / "ws_2016"
+    for ws in (ws_2021, ws_2016):
+        ws.mkdir()
+        (ws / "scene_3dgs.ply").touch()
+
+    rrd_out = tmp_path / "out.rrd"
+    visualize_timeline([(2021, ws_2021), (2016, ws_2016)], opacity_mult=2.0, scale_mult=1.5, save_rrd=rrd_out)
+
+    mock_rr.init.assert_called_once_with("4d_time_machine_visualizer", spawn=False)
+    mock_rr.save.assert_called_once_with(str(rrd_out.resolve()))
+    assert [c.kwargs["sequence"] for c in mock_rr.set_time.call_args_list] == [2016, 2021]
+    assert mock_log_ply.call_args_list[0].args[0] == (ws_2016 / "scene_3dgs.ply").resolve()
+    assert mock_log_ply.call_args_list[1].args[0] == (ws_2021 / "scene_3dgs.ply").resolve()
+    assert all(c.kwargs["static"] is False for c in mock_log_ply.call_args_list)

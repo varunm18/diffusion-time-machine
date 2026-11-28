@@ -2,7 +2,8 @@
 Interactive 3D Gaussian Splatting and Scene Visualizer using Rerun.
 
 Renders 3D Gaussian Splats (with native EWA splatting), sparse/dense point clouds,
-camera frustums, intrinsics, and aligned input images in a unified coordinate frame.
+camera frustums, intrinsics, and aligned input images in a unified coordinate frame,
+with optional multi-year timeline scrubbing.
 """
 
 import argparse
@@ -17,7 +18,70 @@ import rerun as rr
 SH_C0 = 0.28209479177387814
 
 
-def log_ply_file(ply_file: Path, opacity_mult: float = 3.0, scale_mult: float = 1.0) -> None:
+def _resolve_target(target_path: str | Path) -> tuple[Path, Path]:
+    """Resolve a workspace directory or .ply path into (ply_file, workspace_dir)."""
+    target = Path(target_path).resolve()
+    if target.is_dir():
+        workspace = target
+        ply_file = workspace / "scene_3dgs.ply"
+        if not ply_file.exists():
+            ply_file = workspace / "sparse" / "0" / "points3D.ply"
+    else:
+        ply_file = target
+        workspace = target.parent
+
+    if not ply_file.exists():
+        raise FileNotFoundError(f"Could not find 3D PLY file at {ply_file}")
+    return ply_file, workspace
+
+
+def _init_rerun(app_id: str = "3dgs_visualizer", save_rrd: str | Path | None = None) -> None:
+    """Initialize a clean Rerun recording session (spawns GUI unless save_rrd is given)."""
+    try:
+        from rerun import bindings
+        bindings.disconnect_orphaned_recordings()
+    except Exception:
+        pass
+    try:
+        rr.disconnect()
+    except Exception:
+        pass
+
+    spawn = save_rrd is None
+    try:
+        rr.init(app_id, spawn=spawn)
+    except RuntimeError:
+        from rerun import bindings
+        try:
+            bindings.disconnect_orphaned_recordings()
+            bindings.new_recording(
+                application_id=app_id,
+                recording_id=None,
+                make_default=True,
+                make_thread_default=False,
+                default_enabled=True,
+                send_properties=True,
+                batcher_config=None,
+            )
+            if spawn:
+                from rerun.sinks import spawn as _spawn
+                _spawn(default_blueprint=None)
+        except Exception as e:
+            print(f"[Rerun] Fallback init warning: {e}")
+
+    if save_rrd is not None:
+        rrd_path = Path(save_rrd).resolve()
+        rrd_path.parent.mkdir(parents=True, exist_ok=True)
+        rr.save(str(rrd_path))
+        print(f"[Rerun] Recording will be saved to {rrd_path}")
+
+
+def log_ply_file(
+    ply_file: Path,
+    opacity_mult: float = 3.0,
+    scale_mult: float = 1.0,
+    static: bool = True,
+) -> None:
     """
     Log a 3DGS PLY or point cloud PLY to Rerun.
 
@@ -32,7 +96,6 @@ def log_ply_file(ply_file: Path, opacity_mult: float = 3.0, scale_mult: float = 
     v = plydata["vertex"]
     prop_names = [p.name for p in v.properties]
 
-    # Check if this is a 3D Gaussian Splat PLY
     if "scale_0" in prop_names and "rot_0" in prop_names:
         print(f"[Rerun] Detected 3D Gaussian Splats ({len(v):,} splats).")
         centers = np.stack([v["x"], v["y"], v["z"]], axis=-1).astype(np.float32)
@@ -61,10 +124,9 @@ def log_ply_file(ply_file: Path, opacity_mult: float = 3.0, scale_mult: float = 
                 quaternions=quats,
                 colors=colors,
             ),
-            static=True,
+            static=static,
         )
     else:
-        # Standard point cloud PLY
         print(f"[Rerun] Detected point cloud ({len(v):,} points).")
         pts = np.stack([v["x"], v["y"], v["z"]], axis=-1).astype(np.float32)
         if "red" in prop_names and "green" in prop_names and "blue" in prop_names:
@@ -72,7 +134,6 @@ def log_ply_file(ply_file: Path, opacity_mult: float = 3.0, scale_mult: float = 
         else:
             colors = np.full((len(pts), 3), 200, dtype=np.uint8)
 
-        # Set radius so points render as solid 3D spheres instead of 1-pixel see-through dots
         bbox_diag = np.linalg.norm(pts.max(axis=0) - pts.min(axis=0)) if len(pts) > 0 else 1.0
         radius = max(0.005, float(bbox_diag / 400.0))
 
@@ -83,11 +144,79 @@ def log_ply_file(ply_file: Path, opacity_mult: float = 3.0, scale_mult: float = 
                 colors=colors,
                 radii=radius,
             ),
-            static=True,
+            static=static,
         )
 
 
-def visualize(target_path: str | Path = "workspace", opacity_mult: float = 3.0, scale_mult: float = 1.0) -> None:
+def log_cameras(workspace: Path, static: bool = True) -> None:
+    """Log camera poses, pinhole intrinsics, and aligned RGB images from transforms.json."""
+    transforms_file = workspace / "transforms.json"
+    if not transforms_file.exists():
+        return
+
+    print(f"[Rerun] Logging camera poses from {transforms_file.name}...")
+    with open(transforms_file, "r") as f:
+        data = json.load(f)
+
+    # Convert OpenGL (+Y up, -Z forward) back to OpenCV RDF for Rerun if tagged
+    is_opengl = data.get("camera_convention") == "OPENGL"
+    flip = np.diag([1.0, -1.0, -1.0, 1.0]).astype(np.float32)
+
+    for i, frame in enumerate(data.get("frames", [])):
+        cam_path = f"world/cameras/camera_{i}"
+        c2w = np.array(frame["transform_matrix"], dtype=np.float32)
+        if is_opengl:
+            c2w = c2w @ flip
+
+        rr.log(
+            cam_path,
+            rr.Transform3D(
+                translation=c2w[:3, 3],
+                mat3x3=c2w[:3, :3],
+                relation=rr.TransformRelation.ParentFromChild,
+            ),
+            static=static,
+        )
+
+        fl_x = float(frame.get("fl_x", data.get("fl_x", 800.0)))
+        fl_y = float(frame.get("fl_y", data.get("fl_y", 800.0)))
+        cx = float(frame.get("cx", data.get("cx", 400.0)))
+        cy = float(frame.get("cy", data.get("cy", 300.0)))
+        w = int(frame.get("w", data.get("w", 800)))
+        h = int(frame.get("h", data.get("h", 600)))
+
+        K = np.array([
+            [fl_x, 0, cx],
+            [0, fl_y, cy],
+            [0, 0, 1],
+        ], dtype=np.float32)
+
+        rr.log(
+            f"{cam_path}/pinhole",
+            rr.Pinhole(
+                image_from_camera=K,
+                width=w,
+                height=h,
+                camera_xyz=rr.ViewCoordinates.RDF,
+            ),
+            static=static,
+        )
+
+        img_rel = frame.get("file_path", "")
+        img_path = workspace / img_rel
+        if img_path.exists():
+            img = cv2.imread(str(img_path))
+            if img is not None:
+                img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+                rr.log(f"{cam_path}/pinhole/image", rr.Image(img_rgb), static=static)
+
+
+def visualize(
+    target_path: str | Path = "workspace",
+    opacity_mult: float = 3.0,
+    scale_mult: float = 1.0,
+    save_rrd: str | Path | None = None,
+) -> None:
     """
     Launch interactive 3D viewer in Rerun for a workspace folder or PLY file.
 
@@ -96,131 +225,89 @@ def visualize(target_path: str | Path = "workspace", opacity_mult: float = 3.0, 
                      or direct path to a .ply file.
         opacity_mult: Multiplier for splat opacity (default 3.0 to make surfaces solid).
         scale_mult: Multiplier for splat scales/radii (default 1.0).
+        save_rrd: Optional path to save a .rrd recording instead of spawning the GUI.
     """
-    target = Path(target_path).resolve()
-
-    if target.is_dir():
-        workspace = target
-        ply_file = workspace / "scene_3dgs.ply"
-        if not ply_file.exists():
-            ply_file = workspace / "sparse" / "0" / "points3D.ply"
-    else:
-        ply_file = target
-        workspace = target.parent
-
-    if not ply_file.exists():
-        raise FileNotFoundError(f"Could not find 3D PLY file at {ply_file}")
+    ply_file, workspace = _resolve_target(target_path)
 
     print(f"[Rerun] Initializing viewer for: {ply_file.name}")
-    # Safely clean up any previous recording sessions to avoid severed gRPC socket crashes
-    try:
-        from rerun import bindings
-        bindings.disconnect_orphaned_recordings()
-    except Exception:
-        pass
-    try:
-        rr.disconnect()
-    except Exception:
-        pass
-
-    try:
-        rr.init("3dgs_visualizer", spawn=True)
-    except RuntimeError:
-        # Fallback if a previously closed viewer window left an unflushable socket
-        from rerun import bindings
-        try:
-            bindings.disconnect_orphaned_recordings()
-            bindings.new_recording(
-                application_id="3dgs_visualizer",
-                recording_id=None,
-                make_default=True,
-                make_thread_default=False,
-                default_enabled=True,
-                send_properties=True,
-                batcher_config=None,
-            )
-            from rerun.sinks import spawn as _spawn
-            _spawn(default_blueprint=None)
-        except Exception as e:
-            print(f"[Rerun] Fallback init warning: {e}")
+    _init_rerun("3dgs_visualizer", save_rrd=save_rrd)
 
     # Set coordinate system convention to RDF (Right, Down, Forward - OpenCV standard)
     rr.log("world", rr.ViewCoordinates.RDF, static=True)
 
-    # 1. Log the 3D model with boosted opacity
     log_ply_file(ply_file, opacity_mult=opacity_mult, scale_mult=scale_mult)
+    log_cameras(workspace, static=True)
+    print("[Rerun] Scene loaded successfully! Displaying in Rerun viewer.")
 
-    # 2. Log camera poses, intrinsics, and images if transforms.json is available
-    transforms_file = workspace / "transforms.json"
-    if transforms_file.exists():
-        print(f"[Rerun] Logging camera poses from {transforms_file.name}...")
-        with open(transforms_file, "r") as f:
-            data = json.load(f)
 
-        for i, frame in enumerate(data.get("frames", [])):
-            cam_path = f"world/cameras/camera_{i}"
-            c2w = np.array(frame["transform_matrix"], dtype=np.float32)
+def visualize_timeline(
+    year_targets: list[tuple[int, str | Path]],
+    opacity_mult: float = 3.0,
+    scale_mult: float = 1.0,
+    save_rrd: str | Path | None = None,
+) -> None:
+    """
+    Launch interactive 4D Rerun viewer scrubbing across multiple years on a ``year`` timeline.
 
-            # Camera extrinsic pose (camera-to-world)
-            rr.log(
-                cam_path,
-                rr.Transform3D(
-                    translation=c2w[:3, 3],
-                    mat3x3=c2w[:3, :3],
-                    relation=rr.TransformRelation.ParentFromChild,
-                ),
-                static=True,
-            )
+    Args:
+        year_targets: List of ``(year, workspace_or_ply_path)`` pairs.
+        opacity_mult: Multiplier for splat opacity (default 3.0).
+        scale_mult: Multiplier for splat scales/radii (default 1.0).
+        save_rrd: Optional path to save a .rrd recording instead of spawning the GUI.
+    """
+    if not year_targets:
+        raise ValueError("year_targets must contain at least one (year, path) entry")
 
-            # Camera intrinsics (pinhole) - check frame or root level metadata
-            fl_x = float(frame.get("fl_x", data.get("fl_x", 800.0)))
-            fl_y = float(frame.get("fl_y", data.get("fl_y", 800.0)))
-            cx = float(frame.get("cx", data.get("cx", 400.0)))
-            cy = float(frame.get("cy", data.get("cy", 300.0)))
-            w = int(frame.get("w", data.get("w", 800)))
-            h = int(frame.get("h", data.get("h", 600)))
+    resolved = [(int(y), *_resolve_target(p)) for y, p in sorted(year_targets, key=lambda item: int(item[0]))]
 
-            K = np.array([
-                [fl_x, 0, cx],
-                [0, fl_y, cy],
-                [0, 0, 1]
-            ], dtype=np.float32)
+    print(f"[Rerun] Initializing 4D timeline viewer for years: {[y for y, _, _ in resolved]}")
+    _init_rerun("4d_time_machine_visualizer", save_rrd=save_rrd)
+    rr.log("world", rr.ViewCoordinates.RDF, static=True)
 
-            rr.log(
-                f"{cam_path}/pinhole",
-                rr.Pinhole(
-                    image_from_camera=K,
-                    width=w,
-                    height=h,
-                    camera_xyz=rr.ViewCoordinates.RDF,
-                ),
-                static=True,
-            )
+    for year, ply_file, workspace in resolved:
+        rr.set_time("year", sequence=year)
+        log_ply_file(ply_file, opacity_mult=opacity_mult, scale_mult=scale_mult, static=False)
+        log_cameras(workspace, static=False)
 
-            # Log camera RGB image aligned inside frustum
-            img_rel = frame.get("file_path", "")
-            img_path = workspace / img_rel
-            if img_path.exists():
-                img = cv2.imread(str(img_path))
-                if img is not None:
-                    img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-                    rr.log(f"{cam_path}/pinhole/image", rr.Image(img_rgb), static=True)
-
-    print(f"[Rerun] Scene loaded successfully! Displaying in Rerun viewer.")
+    print("[Rerun] 4D timeline loaded successfully! Use the 'year' timeline slider in Rerun to scrub.")
 
 
 # Alias for backward compatibility
 visualize_splats = visualize
 
 
+def _parse_timeline_arg(entry: str) -> tuple[int, Path]:
+    if ":" not in entry:
+        raise argparse.ArgumentTypeError(f"Expected YEAR:PATH (e.g. 2016:ws_2016), got {entry!r}")
+    year_str, path_str = entry.split(":", 1)
+    return int(year_str), Path(path_str)
+
+
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="3D Gaussian Splatting Visualizer with Rerun")
+    parser = argparse.ArgumentParser(description="3D/4D Gaussian Splatting Visualizer with Rerun")
     parser.add_argument("target", nargs="?", default="workspace",
                         help="Path to workspace folder or .ply file")
+    parser.add_argument("--timeline", nargs="+", type=_parse_timeline_arg,
+                        help="Multi-year timeline entries as YEAR:PATH (e.g. 2016:ws_2016 2021:ws_2021)")
     parser.add_argument("--opacity_mult", type=float, default=3.0,
                         help="Multiplier for splat opacity (default 3.0 to reduce transparency)")
     parser.add_argument("--scale_mult", type=float, default=1.0,
                         help="Multiplier for splat scale/size (default 1.0)")
+    parser.add_argument("--save_rrd", type=Path, default=None,
+                        help="Save recording to a .rrd file instead of spawning the GUI")
     args = parser.parse_args()
 
-    visualize(args.target, opacity_mult=args.opacity_mult, scale_mult=args.scale_mult)
+    if args.timeline:
+        visualize_timeline(
+            args.timeline,
+            opacity_mult=args.opacity_mult,
+            scale_mult=args.scale_mult,
+            save_rrd=args.save_rrd,
+        )
+    else:
+        visualize(
+            args.target,
+            opacity_mult=args.opacity_mult,
+            scale_mult=args.scale_mult,
+            save_rrd=args.save_rrd,
+        )
