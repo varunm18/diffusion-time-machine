@@ -1,0 +1,281 @@
+#!/usr/bin/env python
+"""Run 3D Gaussian Splatting (MSplat / GSplat) and Rerun on one year of MVGenMaster renders.
+
+Supports two workspace preparation modes:
+1. ``--use_dust3r`` (recommended): Runs mini-DUSt3R on evenly spaced keyframes to build a dense
+   surface point cloud (eliminating ray streaks on narrow camera paths), then trains 3DGS.
+2. Known cameras only (default if ``--no-dust3r``): Builds ``transforms.json`` directly from
+   ``cameras.json`` and seeds a frustum point cloud.
+
+Example:
+    python scripts/splat_mvgen_year.py --year 2016 --use_dust3r --visualize
+    python scripts/splat_mvgen_year.py --year 2021 --use_dust3r --iterations 3000 --visualize
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import platform
+import shutil
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+import numpy as np
+from plyfile import PlyData, PlyElement
+
+from src.viz import DUST3R, GSplat, MSplat, visualize
+
+
+def _seed_frustum_point_cloud(
+    cameras: list[dict],
+    num_points: int = 20_000,
+    min_depth: float = 0.4,
+    max_depth: float = 3.5,
+    seed: int = 0,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Sample initial 3D points inside the camera viewing frustums for 3DGS initialization."""
+    rng = np.random.default_rng(seed)
+    per_cam = max(1, num_points // len(cameras))
+    pts_list = []
+
+    for cam in cameras:
+        c2w = np.array(cam["c2w"], dtype=np.float32)
+        K = np.array(cam["K"], dtype=np.float32)
+        w, h = cam["width"], cam["height"]
+
+        u = rng.uniform(0, w, size=per_cam)
+        v = rng.uniform(0, h, size=per_cam)
+        z = rng.uniform(min_depth, max_depth, size=per_cam)
+
+        x = (u - K[0, 2]) * z / K[0, 0]
+        y = (v - K[1, 2]) * z / K[1, 1]
+        pts_cam = np.stack([x, y, z, np.ones_like(z)], axis=-1)
+        pts_world = (pts_cam @ c2w.T)[:, :3]
+        pts_list.append(pts_world)
+
+    pts = np.concatenate(pts_list, axis=0).astype(np.float32)
+    colors = np.full((len(pts), 3), 128, dtype=np.uint8)
+    return pts, colors
+
+
+def _write_points3d_ply(ply_path: Path, pts: np.ndarray, colors: np.ndarray) -> None:
+    """Write an initial XYZ+RGB point cloud in standard PLY format."""
+    ply_path.parent.mkdir(parents=True, exist_ok=True)
+    vertex = np.empty(
+        len(pts),
+        dtype=[("x", "f4"), ("y", "f4"), ("z", "f4"), ("red", "u1"), ("green", "u1"), ("blue", "u1")],
+    )
+    vertex["x"], vertex["y"], vertex["z"] = pts[:, 0], pts[:, 1], pts[:, 2]
+    vertex["red"], vertex["green"], vertex["blue"] = colors[:, 0], colors[:, 1], colors[:, 2]
+    PlyData([PlyElement.describe(vertex, "vertex")]).write(str(ply_path))
+
+
+def _subsample_ply(ply_path: Path, max_points: int, seed: int = 0) -> None:
+    """Subsample a dense PLY point cloud in-place to speed up 3DGS initialization."""
+    if max_points <= 0 or not ply_path.exists():
+        return
+    ply = PlyData.read(str(ply_path))
+    vertex = ply["vertex"]
+    if len(vertex) <= max_points:
+        return
+    rng = np.random.default_rng(seed)
+    idx = rng.choice(len(vertex), size=max_points, replace=False)
+    PlyData([PlyElement.describe(vertex.data[idx], "vertex")]).write(str(ply_path))
+    print(f"[mvgen->3dgs] Subsampled points3D.ply from {len(vertex):,} to {max_points:,} points")
+
+
+def _flip_transforms_to_opengl(transforms_path: Path) -> None:
+    """Convert OpenCV (+Y down, +Z forward) c2w poses in transforms.json to OpenGL (+Y up, -Z forward) for msplat."""
+    with open(transforms_path, "r") as f:
+        meta = json.load(f)
+    flip = np.diag([1.0, -1.0, -1.0, 1.0])
+    for frame in meta.get("frames", []):
+        c2w = np.array(frame["transform_matrix"], dtype=np.float32) @ flip
+        frame["transform_matrix"] = c2w.tolist()
+    with open(transforms_path, "w") as f:
+        json.dump(meta, f, indent=2)
+
+
+def prepare_workspace(
+    path_dir: Path,
+    year: str,
+    workspace: Path,
+    include_refs: bool = False,
+    opengl_poses: bool = True,
+) -> Path:
+    """Build a 3DGS-compatible workspace from cameras.json and <path_dir>/<year>/."""
+    cameras_file = path_dir / "cameras.json"
+    year_dir = path_dir / year
+    if not cameras_file.exists():
+        raise FileNotFoundError(f"cameras.json not found in {path_dir}")
+    if not year_dir.exists():
+        raise FileNotFoundError(f"Year folder not found: {year_dir}")
+
+    with open(cameras_file, "r") as f:
+        meta = json.load(f)
+
+    images_dir = workspace / "images"
+    images_dir.mkdir(parents=True, exist_ok=True)
+
+    frames = []
+    used_cams = []
+    for cam in meta["cameras"]:
+        kind = cam["kind"]
+        idx = cam["index"]
+        if kind == "reference" and not include_refs:
+            continue
+        fname = f"ref_{idx}.png" if kind == "reference" else f"frame_{idx:02d}.png"
+        src_img = year_dir / fname
+        if not src_img.exists():
+            continue
+
+        dst_img = images_dir / fname
+        shutil.copy2(src_img, dst_img)
+
+        K = cam["K"]
+        c2w = np.array(cam["c2w"], dtype=np.float32)
+        if opengl_poses:
+            # msplat reads transforms.json in OpenGL convention (+Y up, -Z forward),
+            # whereas cameras.json is in OpenCV convention (+Y down, +Z forward).
+            c2w = c2w @ np.diag([1.0, -1.0, -1.0, 1.0])
+        frames.append({
+            "file_path": f"images/{fname}",
+            "fl_x": float(K[0][0]),
+            "fl_y": float(K[1][1]),
+            "cx": float(K[0][2]),
+            "cy": float(K[1][2]),
+            "w": int(cam["width"]),
+            "h": int(cam["height"]),
+            "transform_matrix": c2w.tolist(),
+        })
+        used_cams.append(cam)
+
+    if not frames:
+        raise FileNotFoundError(f"No matching images found in {year_dir}")
+
+    transforms = {
+        "camera_model": "OPENCV",
+        "fl_x": frames[0]["fl_x"],
+        "fl_y": frames[0]["fl_y"],
+        "cx": frames[0]["cx"],
+        "cy": frames[0]["cy"],
+        "w": frames[0]["w"],
+        "h": frames[0]["h"],
+        "frames": frames,
+    }
+    with open(workspace / "transforms.json", "w") as f:
+        json.dump(transforms, f, indent=2)
+
+    pts, colors = _seed_frustum_point_cloud(used_cams)
+    _write_points3d_ply(workspace / "sparse" / "0" / "points3D.ply", pts, colors)
+    print(f"[mvgen->3dgs] Prepared workspace at {workspace} ({len(frames)} views, {len(pts):,} seed points)")
+    return workspace
+
+
+def prepare_dust3r_workspace(
+    path_dir: Path,
+    year: str,
+    workspace: Path,
+    keyframes: int = 12,
+    max_points: int = 200_000,
+    opengl_poses: bool = True,
+    device: str | None = None,
+) -> Path:
+    """Run mini-DUSt3R on evenly spaced keyframes to produce a dense surface point cloud."""
+    year_dir = path_dir / year
+    if not year_dir.exists():
+        raise FileNotFoundError(f"Year folder not found: {year_dir}")
+
+    all_frames = sorted(year_dir.glob("frame_*.png"))
+    if not all_frames:
+        raise FileNotFoundError(f"No frame_*.png files found in {year_dir}")
+
+    if keyframes > 0 and len(all_frames) > keyframes:
+        indices = np.linspace(0, len(all_frames) - 1, keyframes, dtype=int)
+        selected = [all_frames[i] for i in indices]
+    else:
+        selected = all_frames
+
+    keyframe_dir = workspace / "_keyframes"
+    if keyframe_dir.exists():
+        shutil.rmtree(keyframe_dir)
+    keyframe_dir.mkdir(parents=True, exist_ok=True)
+    for src in selected:
+        shutil.copy2(src, keyframe_dir / src.name)
+
+    images_dir = workspace / "images"
+    if images_dir.is_dir() and not images_dir.is_symlink():
+        shutil.rmtree(images_dir)
+
+    dust3r = DUST3R(device=device)
+    dust3r.run(image_dir=keyframe_dir, output_workspace=workspace)
+    _subsample_ply(workspace / "sparse" / "0" / "points3D.ply", max_points=max_points)
+    if opengl_poses:
+        _flip_transforms_to_opengl(workspace / "transforms.json")
+    return workspace
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--path_dir", type=Path, default=Path("data/experiments/mvgen/multi/ms1"),
+                        help="Directory containing cameras.json and year folders")
+    parser.add_argument("--year", type=str, required=True, help="Year folder to splat (e.g. 2016, 2021, 1850)")
+    parser.add_argument("--workspace", type=Path, default=None,
+                        help="Output 3DGS workspace (default: data/workspaces/mvgen_<year>)")
+    parser.add_argument("--use_dust3r", action="store_true",
+                        help="Use mini-DUSt3R on keyframes to build a dense colored surface point cloud")
+    parser.add_argument("--dust3r_keyframes", type=int, default=12,
+                        help="Max keyframes for DUSt3R to avoid OOM (default: 12)")
+    parser.add_argument("--max_points", type=int, default=200_000,
+                        help="Subsample DUSt3R point cloud to at most this many points (default: 200000)")
+    parser.add_argument("--include_refs", action="store_true",
+                        help="Also include ref_0..2.png input photos (non-DUSt3R mode)")
+    parser.add_argument("--iterations", type=int, default=3000, help="3DGS training iterations (default: 3000)")
+    parser.add_argument("--backend", choices=["auto", "msplat", "gsplat"], default="auto",
+                        help="3DGS backend (default: auto-select msplat on macOS, gsplat elsewhere)")
+    parser.add_argument("--device", type=str, default=None, help="Device override for DUSt3R/GSplat")
+    parser.add_argument("--visualize", action="store_true", help="Launch Rerun 3D viewer after training")
+    parser.add_argument("--opacity_mult", type=float, default=3.0, help="Rerun opacity multiplier")
+    parser.add_argument("--scale_mult", type=float, default=1.0, help="Rerun scale multiplier")
+    args = parser.parse_args(argv)
+
+    workspace = (args.workspace or Path(f"data/workspaces/mvgen_{args.year}")).resolve()
+    use_backend = args.backend
+    if use_backend == "auto":
+        use_backend = "msplat" if platform.system() == "Darwin" else "gsplat"
+    opengl_poses = use_backend == "msplat"
+
+    if args.use_dust3r:
+        prepare_dust3r_workspace(
+            args.path_dir.resolve(),
+            args.year,
+            workspace,
+            keyframes=args.dust3r_keyframes,
+            max_points=args.max_points,
+            opengl_poses=opengl_poses,
+            device=args.device,
+        )
+    else:
+        prepare_workspace(
+            args.path_dir.resolve(),
+            args.year,
+            workspace,
+            include_refs=args.include_refs,
+            opengl_poses=opengl_poses,
+        )
+
+    splatter = (
+        MSplat(iterations=args.iterations)
+        if use_backend == "msplat"
+        else GSplat(iterations=args.iterations, device=args.device)
+    )
+    splatter.train(workspace_dir=workspace, callback_every=500)
+
+    if args.visualize:
+        visualize(workspace, opacity_mult=args.opacity_mult, scale_mult=args.scale_mult)
+
+
+if __name__ == "__main__":
+    main()
