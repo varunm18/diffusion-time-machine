@@ -1,0 +1,47 @@
+"""Tests for scripts/splat_mvgen_year.py."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from PIL import Image
+import numpy as np
+
+from scripts.splat_mvgen_year import prepare_workspace
+
+
+def test_prepare_workspace(tmp_path: Path):
+    """Verify prepare_workspace creates transforms.json, images/, and points3D.ply."""
+    path_dir = tmp_path / "ms1"
+    year_dir = path_dir / "2016"
+    year_dir.mkdir(parents=True)
+
+    # Create dummy ref and frames
+    Image.new("RGB", (64, 64), color="blue").save(year_dir / "ref_0.png")
+    Image.new("RGB", (64, 64), color="red").save(year_dir / "frame_00.png")
+    Image.new("RGB", (64, 64), color="green").save(year_dir / "frame_01.png")
+
+    K = [[50.0, 0.0, 32.0], [0.0, 50.0, 32.0], [0.0, 0.0, 1.0]]
+    c2w = np.eye(4).tolist()
+    meta = {
+        "cameras": [
+            {"kind": "reference", "index": 0, "width": 64, "height": 64, "K": K, "c2w": c2w},
+            {"kind": "frame", "index": 0, "width": 64, "height": 64, "K": K, "c2w": c2w},
+            {"kind": "frame", "index": 1, "width": 64, "height": 64, "K": K, "c2w": c2w},
+        ]
+    }
+    (path_dir / "cameras.json").write_text(json.dumps(meta))
+
+    ws = tmp_path / "ws_2016"
+    prepare_workspace(path_dir, "2016", ws, include_refs=False)
+
+    transforms = json.loads((ws / "transforms.json").read_text())
+    assert len(transforms["frames"]) == 2
+    assert (ws / "images" / "frame_00.png").exists()
+    assert not (ws / "images" / "ref_0.png").exists()
+    assert (ws / "sparse" / "0" / "points3D.ply").exists()
+
+    ws_refs = tmp_path / "ws_2016_refs"
+    prepare_workspace(path_dir, "2016", ws_refs, include_refs=True)
+    transforms_refs = json.loads((ws_refs / "transforms.json").read_text())
+    assert len(transforms_refs["frames"]) == 3
+    assert (ws_refs / "images" / "ref_0.png").exists()
