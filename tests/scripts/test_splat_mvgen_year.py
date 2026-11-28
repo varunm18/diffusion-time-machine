@@ -6,7 +6,7 @@ from pathlib import Path
 from PIL import Image
 import numpy as np
 
-from scripts.splat_mvgen_year import prepare_workspace
+from scripts.splat_mvgen_year import prepare_aligned_year_workspace, prepare_workspace
 
 
 def test_prepare_workspace(tmp_path: Path):
@@ -15,7 +15,6 @@ def test_prepare_workspace(tmp_path: Path):
     year_dir = path_dir / "2016"
     year_dir.mkdir(parents=True)
 
-    # Create dummy ref and frames
     Image.new("RGB", (64, 64), color="blue").save(year_dir / "ref_0.png")
     Image.new("RGB", (64, 64), color="red").save(year_dir / "frame_00.png")
     Image.new("RGB", (64, 64), color="green").save(year_dir / "frame_01.png")
@@ -32,16 +31,49 @@ def test_prepare_workspace(tmp_path: Path):
     (path_dir / "cameras.json").write_text(json.dumps(meta))
 
     ws = tmp_path / "ws_2016"
-    prepare_workspace(path_dir, "2016", ws, include_refs=False)
+    prepare_workspace(path_dir, "2016", ws, include_refs=False, opengl_poses=True)
 
     transforms = json.loads((ws / "transforms.json").read_text())
     assert len(transforms["frames"]) == 2
+    assert transforms["camera_convention"] == "OPENGL"
     assert (ws / "images" / "frame_00.png").exists()
     assert not (ws / "images" / "ref_0.png").exists()
     assert (ws / "sparse" / "0" / "points3D.ply").exists()
 
     ws_refs = tmp_path / "ws_2016_refs"
-    prepare_workspace(path_dir, "2016", ws_refs, include_refs=True)
+    prepare_workspace(path_dir, "2016", ws_refs, include_refs=True, opengl_poses=False)
     transforms_refs = json.loads((ws_refs / "transforms.json").read_text())
     assert len(transforms_refs["frames"]) == 3
+    assert transforms_refs["camera_convention"] == "OPENCV"
     assert (ws_refs / "images" / "ref_0.png").exists()
+
+
+def test_prepare_aligned_year_workspace(tmp_path: Path):
+    """Verify aligned year workspace reuses anchor transforms/points3D.ply with new year's images."""
+    path_dir = tmp_path / "ms1"
+    for year, color in (("2016", "red"), ("2021", "blue")):
+        yd = path_dir / year
+        yd.mkdir(parents=True)
+        Image.new("RGB", (64, 64), color=color).save(yd / "frame_00.png")
+        Image.new("RGB", (64, 64), color=color).save(yd / "frame_01.png")
+
+    K = [[50.0, 0.0, 32.0], [0.0, 50.0, 32.0], [0.0, 0.0, 1.0]]
+    c2w = np.eye(4).tolist()
+    meta = {
+        "cameras": [
+            {"kind": "frame", "index": 0, "width": 64, "height": 64, "K": K, "c2w": c2w},
+            {"kind": "frame", "index": 1, "width": 64, "height": 64, "K": K, "c2w": c2w},
+        ]
+    }
+    (path_dir / "cameras.json").write_text(json.dumps(meta))
+
+    ws_2016 = tmp_path / "ws_2016"
+    prepare_workspace(path_dir, "2016", ws_2016)
+
+    ws_2021 = tmp_path / "ws_2021"
+    prepare_aligned_year_workspace(path_dir, "2021", ws_2021, anchor_workspace=ws_2016)
+
+    assert (ws_2021 / "transforms.json").read_text() == (ws_2016 / "transforms.json").read_text()
+    assert (ws_2021 / "sparse" / "0" / "points3D.ply").exists()
+    img_2021 = np.array(Image.open(ws_2021 / "images" / "frame_00.png"))
+    assert img_2021[0, 0, 2] == 255 and img_2021[0, 0, 0] == 0

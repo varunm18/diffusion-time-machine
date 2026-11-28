@@ -1,15 +1,17 @@
 #!/usr/bin/env python
-"""Run 3D Gaussian Splatting (MSplat / GSplat) and Rerun on one year of MVGenMaster renders.
+"""Run 3D Gaussian Splatting (MSplat / GSplat) and Rerun on one or more years of MVGenMaster renders.
 
-Supports two workspace preparation modes:
-1. ``--use_dust3r`` (recommended): Runs mini-DUSt3R on evenly spaced keyframes to build a dense
-   surface point cloud (eliminating ray streaks on narrow camera paths), then trains 3DGS.
-2. Known cameras only (default if ``--no-dust3r``): Builds ``transforms.json`` directly from
-   ``cameras.json`` and seeds a frustum point cloud.
+Supports single-year viewing or aligned multi-year 4D timeline scrubbing in Rerun:
+1. ``--use_dust3r`` (recommended): Runs mini-DUSt3R on evenly spaced keyframes of the anchor year
+   to build a dense surface point cloud (eliminating ray streaks on narrow camera paths).
+2. Multi-year (``--years 2016 2021``): Reuses the anchor year's exact camera poses and initial
+   point cloud across all target years with ``keep_crs=True``, so the 3DGS splats stay locked in
+   identical world coordinates when scrubbing the ``year`` slider in Rerun.
 
 Example:
     python scripts/splat_mvgen_year.py --year 2016 --use_dust3r --visualize
-    python scripts/splat_mvgen_year.py --year 2021 --use_dust3r --iterations 3000 --visualize
+    python scripts/splat_mvgen_year.py --years 2016 2021 --use_dust3r --visualize
+    python scripts/splat_mvgen_year.py --years 2016 2021 --use_dust3r --save_rrd data/workspaces/nd_4d.rrd
 """
 from __future__ import annotations
 
@@ -25,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import numpy as np
 from plyfile import PlyData, PlyElement
 
-from src.viz import DUST3R, GSplat, MSplat, visualize
+from src.viz import DUST3R, GSplat, MSplat, visualize, visualize_timeline
 
 
 def _seed_frustum_point_cloud(
@@ -94,6 +96,7 @@ def _flip_transforms_to_opengl(transforms_path: Path) -> None:
     for frame in meta.get("frames", []):
         c2w = np.array(frame["transform_matrix"], dtype=np.float32) @ flip
         frame["transform_matrix"] = c2w.tolist()
+    meta["camera_convention"] = "OPENGL"
     with open(transforms_path, "w") as f:
         json.dump(meta, f, indent=2)
 
@@ -157,6 +160,7 @@ def prepare_workspace(
 
     transforms = {
         "camera_model": "OPENCV",
+        "camera_convention": "OPENGL" if opengl_poses else "OPENCV",
         "fl_x": frames[0]["fl_x"],
         "fl_y": frames[0]["fl_y"],
         "cx": frames[0]["cx"],
@@ -217,15 +221,62 @@ def prepare_dust3r_workspace(
     return workspace
 
 
+def prepare_aligned_year_workspace(
+    path_dir: Path,
+    year: str,
+    workspace: Path,
+    anchor_workspace: Path,
+) -> Path:
+    """Build a workspace for ``year`` sharing ``anchor_workspace``'s exact poses and seed point cloud."""
+    year_dir = path_dir / year
+    if not year_dir.exists():
+        raise FileNotFoundError(f"Year folder not found: {year_dir}")
+
+    anchor_transforms = anchor_workspace / "transforms.json"
+    anchor_ply = anchor_workspace / "sparse" / "0" / "points3D.ply"
+    if not anchor_transforms.exists() or not anchor_ply.exists():
+        raise FileNotFoundError(f"Anchor workspace {anchor_workspace} is missing transforms.json or points3D.ply")
+
+    workspace.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(anchor_transforms, workspace / "transforms.json")
+    dst_ply = workspace / "sparse" / "0" / "points3D.ply"
+    dst_ply.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(anchor_ply, dst_ply)
+
+    images_dir = workspace / "images"
+    if images_dir.is_symlink():
+        images_dir.unlink()
+    elif images_dir.exists():
+        shutil.rmtree(images_dir)
+    images_dir.mkdir(parents=True, exist_ok=True)
+
+    with open(anchor_transforms, "r") as f:
+        meta = json.load(f)
+    copied = 0
+    for frame in meta.get("frames", []):
+        fname = Path(frame["file_path"]).name
+        src_img = year_dir / fname
+        if not src_img.exists():
+            raise FileNotFoundError(f"Expected frame {src_img} missing for aligned year {year}")
+        shutil.copy2(src_img, images_dir / fname)
+        copied += 1
+
+    print(f"[mvgen->3dgs] Prepared aligned workspace at {workspace} ({copied} frames from {year}, anchor={anchor_workspace.name})")
+    return workspace
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--path_dir", type=Path, default=Path("data/experiments/mvgen/multi/ms1"),
                         help="Directory containing cameras.json and year folders")
-    parser.add_argument("--year", type=str, required=True, help="Year folder to splat (e.g. 2016, 2021, 1850)")
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument("--year", type=str, help="Single year folder to splat (e.g. 2016)")
+    group.add_argument("--years", nargs="+", type=str,
+                       help="Multiple years to splat in one aligned coordinate frame (e.g. 2016 2021)")
     parser.add_argument("--workspace", type=Path, default=None,
-                        help="Output 3DGS workspace (default: data/workspaces/mvgen_<year>)")
+                        help="Output 3DGS workspace for --year, or base folder for --years (default: data/workspaces/mvgen_<year>)")
     parser.add_argument("--use_dust3r", action="store_true",
-                        help="Use mini-DUSt3R on keyframes to build a dense colored surface point cloud")
+                        help="Use mini-DUSt3R on keyframes of the anchor year for a dense surface point cloud")
     parser.add_argument("--dust3r_keyframes", type=int, default=12,
                         help="Max keyframes for DUSt3R to avoid OOM (default: 12)")
     parser.add_argument("--max_points", type=int, default=200_000,
@@ -236,45 +287,74 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--backend", choices=["auto", "msplat", "gsplat"], default="auto",
                         help="3DGS backend (default: auto-select msplat on macOS, gsplat elsewhere)")
     parser.add_argument("--device", type=str, default=None, help="Device override for DUSt3R/GSplat")
-    parser.add_argument("--visualize", action="store_true", help="Launch Rerun 3D viewer after training")
+    parser.add_argument("--visualize", action="store_true", help="Launch Rerun 3D/4D viewer after training")
+    parser.add_argument("--save_rrd", type=Path, default=None, help="Save Rerun recording (.rrd) instead of GUI")
     parser.add_argument("--opacity_mult", type=float, default=3.0, help="Rerun opacity multiplier")
     parser.add_argument("--scale_mult", type=float, default=1.0, help="Rerun scale multiplier")
     args = parser.parse_args(argv)
 
-    workspace = (args.workspace or Path(f"data/workspaces/mvgen_{args.year}")).resolve()
+    years = args.years if args.years else [args.year]
+    path_dir = args.path_dir.resolve()
     use_backend = args.backend
     if use_backend == "auto":
         use_backend = "msplat" if platform.system() == "Darwin" else "gsplat"
     opengl_poses = use_backend == "msplat"
+    keep_crs = len(years) > 1 or opengl_poses
 
-    if args.use_dust3r:
-        prepare_dust3r_workspace(
-            args.path_dir.resolve(),
-            args.year,
-            workspace,
-            keyframes=args.dust3r_keyframes,
-            max_points=args.max_points,
-            opengl_poses=opengl_poses,
-            device=args.device,
+    workspaces: list[tuple[int, Path]] = []
+    anchor_ws: Path | None = None
+    for idx, year in enumerate(years):
+        if args.workspace is not None:
+            ws = args.workspace.resolve() if len(years) == 1 else (args.workspace / f"mvgen_{year}").resolve()
+        else:
+            ws = Path(f"data/workspaces/mvgen_{year}").resolve()
+
+        if idx == 0:
+            if args.use_dust3r:
+                prepare_dust3r_workspace(
+                    path_dir,
+                    year,
+                    ws,
+                    keyframes=args.dust3r_keyframes,
+                    max_points=args.max_points,
+                    opengl_poses=opengl_poses,
+                    device=args.device,
+                )
+            else:
+                prepare_workspace(
+                    path_dir,
+                    year,
+                    ws,
+                    include_refs=args.include_refs,
+                    opengl_poses=opengl_poses,
+                )
+            anchor_ws = ws
+        else:
+            prepare_aligned_year_workspace(path_dir, year, ws, anchor_workspace=anchor_ws)
+
+        splatter = (
+            MSplat(iterations=args.iterations, keep_crs=keep_crs)
+            if use_backend == "msplat"
+            else GSplat(iterations=args.iterations, device=args.device)
         )
-    else:
-        prepare_workspace(
-            args.path_dir.resolve(),
-            args.year,
-            workspace,
-            include_refs=args.include_refs,
-            opengl_poses=opengl_poses,
-        )
+        splatter.train(workspace_dir=ws, callback_every=500)
+        workspaces.append((int(year), ws))
 
-    splatter = (
-        MSplat(iterations=args.iterations)
-        if use_backend == "msplat"
-        else GSplat(iterations=args.iterations, device=args.device)
-    )
-    splatter.train(workspace_dir=workspace, callback_every=500)
-
-    if args.visualize:
-        visualize(workspace, opacity_mult=args.opacity_mult, scale_mult=args.scale_mult)
+    if args.visualize or args.save_rrd is not None:
+        if len(workspaces) == 1:
+            visualize(
+                workspaces[0][1],
+                opacity_mult=args.opacity_mult,
+                scale_mult=args.scale_mult,
+                save_rrd=args.save_rrd,
+            )
+        else:
+            visualize_timeline(
+                workspaces,
+                opacity_mult=args.opacity_mult,
+                scale_mult=args.scale_mult,
+                save_rrd=args.save_rrd,
+            )
 
 
 if __name__ == "__main__":
