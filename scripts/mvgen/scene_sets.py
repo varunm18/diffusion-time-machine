@@ -34,12 +34,15 @@ def main() -> None:
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--per-period", type=int, default=3)
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--same-period", action="store_true",
+                        help="references from the targets' own period (to render real views at OTHER dates)")
+    parser.add_argument("--periods", type=int, nargs="*", help="only these target periods (default: all)")
     parser.add_argument("--heldout-only", action="store_true",
                         help="only the views the multi-scene run holds out of this (training) scene")
     args = parser.parse_args()
 
     edges = scene_edges(args.dataset)
-    config = ViewSamplingConfig(period_edges=edges, cross_period_prob=1.0)
+    config = ViewSamplingConfig(period_edges=edges, cross_period_prob=0.0 if args.same_period else 1.0)
     scene = MVGenScene(args.dataset, config, seed=args.seed, require_depth=True, scale="scene")
     if args.heldout_only:          # the multi-scene run's rule for scenes without regions (SceneMixture)
         heldout = np.zeros(len(scene.views), dtype=bool)
@@ -48,6 +51,8 @@ def main() -> None:
     n_periods = len(edges) + 1
     sets, notes = [], []
     for period in range(n_periods):
+        if args.periods and period not in args.periods:
+            continue
         weights = tuple(float(p == period) for p in range(n_periods))
         anchors = scene.period[scene.anchors]
         if not (anchors == period).any():
@@ -59,8 +64,9 @@ def main() -> None:
             rows, n_ref = scene.draw(attempts, epoch=0, seed=args.seed)
             attempts += 1
             refs, targets = rows[:n_ref], rows[n_ref:]
-            if (scene.period[refs] == period).any() or any(rows.tolist() == s for s in sets):
-                continue                    # a same-period fallback: not a cross-period set
+            other = (scene.period[refs] != period).any() if args.same_period else (scene.period[refs] == period).any()
+            if other or any(rows.tolist() == s for s in sets):
+                continue                    # not the kind of set asked for
             sets.append(rows.tolist())
             drawn += 1
             notes.append(f"set {len(sets) - 1}: targets period {period} dates "

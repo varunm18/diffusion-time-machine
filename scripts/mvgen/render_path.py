@@ -74,10 +74,12 @@ def main() -> None:
     p.add_argument("--refs", nargs=3, required=True, help="the three reference views: file keys or view-table rows")
     p.add_argument("--keyframes", nargs="*", help="cameras the path passes (file keys or rows; default: the references)")
     p.add_argument("--frames", type=int, default=21, help="generated frames (references + frames <= 28)")
-    p.add_argument("--dates", type=float, nargs="+", required=True)
+    p.add_argument("--dates", type=float, nargs="+", required=True, help="any years, also outside the training range")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--steps", type=int, default=50)
     p.add_argument("--guidance", type=float, default=2.0)
+    p.add_argument("--uncond-dates", choices=("same", "unknown"), default="same",
+                   help="what the unconditional half of the guidance batch sees; unknown: guidance also amplifies the date")
     p.add_argument("--look", default="ref0", help="targets' look code: ref0 / ref1 / ref2 (that reference's), "
                                                   "a view-table row, or 'neutral'")
     p.add_argument("--out", type=Path, required=True)
@@ -136,6 +138,7 @@ def main() -> None:
         prior_views, pixel_views = cross_date_drops(year, 3, loss_cfg, edges)
         frames = render_views(model, pipeline, path_sample, year, valid, seed=args.seed, steps=args.steps,
                               guidance=args.guidance, class_label=loss_cfg.class_label, precision=loss_cfg.precision,
+                              uncond_dates=args.uncond_dates,
                               dropped_prior_views=prior_views, dropped_pixel_views=pixel_views, look=look,
                               look_known=known)[3:]
         renders[date] = frames

@@ -99,3 +99,42 @@ while it was being built (May 1955). At the true date and at 1950 the model draw
 finished monument.
 
 ![Royal Palace of Amsterdam](figures/amsterdam.jpg)
+
+## 5. Back in time on a landmark the model never saw: traffic disappears at the Opéra Garnier
+
+Input: three modern street photos full of cars (2003, 2016, 2017):
+
+![inputs](figures/garnier_then_now_inputs.jpg)
+
+Each column is a real modern photo held out with the whole landmark (top row), and the model's views at that photo's
+camera, with the date set to the photo's own date, 1880, 1900 and 2030. Same inputs and cameras in every row. At 1880 and
+1900 the cars, delivery trucks and the articulated bus are gone, and the square holds a few pedestrians in dark,
+period-looking clothes. At 2030 it is full of pedestrians instead of traffic.
+
+![Opéra Garnier then and now](figures/garnier_then_now.jpg)
+
+Settings: ms1 step 205,000; date guidance amplified (classifier-free guidance 5 against a date-free unconditional
+branch) with the targets' look code set to "colour". At this strength the date also turns the old views black and white
+(at normal guidance it barely changes this street), and the model empties the street rather than drawing carriages.
+
+## 6. The future (dates the model has never seen)
+
+The date enters the model as waves with periods of 200 years down to 1.6 years plus a linear term, and no training photo
+is later than 2024. So future dates are extrapolation: the waves of 2030 repeat those of 1830 and 1930, and far-future
+years push the linear term outside anything seen in training. What the model then draws is still telling.
+
+A camera path around Notre-Dame's apse from the same three pre-fire photos as in section 1, at 2023 (scaffolding), 2200
+(a new Gothic tower appears beside the cathedral, in the same place in every frame) and 2500 (the spire is back, the
+scene is overgrown and the picture decays like an old print):
+
+![Notre-Dame in the future](figures/notre_dame_future_2023_2200_2500.gif)
+
+![Notre-Dame future grid](figures/notre_dame_future_grid.jpg)
+
+The full range, 2023 to 5000 (5-frame paths, normal guidance): past about 2500 every landmark decays like a damaged
+print, and at 5000 it dissolves into texture. In this run the spire of Notre-Dame also comes back at 2030, as it really
+did in December 2024, though not in every run.
+
+| Notre-Dame | Arc de Triomphe (3000: blackened, like an ancient ruin) |
+|---|---|
+| ![Notre-Dame 2023-5000](figures/notre_dame_future_2023_5000.jpg) | ![Arc de Triomphe 2023-5000](figures/arc_de_triomphe_future_2023_5000.jpg) |
