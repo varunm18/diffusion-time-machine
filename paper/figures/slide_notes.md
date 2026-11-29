@@ -5,6 +5,8 @@ Figures: `pdf/method.pdf`, `pdf/data.pdf` (previews in `previews/`). Rebuild wit
 
 ## Method (`method.pdf`)
 
+- **Notation:** k indexes the references (input views), j the targets, and i any of the 8 views; the date and the look
+  are per view (d_i = d_k for a reference, τ for a target).
 - **Base model: MVGenMaster**, a multi-view diffusion model built on the Stable Diffusion 2.1 U-Net. From 3
   reference photos with cameras and depth, it draws the views of new target cameras, all in one pass. Every view
   attends to every other (multi-view self-attention), so the new views agree with each other.
@@ -44,6 +46,8 @@ Figures: `pdf/method.pdf`, `pdf/data.pdf` (previews in `previews/`). Rebuild wit
   - LoRA rank 32 on attention, FFN and the ResBlocks' time projection, 10.3 M (11.7 M in all).
 
   Everything else is frozen. The output layers start at zero, so at step 0 the model *is* MVGenMaster.
+- **Sampling:** the targets start as noise z_t. Each step, the U-Net predicts the denoised latent z_{t−1}, which goes back
+  in as the next z_t (the references stay clean); after the last step the clean latent z_0 is decoded.
 - **Training:** MVGenMaster's v-prediction loss on the 5 target latents, with the references given clean.
   - Dropout: in 10% of samples all dates become a learned "unknown" input; looks are dropped in 50% of views; cameras
     and 3D priors are dropped as in MVGenMaster.
