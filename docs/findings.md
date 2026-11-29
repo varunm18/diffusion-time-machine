@@ -1627,3 +1627,4 @@ Inside the changed region:
 - Results table: `paper/figures/pdf/results_table.pdf` (right-half scores, 57 targets), grouped by whether the method gets the target's appearance.
 - "Appearance" replaces "look" in the method figure, the slide notes and everything shown from now on (the code keeps `look` in names).
 - RIFE x8 (7 frames between each pair of generated frames) looked bad; the 2023 vs 2500 share folder is now the raw 13 frames at 9 fps, with the RIFE version kept in `rife_x8/`.
+- Dense NSC on Notre-Dame (983 training photos, 46 held-out test photos): training ran all 24 epochs, but went NaN at step 96,860 (epoch 19; training PSNR was ~18–19 dB before). The run rendered from `latest.pth`, so all 46 renders came out black (moved to `data/benchmark/nsc/dense/nan_latest/`). Re-rendering from `17.pth` (step 90,000, before the NaN) with the new `--epoch` option of `nsc_fit_render.py` (`EPOCH=17` in `slurm/nsc_dense.sbatch`).

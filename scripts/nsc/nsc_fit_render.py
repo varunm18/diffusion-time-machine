@@ -32,6 +32,8 @@ def main() -> None:
     p.add_argument("--fit-iters", type=int, default=500)
     p.add_argument("--fit-rays", type=int, default=4096)
     p.add_argument("--lr", type=float, default=1e-2)
+    p.add_argument("--epoch", type=int, default=-1,
+                   help="checkpoint <epoch>.pth to render from (default -1: latest.pth), e.g. the last one before a NaN")
     args, rest = p.parse_known_args()
     rest = rest[1:] if rest and rest[0] == "--" else rest
     out = args.out.resolve()
@@ -46,7 +48,7 @@ def main() -> None:
     from lib.utils import net_utils
 
     network = make_network(cfg).cuda()
-    net_utils.load_network(network, cfg.trained_model_dir, resume=True, epoch=-1)
+    net_utils.load_network(network, cfg.trained_model_dir, resume=True, epoch=args.epoch)
     network.eval()
     for param in network.parameters():
         param.requires_grad_(False)

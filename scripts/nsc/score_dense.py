@@ -95,7 +95,7 @@ def main() -> None:
               "cells": {f"{m}|{c}": summary(v) for (m, c), v in sorted(cells.items())},
               "per_photo": {m: {str(r): v for r, v in rows.items()} for m, rows in per.items()}}
     out = args.out or ((args.nsc or args.eval_dir) / f"dense_scores_{args.region}.json")
-    out.write_text(json.dumps(result, indent=1))
+    out.write_text(json.dumps(result, indent=1, default=float))  # numpy scalars
     print(f"region {args.region}; {len(test_rows)} held-out Notre-Dame photos (mean ± SE over photos)")
     print("| method | PSNR (dB) | SSIM | LPIPS |\n|---|---|---|---|")
     for m, r in result["all"].items():
