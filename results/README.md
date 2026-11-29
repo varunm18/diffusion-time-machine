@@ -57,6 +57,24 @@ Three OLD photos of a held-out landmark are the only input; the model draws new 
 around the first input's camera) at the old date and at 2015. The 2015 views get the look code of a real modern photo
 of the place; the old ones the inputs' look. Same cameras and noise for both.
 
+**Opéra Garnier, from three prints of the 1870s and about 1900** (2026-11-29). The camera path runs between the prints'
+cameras. 1876: a sepia print. 2015: colour, a green copper dome, a blue sky and a crowd in front, with the facade laid out
+as in the prints. This is consistent along the path: AnySplat turns each date's 21 frames into clean 3D Gaussians (input
+frames re-rendered at 20–21 dB).
+
+![inputs](figures/garnier_btf_inputs.jpg)
+
+![Opéra Garnier 1876 vs 2015](figures/garnier_1876_vs_2015.gif)
+
+What the date does and what the look does (same inputs, cameras and noise):
+
+![date vs look](figures/garnier_btf_date_vs_look.jpg)
+
+- Date 1876 with the modern look: still black and white. At this distance in time the date decides "old photograph".
+- Date 2015 with the print's look: the print's border goes and the image lightens, but it stays sepia, with no green dome
+  and no crowd.
+- So the colours come with the modern look code; the crowd needs both date 2015 and a modern look.
+
 **Sydney Harbour Bridge, from three 1930s photos** (1930s, 1931, 1932). 1935: the harbour with ferries and small
 boats, black and white. 2015: clean colour views of the bridge, the old ferries gone.
 
@@ -71,7 +89,7 @@ blue sky.
 
 ![Vilnius 1912 vs 2015](figures/vilnius_1912_vs_2015.gif)
 
-Videos and AnySplat fly-throughs: `data/experiments/mvgen/multi/ms1/share/{sydney,vilnius}_back_to_the_future/`.
+Videos and AnySplat fly-throughs: `data/experiments/mvgen/multi/ms1/share/{garnier,sydney,vilnius}_back_to_the_future/`.
 The reverse (modern photos full of cars, back to 1930) did not work on held-out places: the model rarely draws parked
 cars in new views at any date, and where it copies one from an input it does not reliably remove it.
 

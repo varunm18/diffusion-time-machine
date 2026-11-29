@@ -1527,3 +1527,24 @@ Inside the changed region:
 - **Held-out camera path, Opéra Garnier (2026-11-28; `path_garnier_A/final/`, videos in `share/garnier/`):** searched 5 input triples of wide, car-filled modern views x 3 settings (13-frame paths, 2015 vs 1890); best: inputs rows 70, 47, 92 (2008, 2022, 2006), guidance 3 with a date-free unconditional branch, seed 0, 21 frames. 2015: the square full of people, colour, green dome; 1890: empty square, dark dome, monochrome (same look) or sepia with the look code of an 1885 print (row 154). Consistent across the path. AnySplat on these frames keeps the building but smears the 2015 crowd (people not consistent across frames).
 - **Back to the future on held-out places (2026-11-28; `btf_sydney/`, `btf_vilnius/`, videos in `share/*_back_to_the_future/`):** new option `render_path.py --orbit k` (a short sideways move around reference k's camera, aimed at its median depth, so its content carries over). From three 1930s photos of the Sydney Harbour Bridge (rows 271, 268, 208): 1935 black and white with ferries, 2015 clean colour without them; from 1903/1912 prints of Vilnius Cathedral (rows 210, 168, 307): 1912 monochrome, 2015 colour facade under a blue sky. 2015 with a modern photo's look code (row 134), the old date with the inputs' look; guidance 3 with a date-free unconditional branch; 21 frames.
 - **Modern to 1930 with cars did not work** (orbit and path searches on the Garnier and Vilnius): the model rarely draws parked cars or buses in new views at any date (they are transients), and where it copies one from the orbit's reference it does not reliably remove it at 1930 (the Vilnius van stays; the Garnier bus becomes a pale boat-like shape).
+
+**Overnight search for held-out results (2026-11-29; ms1 step 220,000; `scripts/mvgen/search_paths.py`, `data/experiments/mvgen/multi/search_*`)**
+- **Broad search** (`search_heldout/`): every held-out place, old inputs to 2015 and modern inputs to an old date, 4 input triples per direction, orbit and path, guidance 3 with a date-free unconditional branch, 13 frames, scored by content change; contact sheets in the folder. On places it never saw, the date mostly changes the photograph (tone, print borders) and street life (crowds), not the buildings:
+  - the Sphinx stays buried in sand at 2015;
+  - Toronto keeps its skyscrapers at 1930;
+  - Prambanan does not change.
+- **Car-seeded inputs** (`search_cars/`: new option `--seed-by cars`, the photos with the most car/bus/truck/van pixels in their ADE20K class maps, Garnier). An orbit around a photo with a bus in front: at 2015 buses and vans are drawn along the orbit, at 1930 the square is empty but looks like a dusty wasteland. With the inputs' own colour look, the bus becomes a white smear at 1930.
+  - **Dropping the generated views' 3D priors** (as for 15% of targets in training; new option `--target-priors drop`) frees the model but smears: dense crowds at 2015, empty fields at 1930.
+  - **Note:** Paris had cars and buses by 1930 (the 1935 inputs show them), so removing cars is only right for about 1900.
+- **Dolly** (new camera mode: straight back from an input camera, so that the date has to fill in the surroundings; `render_path.py --dolly`, `search_dolly_*/`). With the SAME look code at both dates, the Garnier changes by the date alone (`garnier_samelook/`, `share/garnier_same_look_2015_vs_1900/`):
+  - 2015: a crowd, French flags on the roof, gilded statues;
+  - 1900: an empty square, no flags, dark statues, nearly black and white;
+  - 1930: like 2015;
+  - the bus of the input is not carried into new views at either date.
+- **Best held-out result: the Opéra Garnier, back to the future** (`btf_garnier/path`, `share/garnier_back_to_the_future/`, results README 1c).
+  - Setup: three prints (rows 197, 157, 162; 1870s, about 1900, 1865-80); a 21-frame path between their cameras; guidance 3, date-free unconditional branch; 2015 with the look code of a 2009 photo (row 60).
+  - 1876: a sepia print. 2015: colour, a green copper dome, a blue sky, a crowd in front; consistent along the path.
+  - AnySplat re-renders the input frames at 20–21 dB (orbit variants: 20–21 dB too).
+  - Date-vs-look control: date 1876 with the modern look stays black and white; date 2015 with the print's look drops the print border but stays sepia, with no dome colour and no crowd. So the colours come with the look; the crowd needs both.
+- **Lesson:** at amplified guidance (date-free unconditional branch), old dates still force black and white against a colour look code. The look decouples tone from date in training-range use, but not at the extremes.
+- Paper figures (method, data) and slide notes: `paper/figures/` (TikZ builders; every image is our data or output).
