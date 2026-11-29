@@ -81,10 +81,21 @@ class Fig:
         else:
             self.add(rf"\fill[{fill},rounded corners=2.5pt] ({x0:.4f},{y0:.4f}) rectangle ({x1:.4f},{y1:.4f});")
         self.text((x0 + x1) / 2 + tdx, (y0 + y1) / 2, s, size=size, align="center", rotate=90 if rotate else None)
-        if frozen:
-            self.snow(x1 - 0.045, y1 - 0.045)
-        if trained:
-            self.flame(x1 - 0.045, y1 - 0.085, 0.05)
+        if frozen or trained:
+            self.corner(x1, y1, "frozen" if frozen else "trained")
+
+    def corner(self, x1, y1, kind):
+        """The frozen (snowflake) or trained (flame) glyph, always in the top-right corner of a block whose top-right
+        corner is (x1, y1), inset by the same margin."""
+        if kind == "frozen":
+            self.snow(x1 - 0.048, y1 - 0.048, r=0.024)
+        else:
+            self.flame(x1 - 0.048, y1 - 0.092, 0.048)
+
+    def disc(self, x, y, s=r"$\downarrow$", d=0.11, fill="bfill", color="ink", size=6.6):
+        """An operation drawn as a small filled disc with its symbol (the down-sampling arrow), as in WorldTour."""
+        self.add(rf"\node[circle,fill={fill},text={color},inner sep=0pt,minimum size={d:.3f}in,"
+                 rf"font=\fontsize{{{size}}}{{{size}}}\selectfont] at ({x:.4f},{y:.4f}) {{{s}}};")
 
     def trap(self, x0, y0, x1, y1, label, orient="right", narrow=0.16):
         s = narrow * (y1 - y0)
@@ -92,7 +103,8 @@ class Fig:
             [(x0, y0 + s), (x1, y0), (x1, y1), (x0, y1 - s)]
         self.poly(pts, fill="vaef")
         self.text(x0 + 0.42 * (x1 - x0), (y0 + y1) / 2 - 0.012, label, size=SML)
-        self.snow(x1 - 0.05, y1 - 0.06 if orient == "right" else y1 - 0.045, r=0.022)
+        # the top edge slopes; the glyph sits below it at the right end, with the blocks' margin
+        self.corner(x1 - 0.004, (y1 - s if orient == "right" else y1) - 0.012, "frozen")
 
     def poly(self, pts, fill=None, draw=None, lw=0.5, closed=True):
         path = " -- ".join(f"({x:.4f},{y:.4f})" for x, y in pts) + (" -- cycle" if closed else "")

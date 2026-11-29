@@ -8,18 +8,25 @@ Figures: `pdf/method.pdf`, `pdf/data.pdf` (previews in `previews/`). Rebuild wit
 - **Base model: MVGenMaster**, a multi-view diffusion model built on the Stable Diffusion 2.1 U-Net. From 3
   reference photos with cameras and depth, it draws the views of new target cameras, all in one pass. Every view
   attends to every other (multi-view self-attention), so the new views agree with each other.
-- **3D priors (from MVGenMaster):** each reference's depth warps its pixels into every target camera ("Warped"). Each
-  view's camera is given as Plücker rays. Per view, the U-Net input is the latent (4 channels) + mask (1) + rays (6) +
-  warped pixels (4), plus a 3D position encoding.
-- **Ours: a date for every view.** References carry their capture date; targets carry the date we ask for (τ). The
-  year becomes Fourier features with t = (year − 1900)/100 and periods of 200, 100, …, 1.6 years. An MLP maps them to
-  the size of the timestep embedding, and the result is added to it, so every ResBlock reads it.
-- **Ours: a look code for every view.** It is 24 numbers computed from the photo, with no training:
-  - overall colour mean and spread;
-  - the mean colour of sky, building, vegetation, ground and water (SegFormer classes);
-  - tone: grey, sepia or colour.
+- **3D priors (from MVGenMaster):** each reference's depth warps its pixels into every target camera. Each target
+  view gets, at full resolution (H×W = 512×512):
+  - the warped reference pixels, RGB plus validity (4 channels);
+  - its Plücker rays (6 channels);
+  - a reference/target mask (1 channel).
 
-  A second MLP adds it the same way. It explains *how the photo looks* (black-and-white, sepia, light), so the date
+  Strided convolutions take these 11 channels down ×8 to the latent grid (h×w = 64×64). There they are joined by a
+  3D position encoding of the warped points (193 channels) and added to the U-Net's first features (`conv_in` of the
+  latent: 4 channels, encoded references or noisy targets). This prior path is MVGenMaster's and is frozen.
+- **Ours: a date for every view.** References carry their capture date; targets carry the date we ask for (τ). The
+  year becomes 17 Fourier features (t = (year − 1900)/100; sin and cos at periods of 200, 100, …, 1.6 years; plus t).
+  An MLP maps them to 1280 numbers, the size of the timestep embedding, and the result is added to it (e_k), so every
+  ResBlock reads it.
+- **Ours: a look code for every view.** It is 24 numbers computed from the photo, with no training:
+  - overall color mean and spread;
+  - the mean color of sky, building, vegetation, ground and water (SegFormer classes);
+  - tone: gray, sepia or color.
+
+  A second MLP (24 → 1280) adds it the same way. It explains *how the photo looks* (black-and-white, sepia, light), so the date
   has to explain *what the place looked like*. Without it, the date learned photo tone: swapping the date moved the
   look by +0.63 sd. With it, the shift is +0.06 sd.
 - **Trained:**
@@ -31,7 +38,7 @@ Figures: `pdf/method.pdf`, `pdf/data.pdf` (previews in `previews/`). Rebuild wit
 - **Training:** MVGenMaster's v-prediction loss on the 5 target latents, with the references given clean.
   - Dropout: in 10% of samples all dates become a learned "unknown" input; looks are dropped in 50% of views; cameras
     and 3D priors are dropped as in MVGenMaster.
-  - Optimisation: AdamW, lr 1e-4, bf16, EMA 0.999, 4 GPUs.
+  - Optimization: AdamW, lr 1e-4, bf16, EMA 0.999, 4 GPUs.
 - **Inference:**
   - Same inputs and cameras, one pass per date. Classifier-free guidance 2; a date-free unconditional branch
     amplifies the date's effect.
@@ -67,7 +74,7 @@ Figures: `pdf/method.pdf`, `pdf/data.pdf` (previews in `previews/`). Rebuild wit
   - References: 3 co-visible photos with depth, from *another period* half of the time (as in the figure: before vs.
     after the fire). This way the model learns to change a place, not just copy it.
 - **Decoupling date and tone:**
-  - 10% of colour photos are turned grey and 5% sepia, keeping their real date.
+  - 10% of color photos are turned gray and 5% sepia, keeping their real date.
   - Old (pre-1970) anchors are boosted to 20% of a place's draws when it has at least 10 of them.
 - **Second run (ms2):** adds 59 places the same way, for 177 places and 43,530 training views. It excludes every
   photo that ms1 holds out.

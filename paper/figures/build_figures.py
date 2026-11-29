@@ -38,7 +38,14 @@ def white_label(f: Fig, x: float, y: float, s: str, size: float = 5.6, anchor: s
     f.add(rf"\node[inner sep=0,anchor={anchor},font={font},text=white] at ({x:.4f},{y:.4f}) {{{s}}};")
 
 
+def label2(f: Fig, x: float, y: float, name: str, dims: str, anchor: str = "north") -> None:
+    """A variable's name, and under it its dimensions in small grey (anchor: north = both below y)."""
+    f.text(x, y, name, size=SML, anchor=anchor)
+    f.text(x, y - 0.085, dims, size=4.8, anchor=anchor, color="muted")
+
+
 def method() -> Fig:
+    """H x W = 512 x 512 pixels, h x w = 64 x 64 latent cells; 8 views (3 references, 5 targets) in training."""
     f = Fig()
     top = 2.98
     # ---------------------------------------------------------------- inputs: references with dates, target cameras
@@ -46,7 +53,7 @@ def method() -> Fig:
     for j, (x, year) in enumerate(zip((0.10, 0.51, 0.92), ("2010", "2017", "2016"))):
         f.img(a(f"ref{j}.jpg"), x, 2.38, 0.39, 0.39, border="ref", lw=0.8)
         white_label(f, x + 0.025, 2.395, year)
-    f.text(0.72, 2.32, r"References $I_k$ with dates $d_k$", size=LBL, anchor="north")
+    label2(f, 0.72, 2.32, r"References $I_k$ with dates $d_k$", r"$H{\times}W{\times}3$")
     focus = np.array([0.72, 2.30])
     xs = np.linspace(0.17, 1.27, 9)
     pts = [(x, 1.56 + 0.20 * (1 - ((x - 0.72) / 0.62) ** 2)) for x in xs]
@@ -55,48 +62,50 @@ def method() -> Fig:
         d = focus - np.array([x, y])
         f.camera(x, y, s=0.06, angle=float(np.degrees(np.arctan2(d[1], d[0]))), color="ref" if k % 4 == 0 else "gen",
                  lw=0.6)
-    f.text(0.72, 1.42, r"Target cameras $\pi_j$", size=LBL, anchor="north")
+    f.text(0.72, 1.42, r"Target cameras $\pi_j$, target date $\tau$", size=SML, anchor="north")
 
-    # ---------------------------------------------------------------- 3D priors and latents
-    y1, y2, y3 = 2.57, 2.05, 1.55
+    # ---------------------------------------------------------------- latents: references encoded, targets noisy
+    y1, y2, y3 = 2.60, 2.10, 1.55
+    th = 0.26                                           # prior thumbnails
+    xsum = 3.14
     f.line([(1.42, y1), (2.50, y1)])
-    f.text(1.98, y1 + 0.045, r"$I_k$", size=LBL, anchor="south")
-    f.line([(1.42, y2), (1.52, y2)])
-    f.stack([a("depth_ref0.jpg")] * 3, 1.52, y2 - 0.17, 0.30, 0.30, border="ref", dx=0.025, dy=0.02, lw=0.6)
-    f.text(1.70, y2 - 0.21, r"Depth $D_k$", size=LBL, anchor="north")
-    f.line([(1.92, y2), (2.04, y2)])
-    f.stack([a("warp_f17.jpg"), a("warp_f17_r1.jpg"), a("warp_f17_r2.jpg")], 2.06, y2 - 0.17, 0.30, 0.30,
-            border="gen", dx=0.025, dy=0.02, lw=0.6)
-    f.text(2.24, y2 - 0.21, r"Warped $\tilde I_j$", size=LBL, anchor="north")
-    f.line([(2.44, y2), (2.50, y2)])
-    f.line([(1.42, y3), (2.04, y3)])
-    f.stack([a("rays_f17.jpg")] * 3, 2.06, y3 - 0.17, 0.30, 0.30, border="gen", dx=0.025, dy=0.02, lw=0.6)
-    f.text(2.24, y3 - 0.21, r"Pl\"ucker rays $r_j$", size=LBL, anchor="north")
-    for y in (y1, y2):
-        f.trap(2.50, y - 0.15, 2.74, y + 0.15, "Enc.", orient="right")
-        f.line([(2.74, y), (2.80, y)])
-    f.line([(2.44, y3), (2.595, y3)])
-    f.add(rf"\filldraw[fill=white,draw=arrow,line width=0.5pt] (2.63,{y3:.4f}) circle (0.034);")
-    f.line([(2.63, y3 + 0.022), (2.63, y3 - 0.022)], lw=0.5)
-    f.text(2.63, y3 - 0.05, r"$\times 8$", size=SML, anchor="north")
-    f.line([(2.665, y3), (2.80, y3)])
+    f.trap(2.50, y1 - 0.15, 2.74, y1 + 0.15, "Enc.", orient="right")
+    f.line([(2.74, y1), (2.80, y1)])
     f.grid(2.80, y1 - 0.06, 0.12, 3, "ref", seed=1, stack=3, dx=0.014)
-    f.grid(2.80, y2 - 0.06, 0.12, 3, "gen", seed=2, stack=3, dx=0.014)
-    f.grid(2.80, y3 - 0.06, 0.12, 3, "camf", seed=3, stack=3, dx=0.014)
-    f.text(2.87, y1 - 0.09, r"$z_k$", size=LBL, anchor="north")
-    for y in (y1, y2, y3):
-        f.line([(2.97, y), (3.04, y)])
-    f.block(3.04, 1.34, 3.17, 2.70, "Concat", rotate=True, size=BLK)
-    f.noise(3.03, 2.78, 0.10, n=4, seed=4, stack=3, dx=0.014)
-    f.text(3.00, 2.84, r"noisy $z_t$", size=LBL, anchor="east")
-    f.line([(3.105, 2.77), (3.105, 2.70)])
+    label2(f, 2.87, y1 - 0.09, r"$z_k$", r"$h{\times}w{\times}4$")
+    f.noise(2.80, 2.83, 0.10, n=4, seed=4, stack=3, dx=0.014)
+    f.text(2.77, 2.88, r"noisy $z_t$", size=SML, anchor="east")
+    f.line([(2.95, 2.88), (xsum, 2.88), (xsum, y2 + 0.04)], rc=2)
+    f.line([(2.96, y1), (xsum, y1)], head=False)
+    # ---------------------------------------------------------------- 3D priors, at pixel resolution
+    f.line([(1.42, y2), (1.52, y2)])
+    f.stack([a("depth_ref0.jpg")] * 3, 1.52, y2 - th / 2 - 0.02, th, th, border="ref", dx=0.022, dy=0.018, lw=0.6)
+    label2(f, 1.69, y2 - th / 2 - 0.045, r"Depth $D_k$", r"$H{\times}W$")
+    f.line([(1.88, y2), (2.06, y2)])
+    f.text(1.97, y2 + 0.03, "warp", size=4.8, anchor="south", color="muted")
+    f.stack([a("warp_f17.jpg"), a("warp_f17_r1.jpg"), a("warp_f17_r2.jpg")], 2.06, y2 - th / 2 - 0.02, th, th,
+            border="gen", dx=0.022, dy=0.018, lw=0.6)
+    label2(f, 2.23, y2 - th / 2 - 0.045, r"Warped $\tilde I_j$", r"$H{\times}W{\times}4$")
+    f.line([(1.42, y3), (2.06, y3)])
+    f.stack([a("rays_f17.jpg")] * 3, 2.06, y3 - th / 2 - 0.02, th, th, border="gen", dx=0.022, dy=0.018, lw=0.6)
+    label2(f, 2.23, y3 - th / 2 - 0.045, r"Pl\"ucker rays $r_j$", r"$H{\times}W{\times}6$")
+    # warped pixels and rays (with the reference/target mask) go down to the latent grid by strided convolutions,
+    # joined there by the 3D position encoding of the warped points; added to the U-Net's first features
+    xd, ydisc = 2.66, (y2 + y3) / 2
+    f.line([(2.41, y2), (xd, y2), (xd, ydisc + 0.06)], rc=2)
+    f.line([(2.41, y3), (xd, y3), (xd, ydisc - 0.06)], rc=2)
+    f.disc(xd, ydisc)
+    f.line([(xd + 0.055, ydisc), (xsum, ydisc), (xsum, y2 - 0.04)], rc=2)
+    f.text(xd + 0.08, ydisc + 0.025, r"Spat.\,$\times 8$", size=SML, anchor="south west")
+    f.text(xd + 0.08, ydisc - 0.025, r"+ 3D PE", size=4.8, anchor="north west", color="muted")
+    f.text(xd + 0.08, ydisc - 0.10, r"$h{\times}w{\times}193$", size=4.8, anchor="north west", color="muted")
+    f.oplus(xsum, y2, r=0.04)
 
     # ---------------------------------------------------------------- multi-view U-Net (frozen) with LoRA
     f.panel(3.27, 1.22, 5.30, top, None)
     f.text(5.24, top - 0.05, r"Multi-view diffusion U-Net $v_\theta$", size=TTL, anchor="north east", bold=True)
-    f.text(5.24, top - 0.20, r"SD\,2.1 / MVGenMaster", size=SML, anchor="north east", color="muted")
     yb = 1.81
-    f.line([(3.17, 2.02), (3.34, 2.02)])
+    f.line([(xsum + 0.04, y2), (3.34, y2)])
     f.rect(3.34, 1.46, 3.48, 2.58, fill="white", draw="bdash", lw=0.5, rc=2)
     for k in range(8):
         f.rect(3.36, 2.445 - k * 0.135, 3.46, 2.545 - k * 0.135, fill="ref" if k < 3 else "gen", rc=1.2)
@@ -107,7 +116,7 @@ def method() -> Fig:
                lw=0.6, rc=4)
     f.rect(3.62, 1.34, 5.12, 2.62, fill="pfill", draw="pborder", lw=0.6, rc=4)
     f.text(3.70, 2.57, r"U-Net block $\times L$", size=LBL, anchor="north west")
-    f.snow(5.06, 2.56)
+    f.corner(5.12, 2.62, "frozen")
     bars = [(3.82, "ResBlock"), (4.32, r"Multi-view self-attn."), (4.82, "FFN")]
     for x, s_ in bars:
         f.rect(x - 0.10, 1.44, x + 0.10, 2.18, fill="white", rc=2.5)
@@ -115,14 +124,14 @@ def method() -> Fig:
         f.line([(x, 2.27), (x, 2.18)], lw=0.45, color="flame")
     for (x0, _), (x1, _) in zip(bars, bars[1:]):
         f.line([(x0 + 0.10, yb), (x1 - 0.10, yb)])
-    f.rect(3.72, 2.27, 4.92, 2.43, fill="white", rc=2.5)
-    f.text(4.32, 2.35, r"LoRA, $r{=}32$", size=BLK)
-    f.flame(4.85, 2.30, 0.05)
+    f.rect(3.72, 2.27, 4.92, 2.45, fill="white", rc=2.5)
+    f.text(4.30, 2.36, r"LoRA, rank 32", size=BLK)
+    f.corner(4.92, 2.45, "trained")
     f.line([(3.62, yb), (3.72, yb)])
 
     # ---------------------------------------------------------------- decoder and the two dates
     f.line([(4.92, yb), (5.40, yb)])
-    f.text(5.35, yb + 0.05, r"$\hat z_0$", size=LBL, anchor="south east")
+    f.text(5.36, yb + 0.05, r"$\hat z_0$", size=LBL, anchor="south east")
     f.trap(5.40, yb - 0.16, 5.64, yb + 0.16, "Dec.", orient="left")
     T = 0.425
     rows = (("2016", yb + 0.0125), ("2021", yb - 0.0125 - T))
@@ -134,53 +143,61 @@ def method() -> Fig:
             f.img(a(f"out_{year}_{k}.jpg"), 5.73 + c * T, y, T, T)
         f.rect(5.73, y, 5.73 + 3 * T, y + T, draw="gen", lw=0.8)
         white_label(f, 5.755, y + 0.02, rf"$\tau$ = {year}")
-    f.text(5.73 + 1.5 * T, rows[0][1] + T + 0.04, r"Target views at date $\tau$", size=LBL, anchor="south")
+    f.text(5.73 + 1.5 * T, rows[0][1] + T + 0.125, r"Target views $\hat I_j$ at date $\tau$", size=LBL, anchor="south")
+    f.text(5.73 + 1.5 * T, rows[0][1] + T + 0.04, r"$H{\times}W{\times}3$", size=4.8, anchor="south", color="muted")
     f.text(5.73 + 1.5 * T, rows[1][1] - 0.04, "same inputs and cameras", size=SML, anchor="north", color="muted")
 
     # ---------------------------------------------------------------- per-view date and look embedding (trained)
-    f.panel(0.02, 0.04, 5.30, 1.12, None, fill="condfill", draw="date!45")
-    f.text(0.08, 1.07, "Per-view date and look embedding (ours)", size=TTL, anchor="north west", bold=True)
-    yd, yl = 0.70, 0.30
-    x0, x1, lo, hi = 0.14, 1.34, 1850, 2050
-    X = lambda yr: x0 + (yr - lo) / (hi - lo) * (x1 - x0)
-    f.line([(x0, yd - 0.05), (x1, yd - 0.05)], head=False, lw=0.5, color="muted")
-    for yr in range(lo, hi + 1, 50):
-        f.line([(X(yr), yd - 0.07), (X(yr), yd - 0.03)], head=False, lw=0.4, color="muted")
-        f.text(X(yr), yd - 0.09, str(yr), size=5.0, anchor="north", color="muted")
-    for yr in (2010.3, 2016.9, 2017.4):
-        f.add(rf"\fill[ref] ({X(yr):.4f},{yd - 0.05:.4f}) circle (0.018);")
-    for yr in (2016, 2021):
-        f.poly([(X(yr) - 0.02, yd + 0.035), (X(yr) + 0.02, yd + 0.035), (X(yr), yd - 0.005)], fill="gen")
-    f.text(x0, yd + 0.04, r"date $d_k$ of every view", size=LBL, anchor="south west")
-    f.line([(1.40, yd), (1.56, yd)])
-    f.rect(1.56, yd - 0.12, 1.96, yd + 0.12, fill="white", draw="date!50", lw=0.4, rc=2)
-    f.wave(1.60, yd - 0.10, 0.32, 0.20, cycles=(1, 2, 4), color="date", lw=0.55)
-    f.text(1.76, yd - 0.15, r"Fourier $\gamma(d)$", size=LBL, anchor="north")
-    f.line([(1.96, yd), (2.12, yd)])
-    f.block(2.12, yd - 0.11, 2.52, yd + 0.11, "MLP", fill="datefill", draw="date", trained=True)
-    f.img(a("ref0.jpg"), 0.14, yl - 0.13, 0.26, 0.26, border="ref", lw=0.6)
-    f.line([(0.40, yl), (0.46, yl)])
-    f.img(a("seg_ref0.png"), 0.46, yl - 0.13, 0.26, 0.26)
-    f.text(0.59, yl - 0.16, "classes", size=SML, anchor="north", color="muted")
-    f.line([(0.72, yl), (0.80, yl)])
+    f.panel(0.02, 0.04, 5.30, 1.12, None)
+    f.text(0.08, 1.07, "Per-view date and look embedding", size=TTL, anchor="north west", bold=True)
+    yd, yl = 0.78, 0.30
+    xm0, xm1 = 2.45, 2.85
+    # the date of every view: the references' capture dates, the target date for each target
+    x = 0.10
+    for k, lab in enumerate(["2010", "2017", "2016"] + [r"$\tau$"] * 5):
+        w = 0.205 if k < 3 else 0.115
+        f.rect(x, yd - 0.055, x + w, yd + 0.055, fill="ref" if k < 3 else "gen", rc=1.5)
+        f.text(x + w / 2, yd, lab, size=5.0, color="white", bold=k < 3)
+        x += w + 0.012
+    f.text(0.10, yd + 0.085, r"date of each view, $d_k \in \mathbb{R}$", size=SML, anchor="south west")
+    f.line([(x - 0.012, yd), (1.45, yd)])
+    f.rect(1.45, yd - 0.11, 1.85, yd + 0.11, fill="white", draw="bdash", lw=0.4, rc=2)
+    f.wave(1.49, yd - 0.09, 0.32, 0.18, cycles=(1, 2, 4), color="look", lw=0.55)
+    f.text(1.65, yd - 0.14, r"Fourier $\gamma(d_k) \in \mathbb{R}^{17}$", size=SML, anchor="north")
+    f.line([(1.85, yd), (xm0, yd)])
+    f.block(xm0, yd - 0.11, xm1, yd + 0.11, "MLP", fill="lookfill", draw="look", trained=True)
+    # the look: the photo's classes (SegFormer), then 24 numbers
+    f.img(a("ref0.jpg"), 0.10, yl - 0.12, 0.24, 0.24, border="ref", lw=0.6)
+    f.line([(0.34, yl), (0.40, yl)])
+    f.block(0.40, yl - 0.10, 0.84, yl + 0.10, "SegFormer", frozen=True, size=5.4, tdx=-0.035)
+    f.line([(0.84, yl), (0.90, yl)])
+    f.img(a("seg_ref0.png"), 0.90, yl - 0.12, 0.24, 0.24)
+    f.text(1.02, yl - 0.15, "classes", size=SML, anchor="north", color="muted")
+    f.line([(1.14, yl), (1.21, yl)])
     look = json.loads((A / "look_ref0.json").read_text())
-    sw = [look[k] for k in ("global", "sky", "building", "vegetation", "ground", "water") if look[k] is not None]
-    f.swatches(0.81, yl - 0.04, sw, s=0.08, gap=0.014)
-    f.text(0.81 + 2 * 0.094 - 0.007, yl - 0.08, r"look code $\ell_k$", size=LBL, anchor="north")
-    xe = 0.81 + len(sw) * 0.094
-    f.line([(xe, yl), (2.12, yl)])
-    f.text((xe + 2.12) / 2, yl + 0.035, "colour, light, tone", size=SML, anchor="south", color="muted")
-    f.block(2.12, yl - 0.11, 2.52, yl + 0.11, "MLP", fill="lookfill", draw="look", trained=True)
+    keys = ("global", "sky", "building", "vegetation", "ground", "water")
+    sw, gap, xl = 0.08, 0.015, 1.21
+    f.swatches(xl, yl - 0.04, [look[k] for k in keys], s=sw, gap=gap)
+    xt = xl + 6 * (sw + gap) + 0.03
+    for k, (lab, key) in enumerate((("B\\&W", "grey"), ("sepia", "toned"), ("color", "colour"))):
+        on = look["tone"] == key
+        y0 = yl + 0.045 - k * 0.062
+        f.rect(xt, y0, xt + 0.22, y0 + 0.052, fill="look" if on else "white", draw="look", lw=0.3, rc=1)
+        f.text(xt + 0.11, y0 + 0.026, lab, size=4.4, color="white" if on else "muted")
+    f.text(xl, yl + 0.08, r"look code $\ell_k \in \mathbb{R}^{24}$", size=SML, anchor="south west")
+    f.text(xl, yl - 0.105, "mean color: all, sky, building, vegetation,", size=4.6, anchor="north west", color="muted")
+    f.text(xl, yl - 0.165, "ground, water; tone", size=4.6, anchor="north west", color="muted")
+    f.line([(xt + 0.22, yl), (xm0, yl)])
+    f.block(xm0, yl - 0.11, xm1, yl + 0.11, "MLP", fill="lookfill", draw="look", trained=True)
+    # sum with the timestep embedding, read by every ResBlock
     xs_ = bars[0][0]
-    f.line([(2.52, yd), (xs_ - 0.04, yd)])
-    f.line([(2.52, yl), (xs_, yl), (xs_, yd - 0.04)])
+    f.line([(xm1, yd), (xs_ - 0.04, yd)])
+    f.line([(xm1, yl), (xs_, yl), (xs_, yd - 0.04)])
     f.oplus(xs_, yd, r=0.04)
     f.block(4.20, yd - 0.09, 4.70, yd + 0.09, r"emb$(t)$", frozen=True, tdx=-0.03)
     f.line([(4.20, yd), (xs_ + 0.04, yd)])
     f.line([(xs_, yd + 0.04), (xs_, 1.44)])
-    f.text(xs_ + 0.04, 0.97, r"$e_k$", size=LBL, anchor="west")
-    f.text(4.20, 0.30, r"11.7\,M trained parameters,", size=SML, anchor="west", color="muted")
-    f.text(4.20, 0.19, r"zero-init: starts as MVGenMaster", size=SML, anchor="west", color="muted")
+    f.text(xs_ + 0.04, 0.99, r"$e_k \in \mathbb{R}^{1280}$", size=SML, anchor="west")
 
     # ---------------------------------------------------------------- legend
     lx, ly = 5.45, 0.92
@@ -192,6 +209,8 @@ def method() -> Fig:
     f.text(lx + 0.13, ly - 0.30, "frozen", size=SML, anchor="west")
     f.flame(lx + 0.04, ly - 0.51, 0.07)
     f.text(lx + 0.13, ly - 0.47, "trained", size=SML, anchor="west")
+    f.text(lx, ly - 0.66, r"$H{\times}W = 512{\times}512$ pixels", size=4.8, anchor="west", color="muted")
+    f.text(lx, ly - 0.76, r"$h{\times}w = 64{\times}64$ latent cells", size=4.8, anchor="west", color="muted")
     return f
 
 
@@ -255,7 +274,7 @@ def data() -> Fig:
     f.img(a("covis_nd.png"), 4.52, 1.290, 0.48, 0.48)
     f.text(4.76, 1.260, "co-visibility", size=LBL, anchor="north")
     f.text(3.32, 0.40, r"depth: Depth-Pro, scaled to COLMAP points", size=SML, anchor="west", color="muted")
-    f.text(3.32, 0.28, r"look: colour of each class, tone (24 numbers)", size=SML, anchor="west", color="muted")
+    f.text(3.32, 0.28, r"look: mean color of each class, tone (24 numbers)", size=SML, anchor="west", color="muted")
     f.text(3.32, 0.16, r"co-visibility: COLMAP points two photos share", size=SML, anchor="west", color="muted")
     f.line([(5.12, 1.05), (5.20, 1.05)])
 
