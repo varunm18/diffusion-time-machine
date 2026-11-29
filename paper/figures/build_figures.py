@@ -63,13 +63,7 @@ def method() -> Fig:
     f.text(0.62, 2.80, r"References $I_k \in \mathbb{R}^{H\times W\times 3}$", size=LBL, anchor="north")
     f.text(0.62, 2.665, r"with dates $d_k$, cameras $\pi_k$", size=LBL, anchor="north")
     f.panel(0.02, 1.22, xi, 2.10, "Target views")
-    focus = np.array([0.62, 1.98])
-    xs = np.linspace(0.14, 1.10, 9)
-    pts = [(x, 1.50 + 0.16 * (1 - ((x - 0.62) / 0.54) ** 2)) for x in xs]
-    f.poly([(x, y) for x, y in pts], draw="gen", lw=0.5, closed=False)
-    for k, (x, y) in enumerate(pts):
-        d = focus - np.array([x, y])
-        f.camera(x, y, s=0.055, angle=float(np.degrees(np.arctan2(d[1], d[0]))), color="gen", lw=0.6)
+    f.orbit(0.62, 1.72, 0.45, 0.15, [202, 226, 250, 270, 290, 314, 338], s=0.068, color="gen")
     f.text(0.62, 1.39, r"Cameras $\pi_j \in \mathrm{SE}(3)$, date $\tau$", size=LBL, anchor="north")
 
     # ---------------------------------------------------------------- references' latents
@@ -106,7 +100,7 @@ def method() -> Fig:
     f.line([(2.725, yr), (xm, yr), (xm, ym)], head=False, rc=2)
     f.line([(xm, ym), (xd - 0.055, ym)])
     f.disc(xd, ym)
-    f.text(xd - 0.065, ym - 0.07, r"Spat.\,$\times 8$", size=SML, anchor="north west")
+    f.text(xd, ym - 0.07, r"$\times 8$", size=SML, anchor="north")
     f.line([(xd + 0.055, ym), (xsum, ym), (xsum, ysum - 0.04)], rc=2)
 
     # ---------------------------------------------------------------- multi-view U-Net (frozen) with LoRA
@@ -121,8 +115,6 @@ def method() -> Fig:
     f.rect(3.34, 1.50, 3.48, 2.62, fill="white", draw="bdash", lw=0.5, rc=2)
     for k in range(8):
         f.rect(3.36, 2.485 - k * 0.135, 3.46, 2.585 - k * 0.135, fill="ref" if k < 3 else "gen", rc=1.2)
-    f.text(3.41, 1.45, "8 views", size=SML, anchor="north")
-    f.line([(3.48, yb), (3.62, yb)])
     bbot, btop = 1.34, 2.82
     for k in (2, 1):
         f.rect(3.62 + 0.035 * k, bbot + 0.035 * k, 5.12 + 0.035 * k, btop + 0.035 * k, fill="pfill", draw="pborder",
@@ -140,10 +132,10 @@ def method() -> Fig:
     f.rect(3.72, 2.48, 4.92, 2.66, fill="white", rc=2.5)
     f.text(4.30, 2.57, r"LoRA, rank 32", size=BLK)
     f.corner(4.92, 2.66, "trained")
-    f.line([(3.62, yb), (3.72, yb)])
+    f.line([(3.48, yb), (3.72, yb)])                    # the views into the block (one arrow, drawn over it)
     # denoised latent, fed back as the next noisy latent; the clean latent leaves the model
     xz = 5.50
-    f.line([(4.92, yb), (xz - 0.07, yb)])
+    f.line([(5.12 + 0.07, yb), (xz - 0.07, yb)])        # out of the U-Net block
     f.noise(xz - 0.05, yb - 0.05, 0.10, n=4, seed=6, stack=2, dx=0.012)
     f.text(xz + 0.005, yb - 0.09, "Denoised", size=LBL, anchor="north")
     f.text(xz + 0.005, yb - 0.19, r"latent $z_{t-1}$", size=LBL, anchor="north")
@@ -204,7 +196,7 @@ def method() -> Fig:
         f.img(a(f"look_layer_{name}.png"), xl + k * pitch, yl - tile / 2, tile, tile, border="pborder", lw=0.5)
     xt = xl + len(shown) * pitch
     for m in range(3):                                  # the classes this photo does not show
-        f.add(rf"\fill[ink] ({xt + 0.018 + m * 0.017:.4f},{yl:.4f}) circle (0.0055);")
+        f.add(rf"\fill[ink] ({xt + 0.0005 + m * 0.017:.4f},{yl:.4f}) circle (0.0055);")
     xt += 0.07
     hh, gap = (tile - 0.02) / 3, 0.01
     tones = (("grey", "8A8A8A"), ("toned", "A0764A"), ("colour", None))
@@ -246,6 +238,10 @@ def method() -> Fig:
     f.text(lx + 0.13, ly - 0.30, "Frozen", size=LBL, anchor="west")
     f.flame(lx + 0.04, ly - 0.51, 0.07)
     f.text(lx + 0.13, ly - 0.47, "Trained", size=LBL, anchor="west")
+    f.disc(lx + 0.04, ly - 0.64, d=0.10, size=6.0)
+    f.text(lx + 0.13, ly - 0.64, "Spatial downsampling", size=LBL, anchor="west")
+    f.oplus(lx + 0.04, ly - 0.81, r=0.04)
+    f.text(lx + 0.13, ly - 0.81, "Addition", size=LBL, anchor="west")
     return f
 
 

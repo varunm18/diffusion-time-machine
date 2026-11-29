@@ -186,6 +186,43 @@ class Fig:
         p1, p2 = base + 0.55 * s * n, base - 0.55 * s * n
         self.poly([(x, y), tuple(p1), tuple(p2)], fill="white", draw=color, lw=lw)
 
+    def orbit(self, xc, yc, rx, ry, angles, s=0.048, color="gen", path="camf"):
+        """Cameras on the front of an orbit (an ellipse, angles in degrees, 180-360 in front), each a small 3D frustum
+        aimed at the orbit's centre, the orbit drawn thin behind them (front solid, back dashed). After WorldTour."""
+        def arc(a0, a1):
+            return [(xc + rx * math.cos(math.radians(a)), yc + ry * math.sin(math.radians(a)))
+                    for a in np.linspace(a0, a1, 48)]
+        self.poly(arc(180, 360), draw=path, lw=0.5, closed=False)
+        self.add(rf"\draw[{path},line width=0.45pt,dash pattern=on 1pt off 1.2pt] "
+                 + " -- ".join(f"({x:.4f},{y:.4f})" for x, y in arc(0, 180)) + ";")
+        se = ry / rx
+        ce = math.sqrt(1 - se * se)
+
+        def scr(v):
+            return (xc + rx * v[0], yc + rx * (v[1] * ce - v[2] * se))
+
+        def depth(v):                                       # toward the viewer
+            return v[2] * ce + v[1] * se
+
+        k = s / rx
+        for ang in angles:
+            a = math.radians(ang)
+            C = np.array([math.cos(a), 0.0, -math.sin(a)])
+            fwd = -C                                        # aimed at the centre
+            up = np.array([0.0, 1.0, 0.0])
+            r = np.cross(fwd, up)
+            F = C + 1.3 * k * fwd
+            corners = [F + sa * 0.52 * k * r + sb * 0.39 * k * up for sa, sb in ((1, 1), (1, -1), (-1, -1), (-1, 1))]
+            apex, quad = scr(C), [scr(v) for v in corners]
+            edges = [rf"\draw[{color},line width=0.32pt] ({apex[0]:.4f},{apex[1]:.4f}) -- ({x:.4f},{y:.4f});"
+                     for x, y in quad]
+            if depth(C) > depth(F):                         # apex nearer: the image plane behind its edges
+                self.poly(quad, fill="white", draw=color, lw=0.45)
+                self.L += edges
+            else:
+                self.L += edges
+                self.poly(quad, fill="white", draw=color, lw=0.45)
+
     def swatches(self, x, y, colours, s=0.07, gap=0.012):
         for k, c in enumerate(colours):
             if c is None:
