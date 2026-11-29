@@ -1557,3 +1557,14 @@ Inside the changed region:
   - AnySplat places the buses in 3D (input frames re-rendered at about 14 dB: the path zooms from the square to the facade).
   - The back-to-the-future Garnier is nearly the same with ms2.
   - A first sign that more places help on held-out places, from one place and three seeds.
+- **ms2, same look, other car-filled inputs** (`ms2/heldout_traffic/`). None works like the Garnier rows 67-68-66:
+  - Garnier rows 70-47-92 (a wide square full of cars): the cars become a crowd at 2015; 1900 is a grey, textured square.
+  - Vilnius rows 238-63-71 and 329-2-331: the parked cars stay at 2015, 1930 and 1900 alike (only the tone changes).
+  - Removing vehicles works where they are drawn fresh, in front of the facade, not where they are copied from an input's own street.
+- **ms1 on Notre-Dame at step 220,000** (`eval_look1/ms1_step220000/`): the date still gets stronger.
+  - Fire-state read-out flip +5.00 ± 0.88 logits (160k +4.08; modern targets +7.16, after-fire +3.13).
+  - The wrong date costs +8.1% more inside the region than outside (160k +5.9%).
+  - PSNR with the target's own look 14.57 dB (160k 14.40).
+  - The date's look leak is +0.088 sd (160k +0.060; date-only arm A +0.63).
+  - Steering slope 0.90.
+  - Held-out Notre-Dame photos keep improving, although the held-out probe loss has been flat since about 120k.
