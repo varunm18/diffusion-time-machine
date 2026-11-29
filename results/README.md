@@ -250,6 +250,10 @@ With the target's look, ours is best on every measure, with inputs before or aft
 the full frame. From three photos NSC renders blurry views. They match the target's average colours, which PSNR
 rewards, but its SSIM and LPIPS are the worst of the four methods.
 
+![Examples: real photo, ours, NSC](figures/nsc_examples.jpg)
+
+Eight unseen targets from six places (real photo, ours with the target's look, NSC with its fitted target embedding).
+
 ![Notre-Dame benchmark set](figures/bench_notre_dame_mod_aft.jpg)
 
 Notre-Dame, pre-fire inputs and after-fire targets: the released model keeps the spire, ours draws the burnt roof and
