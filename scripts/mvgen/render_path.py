@@ -3,7 +3,9 @@
 
 For demos and for reconstruction from generated views: the three references are real photos; the
 targets are NEW cameras interpolated between keyframe cameras (or, with ``--orbit``, a short sideways move around one
-reference camera, close enough that its content, such as parked cars, carries over) (by default the references themselves, as
+reference camera, close enough that its content, such as parked cars, carries over; with ``--dolly``, a move straight
+back from one reference camera, which reveals surroundings no reference shows, so that the date decides them)
+(by default the references themselves, as
 MVGenMaster's own demo ``run_mvgen.py`` builds its novel frames: positions linear, rotations interpolated,
 intrinsics the keyframes' mean). All targets are generated together in one pass of the sampling pipeline
 (the authors generate up to 28 frames at once), so they are consistent with each other; every date
@@ -80,6 +82,20 @@ def orbit_path(c2w: np.ndarray, depth: float, radius: float, n: int) -> np.ndarr
     return np.stack(out)
 
 
+def dolly_path(c2w: np.ndarray, depth: float, distance: float, n: int, start: float = 0.05,
+               rise: float = 0.15) -> np.ndarray:
+    """``n`` cameras moving straight back from ``c2w`` (from ``start`` to ``distance`` times ``depth`` behind it, rising
+    by ``rise`` times the distance moved), all with the original orientation: each frame sees more of what lies around
+    the original view."""
+    centre, R = c2w[:3, 3], c2w[:3, :3]
+    out = []
+    for t in np.linspace(start, distance, n):
+        pose = c2w.copy()
+        pose[:3, 3] = centre - t * depth * (R[:, 2] + rise * R[:, 1])    # back along z; OpenCV y is down, so -y is up
+        out.append(pose)
+    return np.stack(out)
+
+
 def order_along_path(c2w: np.ndarray) -> np.ndarray:
     """The keyframes' order along their main direction of spread (first principal axis of the centres)."""
     centres = c2w[:, :3, 3] - c2w[:, :3, 3].mean(0)
@@ -97,6 +113,9 @@ def main() -> None:
     p.add_argument("--orbit", type=int, help="instead of a path between the cameras: a short sideways move around "
                                             "reference ORBIT (0, 1 or 2), aimed at its median depth (keeps its content)")
     p.add_argument("--orbit-radius", type=float, default=0.08, help="half-width of the move, as a share of that depth")
+    p.add_argument("--dolly", type=int, help="instead of a path between the cameras: move straight back from reference "
+                                             "k's camera (0-2), revealing what lies around its view")
+    p.add_argument("--dolly-distance", type=float, default=0.8, help="how far back, as a share of its median depth")
     p.add_argument("--frames", type=int, default=21, help="generated frames (references + frames <= 28)")
     p.add_argument("--dates", type=float, nargs="+", required=True, help="any years, also outside the training range")
     p.add_argument("--seed", type=int, default=0)
@@ -106,6 +125,9 @@ def main() -> None:
                    help="what the unconditional half of the guidance batch sees; unknown: guidance also amplifies the date")
     p.add_argument("--look", default="ref0", help="targets' look code: ref0 / ref1 / ref2 (that reference's), "
                                                   "a view-table row, or 'neutral'")
+    p.add_argument("--drop-target-priors", action="store_true",
+                   help="zero the generated views' 3D priors (as for 15%% of targets in training): the model is free to "
+                        "change what the references show, and keeps the views consistent through attention alone")
     p.add_argument("--out", type=Path, required=True)
     args = p.parse_args()
     if not 1 <= args.frames <= 25:
@@ -127,7 +149,14 @@ def main() -> None:
     refs = as_rows(args.refs)
     keyframes = as_rows(args.keyframes) if args.keyframes else refs
     sample = scene.make_sample(np.asarray(refs + keyframes), 3)
-    if args.orbit is None:
+    if args.orbit is not None and args.dolly is not None:
+        raise SystemExit("--orbit and --dolly are alternatives")
+    if args.dolly is not None:
+        c2w0 = np.linalg.inv(sample["w2c"][args.dolly].double().numpy())
+        depth = sample["depth"][args.dolly, 0].double().numpy()
+        path = dolly_path(c2w0, float(np.median(depth[depth > 0])), args.dolly_distance, args.frames)
+        K_path = sample["K"][args.dolly][None].repeat(len(path), 1, 1)
+    elif args.orbit is None:
         c2w_keys = np.linalg.inv(sample["w2c"][3:].double().numpy())
         c2w_keys = c2w_keys[order_along_path(c2w_keys)]
         path = interpolate_path(c2w_keys, args.frames)
@@ -166,6 +195,8 @@ def main() -> None:
         year = torch.cat([sample["date_mid"][:3], torch.full((n,), float(date))])
         valid = shown_dates(torch.ones(3 + n, dtype=torch.bool), is_ref, loss_cfg.date_views)
         prior_views, pixel_views = cross_date_drops(year, 3, loss_cfg, edges)
+        if args.drop_target_priors:
+            prior_views = ~is_ref
         frames = render_views(model, pipeline, path_sample, year, valid, seed=args.seed, steps=args.steps,
                               guidance=args.guidance, class_label=loss_cfg.class_label, precision=loss_cfg.precision,
                               uncond_dates=args.uncond_dates,
@@ -202,6 +233,7 @@ def main() -> None:
                       "multiplied by 'scale'; K in pixels of the width x height frames",
         "scale": sample["scale"], "dataset": str(args.dataset), "checkpoint": str(args.checkpoint),
         "step": ckpt.get("step"), "dates": args.dates, "seed": args.seed, "look": args.look,
+        "guidance": args.guidance, "uncond_dates": args.uncond_dates, "target_priors_dropped": args.drop_target_priors,
         "reference_dates": [float(d) for d in sample["date_mid"][:3]], "cameras": cameras}, indent=1))
     print(f"wrote cameras.json and {len(args.dates)} date folders to {args.out}")
 
