@@ -95,10 +95,11 @@ def method() -> Fig:
     f.line([(xi, yr), (2.42, yr)])
     f.stack([a("rays_f17.jpg")] * 3, 2.42, yr - th / 2 - 0.02, th, th, border="gen", dx=0.022, dy=0.018, lw=0.6)
     f.text(2.56, yr - th / 2 - 0.045, r"Pl\"ucker rays $r_j \in \mathbb{R}^{H\times W\times 6}$", size=LBL, anchor="north")
-    xm, ym, xd = 2.80, (yw + yr) / 2, 2.93
-    f.line([(2.725, yw), (xm, yw), (xm, ym)], head=False, rc=2)
-    f.line([(2.725, yr), (xm, yr), (xm, ym)], head=False, rc=2)
-    f.line([(xm, ym), (xd - 0.055, ym)])
+    xm, ym, xd = 2.775, (yw + yr) / 2, 2.955
+    f.line([(2.725, yw), (xm, yw), (xm, ym + 0.04)], rc=2)      # warped pixels, rays and the reference mask are
+    f.line([(2.725, yr), (xm, yr), (xm, ym - 0.04)], rc=2)      # concatenated along channels, then downsampled
+    f.concat(xm, ym, r=0.04)
+    f.line([(xm + 0.04, ym), (xd - 0.055, ym)])
     f.disc(xd, ym)
     f.text(xd, ym - 0.07, r"$\times 8$", size=SML, anchor="north")
     f.line([(xd + 0.055, ym), (xsum, ym), (xsum, ysum - 0.04)], rc=2)
@@ -227,7 +228,7 @@ def method() -> Fig:
     f.text(xs_ + 0.04, 0.99, r"$e_i \in \mathbb{R}^{1280}$", size=LBL, anchor="west")
 
     # ---------------------------------------------------------------- legend
-    lx, ly = xr + 0.25, 0.86
+    lx, ly = xr + 0.25, 0.98
     f.rect(lx, ly, lx + 0.08, ly + 0.08, fill="ref", rc=1)
     f.text(lx + 0.13, ly + 0.04, "Reference view", size=LBL, anchor="west")
     f.rect(lx, ly - 0.17, lx + 0.08, ly - 0.09, fill="gen", rc=1)
@@ -240,6 +241,8 @@ def method() -> Fig:
     f.text(lx + 0.13, ly - 0.64, "Spatial downsampling", size=LBL, anchor="west")
     f.oplus(lx + 0.04, ly - 0.81, r=0.04)
     f.text(lx + 0.13, ly - 0.81, "Addition", size=LBL, anchor="west")
+    f.concat(lx + 0.04, ly - 0.98, r=0.04)
+    f.text(lx + 0.13, ly - 0.98, "Concatenation", size=LBL, anchor="west")
     return f
 
 

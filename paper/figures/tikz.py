@@ -136,6 +136,13 @@ class Fig:
         self.add(rf"\draw[{color},line width={lw}pt] ({x - k:.4f},{y:.4f}) -- ({x + k:.4f},{y:.4f});")
         self.add(rf"\draw[{color},line width={lw}pt] ({x:.4f},{y - k:.4f}) -- ({x:.4f},{y + k:.4f});")
 
+    def concat(self, x, y, r=0.03, color="arrow", lw=0.55):
+        """A concatenation node: a circle with a short double bar (channel concatenation)."""
+        self.add(rf"\filldraw[fill=white,draw={color},line width={lw}pt] ({x:.4f},{y:.4f}) circle ({r:.4f});")
+        k = 0.55 * r
+        for dx in (-0.22 * r, 0.22 * r):
+            self.add(rf"\draw[{color},line width={lw}pt] ({x + dx:.4f},{y - k:.4f}) -- ({x + dx:.4f},{y + k:.4f});")
+
     def snow(self, x, y, r=0.024, color="snow", lw=0.45):
         for k in range(3):
             a = math.radians(90 + 60 * k)
