@@ -282,7 +282,6 @@ One photo of Notre-Dame (2010) is given as all three references, and the model r
 same date. Only the target's look code changes (swatches in the corners show the colors asked for):
 - sky set to orange;
 - vegetation set to dark autumn brown;
-- building set to blue;
 - sky and vegetation together.
 
 Two settings are needed:
@@ -292,8 +291,7 @@ Two settings are needed:
 
 The look changes how the photograph looks and leaves the content and the date alone. Class edits are only partly local:
 - an orange sky also warms the stone and the trees, like real sunset light;
-- the trees edit is the most local;
-- a blue building tints the whole picture blue.
+- the trees edit is the most local.
 
 Images and notes: `data/experiments/mvgen/multi/ms1/share/appearance_edit_notre_dame/`.
 
