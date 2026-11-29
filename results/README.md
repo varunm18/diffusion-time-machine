@@ -36,6 +36,21 @@ Frames and cameras (for 3D reconstruction):
 (checkpoint step 135,000; README inside). Limitation: at the date 1850 (before the spire was built in 1859) the model
 also draws the after-fire state; it has learned "spire or no spire", not the earlier state.
 
+## 1b. The same on a landmark the model never saw: the Opéra Garnier, 2015 and 1890
+
+![Opéra Garnier, 2015 vs 1890](figures/garnier_2015_vs_1890_print.gif)
+
+Input: three modern photos of the Place de l'Opéra (2008, 2022, 2006), none of the Garnier ever trained on:
+
+![inputs](figures/garnier_path_inputs.jpg)
+
+21 new views along a camera path between their cameras, one pass per date, same cameras and noise. 2015: the square full
+of people, in colour (green dome, gilded statues). 1890: the square empty, the dome dark; shown with the look code of a
+real 1885 print of the Garnier (date and look are separate inputs; with the 2015 look the 1890 views come out
+monochrome, `garnier_2015_vs_1890.*`). Date guidance 3 against a date-free branch. On places it never saw, the model
+changes street life and the photograph, not the building itself (contrast with Notre-Dame, which it trained on).
+Videos: `data/experiments/mvgen/multi/ms1/share/garnier/`.
+
 ## 2. The date controls the spire on held-out Notre-Dame photos (step 100,000)
 
 Each column is one camera whose photo was held out of training; rows are the real photo and the model's renders from the
