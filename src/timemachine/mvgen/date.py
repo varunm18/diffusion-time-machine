@@ -289,8 +289,12 @@ class DateConditioner(nn.Module):
                 twice (guidance: unconditional half first), the first half sees every date as unknown.
             look: (N, 24) standardised look codes (``timemachine.mvgen.look.LookStats.standardise``), for a
                 conditioner that carries a look. None: every look unknown. Repeated like the dates; both
-                halves of a guidance batch get the same looks, whatever ``uncond``.
-            look_known: (N,) bool, False where the look is unknown. None: all known (with ``look``).
+                halves of a guidance batch get the same looks, whatever ``uncond``. Or (2N, 24), for a
+                guidance batch only: the first N looks for the unconditional half, the last N for the
+                conditional half ("look guidance": guidance then amplifies the difference between them; an
+                inference option, never used in training).
+            look_known: (N,) bool, False where the look is unknown, or (2N,) with a (2N, 24) look. None: all
+                known (with ``look``).
 
         Leaving the block clears the dates. ``backward()`` may run later, outside the block: each
         forward pass keeps its own embedding (see the module docstring).
@@ -306,15 +310,17 @@ class DateConditioner(nn.Module):
             raise ValueError("looks were given, but the conditioner carries no look (attach_look)")
         if look is not None:
             look = torch.as_tensor(look, dtype=torch.float32)
-            if look.shape != (len(year), self.look.code_dim) or not torch.isfinite(look).all():
+            if (look.shape not in ((len(year), self.look.code_dim), (2 * len(year), self.look.code_dim))
+                    or not torch.isfinite(look).all()):
                 raise ValueError(f"look must be finite and [{len(year)}, {self.look.code_dim}] (one standardised code "
-                                 f"per date); got {tuple(look.shape)}")
-            look_known = (torch.ones_like(year, dtype=torch.bool) if look_known is None
+                                 f"per date), or [{2 * len(year)}, {self.look.code_dim}] for look guidance; got "
+                                 f"{tuple(look.shape)}")
+            look_known = (torch.ones(look.shape[0], dtype=torch.bool) if look_known is None
                           else torch.as_tensor(look_known, dtype=torch.bool))
         elif look_known is not None and bool(torch.as_tensor(look_known).any()):
             raise ValueError("look_known marks looks as known, but no look was given")
-        if look_known is not None and look_known.shape != year.shape:
-            raise ValueError(f"look_known must have one entry per date, got {tuple(look_known.shape)}")
+        if look_known is not None and look_known.shape != (year.shape if look is None else look.shape[:1]):
+            raise ValueError(f"look_known must have one entry per look, got {tuple(look_known.shape)}")
         previous, self._dates = self._dates, (year, valid, uncond, look, look_known)
         try:
             yield
@@ -346,7 +352,13 @@ class DateConditioner(nn.Module):
                 return _Bound(added=date)
             if look is None:                                    # every look unknown
                 look, look_known = torch.zeros(n, self.look.code_dim), torch.zeros(n, dtype=torch.bool)
-            look_temb, film = self.look(look.repeat(reps, 1).to(device), look_known.repeat(reps).to(device))
+            if look.shape[0] == 2 * n:                          # look guidance: one look per half of the batch
+                if reps != 2:
+                    raise ValueError(f"looks for both guidance halves ({2 * n}) need a guidance batch of {2 * n} "
+                                     f"views; this pass has {rows}")
+                look_temb, film = self.look(look.to(device), look_known.to(device))
+            else:
+                look_temb, film = self.look(look.repeat(reps, 1).to(device), look_known.repeat(reps).to(device))
         if look_temb is None:
             return _Bound(added=date, film=film, date=date)
         return _Bound(added=date + look_temb, date=date, look=look_temb)

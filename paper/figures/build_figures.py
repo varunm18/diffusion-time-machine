@@ -68,7 +68,7 @@ def method() -> Fig:
                  lw=0.6)
     f.text(0.72, 1.42, r"Target cameras $\pi_j \in \mathrm{SE}(3)$, date $\tau$", size=LBL, anchor="north")
 
-    xr = 5.62                                           # the U-Net panel's right edge
+    xr = 5.80                                           # the U-Net panel's right edge
     f.panel(3.02, 1.22, xr, top, None)                  # drawn first: the arrows entering it stay visible
     # ---------------------------------------------------------------- references' latents
     y1, y2, y3 = 2.60, 2.10, 1.55
@@ -132,7 +132,7 @@ def method() -> Fig:
     f.corner(4.92, 2.40, "trained")
     f.line([(3.62, yb), (3.72, yb)])
     # denoised latent, fed back as the next noisy latent; the clean latent leaves the model
-    xz = 5.37
+    xz = 5.50
     f.line([(4.92, yb), (xz - 0.07, yb)])
     f.noise(xz - 0.05, yb - 0.05, 0.10, n=4, seed=6, stack=2, dx=0.012)
     f.text(xz + 0.005, yb - 0.09, "Denoised", size=LBL, anchor="north")
@@ -140,8 +140,8 @@ def method() -> Fig:
     f.line([(xz, yb + 0.085), (xz, yloop), (xsum, yloop), (xsum, ynz + 0.075)], rc=3)
 
     # ---------------------------------------------------------------- decoder and the two dates
-    xdec = 6.00
-    f.line([(xz + 0.09, yb), (xdec, yb)])
+    xdec = xr + 0.40
+    f.line([(xr, yb), (xdec, yb)])                      # the clean latent leaves the whole model
     f.text((xr + xdec) / 2 + 0.02, yb + 0.17, "Clean", size=LBL, anchor="south")
     f.text((xr + xdec) / 2 + 0.02, yb + 0.04, r"latent $z_0$", size=LBL, anchor="south")
     f.trap(xdec, yb - 0.16, xdec + 0.24, yb + 0.16, "Dec.", orient="left")
@@ -163,7 +163,7 @@ def method() -> Fig:
     f.panel(0.02, -0.10, xr, 1.12, None)
     f.text(0.08, 1.07, "Per-view date and look embedding", size=TTL, anchor="north west", bold=True)
     yd, yl = 0.76, 0.10
-    xm0, xm1 = 2.50, 2.90
+    xm0, xm1 = 2.85, 3.25
     # the date of every view i: the references' capture dates d_k, the target date tau for each target
     x = 0.10
     for k, lab in enumerate(["2010", "2017", "2016"] + [r"$\tau$"] * 5):
@@ -172,7 +172,7 @@ def method() -> Fig:
         f.text(x + w / 2, yd, lab, size=5.0, color="white", bold=k < 3)
         x += w + 0.012
     f.text(0.10, yd + 0.085, r"Date of each view $d_i \in \mathbb{R}$", size=LBL, anchor="south west")
-    xf0, xf1 = 1.52, 1.92
+    xf0, xf1 = 1.68, 2.08
     f.line([(x - 0.012, yd), (xf0, yd)])
     f.rect(xf0, yd - 0.11, xf1, yd + 0.11, fill="white", draw="bdash", lw=0.4, rc=2)
     f.wave(xf0 + 0.04, yd - 0.09, 0.32, 0.18, cycles=(1, 2, 4), color="look", lw=0.55)
@@ -183,18 +183,19 @@ def method() -> Fig:
     # the look: the photo's classes (SegFormer); each slot holds a class's mean color, shown as the class's region
     # painted in it; then the whole image's color and the tone, a one-hot (gray, sepia, color)
     f.img(a("ref0.jpg"), 0.10, yl - 0.12, 0.24, 0.24, border="ref", lw=0.6)
-    f.line([(0.34, yl), (0.40, yl)])
-    f.block(0.40, yl - 0.10, 0.84, yl + 0.10, "SegFormer", frozen=True, size=5.4, tdx=-0.035)
+    f.line([(0.34, yl), (0.50, yl)])
+    f.block(0.50, yl - 0.10, 0.94, yl + 0.10, "SegFormer", frozen=True, size=5.4, tdx=-0.035)
     look = json.loads((A / "look_ref0.json").read_text())
-    tile, pitch, xb0 = 0.20, 0.225, 0.93
-    xl = xb0 + 0.03
-    f.line([(0.84, yl), (xb0, yl)])
+    tile, pitch, xb0 = 0.21, 0.245, 1.12
+    xl = xb0 + 0.04
+    f.line([(0.94, yl), (xb0, yl)])
     shown = ["global"] + [k for k in ("sky", "building", "vegetation", "ground", "water") if look[k] is not None]
     for k, name in enumerate(shown):
         f.img(a(f"look_layer_{name}.png"), xl + k * pitch, yl - tile / 2, tile, tile, border="pborder", lw=0.5)
     xt = xl + len(shown) * pitch
-    f.text(xt + 0.025, yl, r"$\cdots$", size=4.6)
-    xt += 0.06
+    for m in range(3):                                  # the classes this photo does not show
+        f.add(rf"\fill[ink] ({xt + 0.018 + m * 0.017:.4f},{yl:.4f}) circle (0.0055);")
+    xt += 0.07
     hh, gap = (tile - 0.02) / 3, 0.01
     tones = (("grey", "8A8A8A"), ("toned", "A0764A"), ("colour", None))
     for k, (key, hexcolor) in enumerate(tones):
@@ -210,7 +211,7 @@ def method() -> Fig:
                 f.add(rf"\definecolor{{hue{m}}}{{HTML}}{{{h}}}")
                 f.rect(xt + m * tile / 6, y0, xt + (m + 1) * tile / 6, y0 + hh, fill=f"hue{m}")
         f.add(r"\end{scope}")
-    xb1 = xt + tile + 0.03
+    xb1 = xt + tile + 0.04
     f.rect(xb0, yl - tile / 2 - 0.03, xb1, yl + tile / 2 + 0.03, draw="look", lw=0.6, rc=2)
     f.text(xb0, yl + tile / 2 + 0.06, r"Look code $\ell_i \in \mathbb{R}^{24}$", size=LBL, anchor="south west")
     f.line([(xb1, yl), (xm0, yl)])

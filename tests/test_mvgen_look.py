@@ -377,6 +377,34 @@ def test_each_view_gets_its_own_look_and_both_guidance_halves_the_same(injection
                                                                                   "sum_rms"}
 
 
+@pytest.mark.parametrize("injection", ["temb", "film"])
+def test_look_guidance_gives_each_guidance_half_its_own_looks(injection):
+    """Looks for both halves (2N rows): the unconditional half gets the first N, the conditional the last N; with the
+    same look in both halves it is exactly the usual N-row call; a single (non-guidance) pass refuses them."""
+    unet, conditioner = _block_unet(injection)
+    torch.manual_seed(2)
+    sample, t = torch.randn(1, 8, 8, 4, 4), torch.full((1,), 500)
+    doubled = sample.repeat(2, 1, 1, 1, 1)
+    own, edited = torch.randn(8, LOOK_DIM), torch.randn(8, LOOK_DIM)
+    with torch.no_grad():
+        with conditioner.dates(YEARS, look=own):
+            usual = unet(doubled, t.repeat(2))
+        with conditioner.dates(YEARS, look=torch.cat([own, own])):
+            same = unet(doubled, t.repeat(2))
+        with conditioner.dates(YEARS, look=torch.cat([own, edited])):
+            split = unet(doubled, t.repeat(2))
+        with conditioner.dates(YEARS, look=edited):
+            conditional = unet(doubled, t.repeat(2))
+    assert torch.equal(usual, same)
+    assert torch.equal(split[:8], usual[:8]) and torch.equal(split[8:], conditional[8:])
+    with pytest.raises(ValueError, match="guidance"), torch.no_grad(), \
+            conditioner.dates(YEARS, look=torch.cat([own, edited])):
+        unet(sample, t)
+    with pytest.raises(ValueError, match="look_known"), \
+            conditioner.dates(YEARS, look=torch.cat([own, edited]), look_known=torch.ones(8, dtype=bool)):
+        pass
+
+
 def test_looks_are_validated_and_a_model_without_a_look_ignores_them():
     unet, conditioner = _block_unet("temb")
     for bad in (torch.zeros(7, LOOK_DIM), torch.zeros(8, LOOK_DIM - 1), torch.full((8, LOOK_DIM), float("nan"))):
