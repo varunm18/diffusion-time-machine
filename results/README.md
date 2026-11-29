@@ -36,6 +36,26 @@ Frames and cameras (for 3D reconstruction):
 (checkpoint step 135,000; README inside). Limitation: at the date 1850 (before the spire was built in 1859) the model
 also draws the after-fire state; it has learned "spire or no spire", not the earlier state.
 
+## 1a. Traffic disappears down the Avenue de l'Opéra, a place the model never saw: 2015, 1930, 1900
+
+![Avenue de l'Opéra 2015, 1930, 1900](figures/avenue_opera_2015_1930_1900.gif)
+
+Input: three photos taken on 7 September 2016 down the Avenue de l'Opéra in Paris, toward the Opéra Garnier, full of
+traffic. Neither the Garnier nor the avenue is in training.
+
+![inputs](figures/avenue_opera_inputs.jpg)
+
+The model draws 21 new views along a camera path between the three input cameras, one pass per date. All three dates
+share the cameras, the noise and the look code (the first input's), so only the date differs.
+- 2015: traffic (cars, an SUV), colour, the green dome.
+- 1930: much less traffic (one small boxy vehicle), pedestrians.
+- 1900: the avenue empty of cars, in black and white. At 1900 the date overrides the colour look.
+
+The views are consistent enough for AnySplat 3D Gaussians at every date (input frames re-rendered at 17–18 dB). Model:
+ms2 (177 training places), step 200,000, seed 1; guidance 3 against a date-free branch. Found by a search over
+car-filled inputs (`data/experiments/mvgen/multi/ms2/search_samelook_1900/`). Videos and fly-throughs:
+`data/experiments/mvgen/multi/ms1/share/avenue_opera_2015_1930_1900_ms2/`.
+
 ## 1b. The same on a landmark the model never saw: the Opéra Garnier, 2015 and 1890
 
 ![Opéra Garnier, 2015 vs 1890](figures/garnier_2015_vs_1890_print.gif)

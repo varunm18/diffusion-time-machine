@@ -1568,3 +1568,11 @@ Inside the changed region:
   - The date's look leak is +0.088 sd (160k +0.060; date-only arm A +0.63).
   - Steering slope 0.90.
   - Held-out Notre-Dame photos keep improving, although the held-out probe loss has been flat since about 120k.
+- **Best held-out "back in time": the Avenue de l'Opéra (ms2, step 200,000; `ms2/avenue_opera/s1`, `share/avenue_opera_2015_1930_1900_ms2/`, results README 1a).**
+  - Found by `ms2/search_samelook_1900/`: car-seeded triples, 2015 vs 1900, the inputs' own look at both dates, path and orbit; Garnier with 6 triples, Vilnius, Sydney and Forth Bridge with 3.
+  - Inputs: rows 347, 248, 348, three photos down the avenue toward the Garnier, 7 September 2016, full of traffic. 21-frame path between them, the same look code (input 1's) at all dates.
+  - 2015: cars and an SUV, colour. 1930: much less traffic (one small boxy vehicle), pedestrians. 1900: the avenue empty, black and white.
+  - Seed 0: more cars at 2015 and a rougher road at 1900.
+  - AnySplat re-renders the input frames at 17–18 dB.
+  - Second-best: rows 45-326-76 (the Place de l'Opéra with a van and cars), which goes to an empty square at 1900.
+  - Vilnius, Sydney and the Forth Bridge again change tone only.

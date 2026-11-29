@@ -3,10 +3,10 @@
 
 Reads ``--path`` (``<date>/frame_XX.png``, ``<date>/ref_X.png``, ``cameras.json``) and writes to ``--out``:
 
-* ``<name>_<A>_vs_<B>.mp4`` / ``.gif``: the two dates side by side, flush, frames forward then back;
+* ``<name>_<A>_vs_<B>[_vs_<C>...].mp4`` / ``.gif``: the dates side by side, flush, frames forward then back;
 * ``<name>_generated_<date>.mp4``: one date, frames forward then back;
 * ``<name>_anysplat_flythrough_<A>_vs_<B>.mp4`` and ``..._<date>.mp4`` (from ``--anysplat``'s ``flythrough.mp4``,
-  which ``scripts/recon/anysplat_path.py`` writes with the dates side by side);
+  which ``scripts/recon/anysplat_path.py`` writes with the dates side by side, in the same order);
 * ``inputs/``: the three input photos (the 512 px crop the model saw and the cached original) and
   ``inputs_labelled.jpg``, labelled with their capture dates (a day, a year, or a span of years for photos dated
   only to an interval);
@@ -63,8 +63,8 @@ def back_and_forth(n: int) -> list[int]:
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--path", type=Path, required=True, help="render_path output with one folder per date")
-    p.add_argument("--dates", nargs=2, required=True, help="the two date folders, in display order")
-    p.add_argument("--labels", nargs=2, help="what to write on them (default: the folder names)")
+    p.add_argument("--dates", nargs="+", required=True, help="two or more date folders, in display order")
+    p.add_argument("--labels", nargs="+", help="what to write on them (default: the folder names)")
     p.add_argument("--anysplat", type=Path, help="anysplat_path.py output for the same dates and order")
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--name", required=True, help="file name prefix")
@@ -73,14 +73,16 @@ def main() -> None:
     p.add_argument("--fps", type=int, default=9)
     args = p.parse_args()
     labels = args.labels or args.dates
+    if len(args.dates) < 2 or len(labels) != len(args.dates):
+        raise SystemExit("--dates: two or more; --labels: one per date")
     args.out.mkdir(parents=True, exist_ok=True)
     cams = json.loads((args.path / "cameras.json").read_text())
     frames = {d: sorted((args.path / d).glob("frame_*.png")) for d in args.dates}
     n = min(len(v) for v in frames.values())
     if n == 0:
         raise SystemExit(f"no frames in {args.path}/<date>/")
-    a, b = args.dates
-    tag = f"{a}_vs_{b}"
+    a = args.dates[0]
+    tag = "_vs_".join(args.dates)
     pair, singles = [], {d: [] for d in args.dates}
     for j in back_and_forth(n):
         tiles = [label(Image.open(frames[d][j]).convert("RGB"), t) for d, t in zip(args.dates, labels)]
@@ -93,14 +95,14 @@ def main() -> None:
                  duration=1 / args.fps, loop=0)
     for d in args.dates:
         iio.mimwrite(args.out / f"{args.name}_generated_{d}.mp4", singles[d], fps=args.fps, quality=9, macro_block_size=16)
-    files = [f"{args.name}_{tag}.mp4/.gif: the two dates side by side ({n} generated frames, forward then back)",
+    files = [f"{args.name}_{tag}.mp4/.gif: the dates side by side ({n} generated frames, forward then back)",
              f"{args.name}_generated_<date>.mp4: one date"]
     if args.anysplat:
         video = iio.mimread(args.anysplat / "flythrough.mp4", memtest=False)
-        half = video[0].shape[1] // 2
+        part = video[0].shape[1] // len(args.dates)
         both, parts = [], {d: [] for d in args.dates}
         for f in video:
-            tiles = [label(Image.fromarray(f[:, k * half:(k + 1) * half]), t, size=20) for k, t in enumerate(labels)]
+            tiles = [label(Image.fromarray(f[:, k * part:(k + 1) * part]), t, size=20) for k, t in enumerate(labels)]
             for d, t in zip(args.dates, tiles):
                 parts[d].append(np.asarray(t))
             both.append(np.concatenate([np.asarray(t) for t in tiles], 1))
