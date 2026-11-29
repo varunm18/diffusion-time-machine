@@ -38,22 +38,25 @@ def white_label(f: Fig, x: float, y: float, s: str, size: float = 5.6, anchor: s
     f.add(rf"\node[inner sep=0,anchor={anchor},font={font},text=white] at ({x:.4f},{y:.4f}) {{{s}}};")
 
 
-def label2(f: Fig, x: float, y: float, name: str, dims: str, anchor: str = "north") -> None:
-    """A variable's name, and under it its dimensions in small grey (anchor: north = both below y)."""
-    f.text(x, y, name, size=SML, anchor=anchor)
-    f.text(x, y - 0.085, dims, size=4.8, anchor=anchor, color="muted")
+def rainbow_chip(f: Fig, x: float, y: float, s: float) -> None:
+    """A square of six hues: the tone 'color' (a color photo), as one chip of the look code."""
+    hues = ("E8443A", "F2A93B", "6CC04A", "3BB3C3", "3D6FD1", "A653C9")
+    for k, h in enumerate(hues):
+        f.add(rf"\definecolor{{hue{k}}}{{HTML}}{{{h}}}")
+        f.rect(x + k * s / 6, y, x + (k + 1) * s / 6, y + s, fill=f"hue{k}")
 
 
 def method() -> Fig:
-    """H x W = 512 x 512 pixels, h x w = 64 x 64 latent cells; 8 views (3 references, 5 targets) in training."""
+    """H x W = 512 x 512 pixels, h x w = 64 x 64 latent cells; 8 views (3 references, 5 targets) in training.
+    Style after WorldTour's figure: dimensions written inline (name ∈ R^{...}) on the main variables only."""
     f = Fig()
     top = 2.98
     # ---------------------------------------------------------------- inputs: references with dates, target cameras
-    f.panel(0.02, 1.22, 1.42, top, "Inputs")
+    f.panel(0.02, 1.22, 1.42, top, r"Input views $I_k \in \mathbb{R}^{H\times W\times 3}$")
     for j, (x, year) in enumerate(zip((0.10, 0.51, 0.92), ("2010", "2017", "2016"))):
         f.img(a(f"ref{j}.jpg"), x, 2.38, 0.39, 0.39, border="ref", lw=0.8)
         white_label(f, x + 0.025, 2.395, year)
-    label2(f, 0.72, 2.32, r"References $I_k$ with dates $d_k$", r"$H{\times}W{\times}3$")
+    f.text(0.72, 2.32, r"References with dates $d_k$", size=LBL, anchor="north")
     focus = np.array([0.72, 2.30])
     xs = np.linspace(0.17, 1.27, 9)
     pts = [(x, 1.56 + 0.20 * (1 - ((x - 0.72) / 0.62) ** 2)) for x in xs]
@@ -62,43 +65,40 @@ def method() -> Fig:
         d = focus - np.array([x, y])
         f.camera(x, y, s=0.06, angle=float(np.degrees(np.arctan2(d[1], d[0]))), color="ref" if k % 4 == 0 else "gen",
                  lw=0.6)
-    f.text(0.72, 1.42, r"Target cameras $\pi_j$, target date $\tau$", size=SML, anchor="north")
+    f.text(0.72, 1.42, r"Target cameras $\pi_j \in \mathrm{SE}(3)$, date $\tau$", size=LBL, anchor="north")
 
     # ---------------------------------------------------------------- latents: references encoded, targets noisy
     y1, y2, y3 = 2.60, 2.10, 1.55
-    th = 0.26                                           # prior thumbnails
-    xsum = 3.14
+    th, xsum = 0.26, 3.14
     f.line([(1.42, y1), (2.50, y1)])
     f.trap(2.50, y1 - 0.15, 2.74, y1 + 0.15, "Enc.", orient="right")
     f.line([(2.74, y1), (2.80, y1)])
     f.grid(2.80, y1 - 0.06, 0.12, 3, "ref", seed=1, stack=3, dx=0.014)
-    label2(f, 2.87, y1 - 0.09, r"$z_k$", r"$h{\times}w{\times}4$")
+    f.text(2.87, y1 - 0.09, r"$z_k$", size=LBL, anchor="north")
     f.noise(2.80, 2.83, 0.10, n=4, seed=4, stack=3, dx=0.014)
-    f.text(2.77, 2.88, r"noisy $z_t$", size=SML, anchor="east")
+    f.text(2.77, 2.88, r"Noisy latent $z_t \in \mathbb{R}^{h\times w\times 4}$", size=LBL, anchor="east")
     f.line([(2.95, 2.88), (xsum, 2.88), (xsum, y2 + 0.04)], rc=2)
     f.line([(2.96, y1), (xsum, y1)], head=False)
     # ---------------------------------------------------------------- 3D priors, at pixel resolution
     f.line([(1.42, y2), (1.52, y2)])
     f.stack([a("depth_ref0.jpg")] * 3, 1.52, y2 - th / 2 - 0.02, th, th, border="ref", dx=0.022, dy=0.018, lw=0.6)
-    label2(f, 1.69, y2 - th / 2 - 0.045, r"Depth $D_k$", r"$H{\times}W$")
+    f.text(1.69, y2 - th / 2 - 0.045, r"Depth $D_k$", size=LBL, anchor="north")
     f.line([(1.88, y2), (2.06, y2)])
-    f.text(1.97, y2 + 0.03, "warp", size=4.8, anchor="south", color="muted")
+    f.text(1.97, y2 + 0.03, "warp", size=SML, anchor="south")
     f.stack([a("warp_f17.jpg"), a("warp_f17_r1.jpg"), a("warp_f17_r2.jpg")], 2.06, y2 - th / 2 - 0.02, th, th,
             border="gen", dx=0.022, dy=0.018, lw=0.6)
-    label2(f, 2.23, y2 - th / 2 - 0.045, r"Warped $\tilde I_j$", r"$H{\times}W{\times}4$")
+    f.text(2.21, y2 + th / 2 + 0.06, r"Warped $\tilde I_j \in \mathbb{R}^{H\times W\times 4}$", size=LBL, anchor="south")
     f.line([(1.42, y3), (2.06, y3)])
     f.stack([a("rays_f17.jpg")] * 3, 2.06, y3 - th / 2 - 0.02, th, th, border="gen", dx=0.022, dy=0.018, lw=0.6)
-    label2(f, 2.23, y3 - th / 2 - 0.045, r"Pl\"ucker rays $r_j$", r"$H{\times}W{\times}6$")
-    # warped pixels and rays (with the reference/target mask) go down to the latent grid by strided convolutions,
-    # joined there by the 3D position encoding of the warped points; added to the U-Net's first features
-    xd, ydisc = 2.66, (y2 + y3) / 2
-    f.line([(2.41, y2), (xd, y2), (xd, ydisc + 0.06)], rc=2)
-    f.line([(2.41, y3), (xd, y3), (xd, ydisc - 0.06)], rc=2)
-    f.disc(xd, ydisc)
-    f.line([(xd + 0.055, ydisc), (xsum, ydisc), (xsum, y2 - 0.04)], rc=2)
-    f.text(xd + 0.08, ydisc + 0.025, r"Spat.\,$\times 8$", size=SML, anchor="south west")
-    f.text(xd + 0.08, ydisc - 0.025, r"+ 3D PE", size=4.8, anchor="north west", color="muted")
-    f.text(xd + 0.08, ydisc - 0.10, r"$h{\times}w{\times}193$", size=4.8, anchor="north west", color="muted")
+    f.text(2.21, y3 - th / 2 - 0.045, r"Pl\"ucker rays $r_j \in \mathbb{R}^{H\times W\times 6}$", size=LBL, anchor="north")
+    # warped pixels and rays go down to the latent grid (strided convolutions) and are added to the first features
+    xm, ym, xd = 2.58, (y2 + y3) / 2, 2.76
+    f.line([(2.41, y2), (xm, y2), (xm, ym)], head=False, rc=2)
+    f.line([(2.41, y3), (xm, y3), (xm, ym)], head=False, rc=2)
+    f.line([(xm, ym), (xd - 0.055, ym)])
+    f.disc(xd, ym)
+    f.text(xd, ym - 0.07, r"Spat.\,$\times 8$", size=SML, anchor="north")
+    f.line([(xd + 0.055, ym), (xsum, ym), (xsum, y2 - 0.04)], rc=2)
     f.oplus(xsum, y2, r=0.04)
 
     # ---------------------------------------------------------------- multi-view U-Net (frozen) with LoRA
@@ -109,7 +109,7 @@ def method() -> Fig:
     f.rect(3.34, 1.46, 3.48, 2.58, fill="white", draw="bdash", lw=0.5, rc=2)
     for k in range(8):
         f.rect(3.36, 2.445 - k * 0.135, 3.46, 2.545 - k * 0.135, fill="ref" if k < 3 else "gen", rc=1.2)
-    f.text(3.41, 1.41, "8 views", size=SML, anchor="north", color="muted")
+    f.text(3.41, 1.41, "8 views", size=SML, anchor="north")
     f.line([(3.48, yb), (3.62, yb)])
     for k in (2, 1):
         f.rect(3.62 + 0.035 * k, 1.34 + 0.035 * k, 5.12 + 0.035 * k, 2.62 + 0.035 * k, fill="pfill", draw="pborder",
@@ -143,14 +143,14 @@ def method() -> Fig:
             f.img(a(f"out_{year}_{k}.jpg"), 5.73 + c * T, y, T, T)
         f.rect(5.73, y, 5.73 + 3 * T, y + T, draw="gen", lw=0.8)
         white_label(f, 5.755, y + 0.02, rf"$\tau$ = {year}")
-    f.text(5.73 + 1.5 * T, rows[0][1] + T + 0.125, r"Target views $\hat I_j$ at date $\tau$", size=LBL, anchor="south")
-    f.text(5.73 + 1.5 * T, rows[0][1] + T + 0.04, r"$H{\times}W{\times}3$", size=4.8, anchor="south", color="muted")
-    f.text(5.73 + 1.5 * T, rows[1][1] - 0.04, "same inputs and cameras", size=SML, anchor="north", color="muted")
+    f.text(5.73 + 1.5 * T, rows[0][1] + T + 0.15, r"Target views $\hat I_j \in \mathbb{R}^{H\times W\times 3}$",
+           size=LBL, anchor="south")
+    f.text(5.73 + 1.5 * T, rows[0][1] + T + 0.04, r"at date $\tau$", size=LBL, anchor="south")
 
     # ---------------------------------------------------------------- per-view date and look embedding (trained)
     f.panel(0.02, 0.04, 5.30, 1.12, None)
     f.text(0.08, 1.07, "Per-view date and look embedding", size=TTL, anchor="north west", bold=True)
-    yd, yl = 0.78, 0.30
+    yd, yl = 0.78, 0.27
     xm0, xm1 = 2.45, 2.85
     # the date of every view: the references' capture dates, the target date for each target
     x = 0.10
@@ -159,35 +159,35 @@ def method() -> Fig:
         f.rect(x, yd - 0.055, x + w, yd + 0.055, fill="ref" if k < 3 else "gen", rc=1.5)
         f.text(x + w / 2, yd, lab, size=5.0, color="white", bold=k < 3)
         x += w + 0.012
-    f.text(0.10, yd + 0.085, r"date of each view, $d_k \in \mathbb{R}$", size=SML, anchor="south west")
+    f.text(0.10, yd + 0.085, r"Date of each view $d_k \in \mathbb{R}$", size=LBL, anchor="south west")
     f.line([(x - 0.012, yd), (1.45, yd)])
     f.rect(1.45, yd - 0.11, 1.85, yd + 0.11, fill="white", draw="bdash", lw=0.4, rc=2)
     f.wave(1.49, yd - 0.09, 0.32, 0.18, cycles=(1, 2, 4), color="look", lw=0.55)
-    f.text(1.65, yd - 0.14, r"Fourier $\gamma(d_k) \in \mathbb{R}^{17}$", size=SML, anchor="north")
+    f.text(1.65, yd - 0.14, r"Fourier $\gamma(d_k) \in \mathbb{R}^{17}$", size=LBL, anchor="north")
     f.line([(1.85, yd), (xm0, yd)])
     f.block(xm0, yd - 0.11, xm1, yd + 0.11, "MLP", fill="lookfill", draw="look", trained=True)
-    # the look: the photo's classes (SegFormer), then 24 numbers
+    # the look: the photo's classes (SegFormer); one slot per class holds that class's mean color, shown here as the
+    # class's region painted in it; plus the whole image's color and the tone (here: a color photo)
     f.img(a("ref0.jpg"), 0.10, yl - 0.12, 0.24, 0.24, border="ref", lw=0.6)
     f.line([(0.34, yl), (0.40, yl)])
     f.block(0.40, yl - 0.10, 0.84, yl + 0.10, "SegFormer", frozen=True, size=5.4, tdx=-0.035)
-    f.line([(0.84, yl), (0.90, yl)])
-    f.img(a("seg_ref0.png"), 0.90, yl - 0.12, 0.24, 0.24)
-    f.text(1.02, yl - 0.15, "classes", size=SML, anchor="north", color="muted")
-    f.line([(1.14, yl), (1.21, yl)])
+    f.line([(0.84, yl), (0.92, yl)])
     look = json.loads((A / "look_ref0.json").read_text())
-    keys = ("global", "sky", "building", "vegetation", "ground", "water")
-    sw, gap, xl = 0.08, 0.015, 1.21
-    f.swatches(xl, yl - 0.04, [look[k] for k in keys], s=sw, gap=gap)
-    xt = xl + 6 * (sw + gap) + 0.03
-    for k, (lab, key) in enumerate((("B\\&W", "grey"), ("sepia", "toned"), ("color", "colour"))):
-        on = look["tone"] == key
-        y0 = yl + 0.045 - k * 0.062
-        f.rect(xt, y0, xt + 0.22, y0 + 0.052, fill="look" if on else "white", draw="look", lw=0.3, rc=1)
-        f.text(xt + 0.11, y0 + 0.026, lab, size=4.4, color="white" if on else "muted")
-    f.text(xl, yl + 0.08, r"look code $\ell_k \in \mathbb{R}^{24}$", size=SML, anchor="south west")
-    f.text(xl, yl - 0.105, "mean color: all, sky, building, vegetation,", size=4.6, anchor="north west", color="muted")
-    f.text(xl, yl - 0.165, "ground, water; tone", size=4.6, anchor="north west", color="muted")
-    f.line([(xt + 0.22, yl), (xm0, yl)])
+    tile, pitch, xl = 0.17, 0.19, 0.92
+    shown = ["global"] + [k for k in ("sky", "building", "vegetation", "ground", "water") if look[k] is not None]
+    for k, name in enumerate(shown):
+        f.img(a(f"look_layer_{name}.png"), xl + k * pitch, yl - tile / 2, tile, tile, border="pborder", lw=0.5)
+    xt = xl + len(shown) * pitch
+    f.text(xt + 0.03, yl, r"$\cdots$", size=LBL)
+    xt += 0.09
+    if look["tone"] == "colour":
+        rainbow_chip(f, xt, yl - tile / 2, tile)
+    else:
+        f.rect(xt, yl - tile / 2, xt + tile, yl + tile / 2, fill="muted" if look["tone"] == "grey" else "old")
+    f.rect(xl - 0.025, yl - tile / 2 - 0.025, xt + tile + 0.025, yl + tile / 2 + 0.025, draw="look", lw=0.5, rc=2)
+    f.text(xl - 0.025, yl + tile / 2 + 0.05, r"Look code $\ell_k \in \mathbb{R}^{24}$", size=LBL, anchor="south west")
+    sw = tile
+    f.line([(xt + sw, yl), (xm0, yl)])
     f.block(xm0, yl - 0.11, xm1, yl + 0.11, "MLP", fill="lookfill", draw="look", trained=True)
     # sum with the timestep embedding, read by every ResBlock
     xs_ = bars[0][0]
@@ -197,20 +197,18 @@ def method() -> Fig:
     f.block(4.20, yd - 0.09, 4.70, yd + 0.09, r"emb$(t)$", frozen=True, tdx=-0.03)
     f.line([(4.20, yd), (xs_ + 0.04, yd)])
     f.line([(xs_, yd + 0.04), (xs_, 1.44)])
-    f.text(xs_ + 0.04, 0.99, r"$e_k \in \mathbb{R}^{1280}$", size=SML, anchor="west")
+    f.text(xs_ + 0.04, 0.99, r"$e_k \in \mathbb{R}^{1280}$", size=LBL, anchor="west")
 
     # ---------------------------------------------------------------- legend
     lx, ly = 5.45, 0.92
     f.rect(lx, ly, lx + 0.08, ly + 0.08, fill="ref", rc=1)
-    f.text(lx + 0.13, ly + 0.04, "reference view", size=SML, anchor="west")
+    f.text(lx + 0.13, ly + 0.04, "Reference view", size=LBL, anchor="west")
     f.rect(lx, ly - 0.17, lx + 0.08, ly - 0.09, fill="gen", rc=1)
-    f.text(lx + 0.13, ly - 0.13, "target view", size=SML, anchor="west")
+    f.text(lx + 0.13, ly - 0.13, "Target view", size=LBL, anchor="west")
     f.snow(lx + 0.04, ly - 0.30, r=0.035)
-    f.text(lx + 0.13, ly - 0.30, "frozen", size=SML, anchor="west")
+    f.text(lx + 0.13, ly - 0.30, "Frozen", size=LBL, anchor="west")
     f.flame(lx + 0.04, ly - 0.51, 0.07)
-    f.text(lx + 0.13, ly - 0.47, "trained", size=SML, anchor="west")
-    f.text(lx, ly - 0.66, r"$H{\times}W = 512{\times}512$ pixels", size=4.8, anchor="west", color="muted")
-    f.text(lx, ly - 0.76, r"$h{\times}w = 64{\times}64$ latent cells", size=4.8, anchor="west", color="muted")
+    f.text(lx + 0.13, ly - 0.47, "Trained", size=LBL, anchor="west")
     return f
 
 
@@ -224,10 +222,10 @@ def data() -> Fig:
         x, y = 0.10 + (k % 3) * T, 1.27 - (k // 3) * T
         f.img(a(f"era_{k}.jpg"), x, y, T, T)
         white_label(f, x + 0.025, y + 0.02, str(year))
-    f.text(0.10, 0.66, r"MegaScenes: Commons photos, COLMAP poses", size=SML, anchor="north west", color="muted")
+    f.text(0.10, 0.66, r"MegaScenes: Commons photos, COLMAP poses", size=SML, anchor="north west")
     f.text(0.10, 0.52, r"date from metadata and title:", size=LBL, anchor="north west")
     f.text(0.10, 0.38, r"``1890s'' $\rightarrow$ [1890, 1899]", size=LBL, anchor="north west")
-    f.text(0.10, 0.22, r"Notre-Dame: 1,115 photos, 1859--2023", size=SML, anchor="north west", color="muted")
+    f.text(0.10, 0.22, r"Notre-Dame: 1,115 photos, 1859--2023", size=SML, anchor="north west")
     f.line([(1.78, 1.05), (1.86, 1.05)])
 
     # ---------------------------------------------------------------- 2. which places
@@ -239,20 +237,20 @@ def data() -> Fig:
                fill="nzt")
     f.rect(cx - 0.58, 1.55, cx + 0.58, 1.69, fill="bfill", rc=1.5)
     f.text(cx, 1.62, "802 scenes", size=BLK)
-    f.text(cx, 1.72, "MegaScenes, photos per era", size=SML, anchor="south", color="muted")
+    f.text(cx, 1.72, "MegaScenes, photos per era", size=SML, anchor="south")
     segs, x = [(49, "date", "core"), (52, "flamein", "extension"), (30, "ref", "modern")], cx - 0.53
     for n, col, name in segs:
         w = 1.06 * n / 131
         f.rect(x, 1.10, x + w, 1.24, fill=col)
         f.text(x + w / 2, 1.17, str(n), size=SML, color="white", bold=True)
-        f.text(x + w / 2, 1.06, name, size=5.0, anchor="north", color="muted")
+        f.text(x + w / 2, 1.06, name, size=5.0, anchor="north")
         x += w
     f.text(cx, 1.27, "131 places", size=SML, anchor="south")
     split = cx - 0.40 + 0.80 * 118 / 129
     f.rect(cx - 0.40, 0.65, split, 0.79, fill="gen")
     f.rect(split + 0.01, 0.65, cx + 0.40, 0.79, fill="muted")
     f.text((cx - 0.40 + split) / 2, 0.72, "118", size=SML, color="white", bold=True)
-    f.text(cx, 0.61, "train / held out (11)", size=5.0, anchor="north", color="muted")
+    f.text(cx, 0.61, "train / held out (11)", size=5.0, anchor="north")
     f.text(cx, 0.44, r"35.8k dated, posed photos", size=LBL, anchor="north")
     f.text(cx, 0.30, r"2.6k of them before 1970", size=LBL, anchor="north")
     f.line([(3.16, 1.05), (3.24, 1.05)])
@@ -266,16 +264,21 @@ def data() -> Fig:
     f.text(4.115, 1.340, "depth", size=LBL, anchor="north")
     f.img(a("seg_ref0.png"), 3.93, 0.655, 0.37, 0.37)
     f.text(4.115, 0.625, "classes", size=LBL, anchor="north")
-    f.line([(4.30, 0.840), (4.40, 0.840)])
+    f.line([(4.30, 0.840), (4.36, 0.840)])
     look = json.loads((A / "look_ref0.json").read_text())
-    sw = [look[k] for k in ("global", "sky", "building", "vegetation") if look[k] is not None]
-    f.swatches(4.41, 0.800, sw, s=0.08, gap=0.014)
-    f.text(4.58, 0.760, r"look code $\ell$", size=LBL, anchor="north")
+    tile, pitch, xl = 0.085, 0.095, 4.37
+    shown = ["global"] + [k for k in ("sky", "building", "vegetation", "ground", "water") if look[k] is not None]
+    for k, name in enumerate(shown):
+        f.img(a(f"look_layer_{name}.png"), xl + k * pitch, 0.840 - tile / 2, tile, tile, border="pborder", lw=0.4)
+    xt = xl + len(shown) * pitch
+    f.text(xt + 0.02, 0.840, r"$\cdots$", size=SML)
+    rainbow_chip(f, xt + 0.06, 0.840 - tile / 2, tile)
+    f.text(xl, 0.840 - tile / 2 - 0.03, r"look code $\ell$", size=LBL, anchor="north west")
     f.img(a("covis_nd.png"), 4.52, 1.290, 0.48, 0.48)
     f.text(4.76, 1.260, "co-visibility", size=LBL, anchor="north")
-    f.text(3.32, 0.40, r"depth: Depth-Pro, scaled to COLMAP points", size=SML, anchor="west", color="muted")
-    f.text(3.32, 0.28, r"look: mean color of each class, tone (24 numbers)", size=SML, anchor="west", color="muted")
-    f.text(3.32, 0.16, r"co-visibility: COLMAP points two photos share", size=SML, anchor="west", color="muted")
+    f.text(3.32, 0.40, r"depth: Depth-Pro, scaled to COLMAP points", size=SML, anchor="west")
+    f.text(3.32, 0.28, r"look: mean color of each class, tone (24 numbers)", size=SML, anchor="west")
+    f.text(3.32, 0.16, r"co-visibility: COLMAP points two photos share", size=SML, anchor="west")
     f.line([(5.12, 1.05), (5.20, 1.05)])
 
     # ---------------------------------------------------------------- 4. one training sample
@@ -295,8 +298,8 @@ def data() -> Fig:
         white_label(f, x + 0.015, 0.632, str(years[k + 3]), size=5.0)
     f.rect(5.28, 0.62, 5.28 + 5 * S2, 0.62 + S2, draw="gen", lw=0.8)
     f.text(5.28, 0.58, r"5 targets: an anchor, 4 co-visible", size=SML, anchor="north west")
-    f.text(5.28, 0.36, r"references from another period", size=SML, anchor="north west", color="muted")
-    f.text(5.28, 0.24, r"half of the time (here: before the fire)", size=SML, anchor="north west", color="muted")
+    f.text(5.28, 0.36, r"references from another period", size=SML, anchor="north west")
+    f.text(5.28, 0.24, r"half of the time (here: before the fire)", size=SML, anchor="north west")
     return f
 
 

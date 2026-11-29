@@ -2,7 +2,7 @@
 """Image assets of the method and data figures (``build_figures.py``), from our own data and results.
 
 Writes ``paper/figures/assets/``: Notre-Dame input crops and generated frames (the apse camera path, 2016 and 2021),
-a reference's depth (inverse depth, turbo), its ADE20K classes grouped as in the look code, its look-code swatches,
+a reference's depth (inverse depth, turbo), its ADE20K classes grouped as in the look code, its look-code swatches and the photo painted with them,
 Notre-Dame's front facade in six eras, a training sample (pre-fire references, after-fire targets) and a crop of
 Notre-Dame's co-visibility matrix, and for one path camera the references' pixels warped into it by their depth
 (each and all together, as in the 3D priors) and its ray directions (the Plücker rays' direction part as colour). Runs in the repository's ``.venv`` (CPU):
@@ -23,6 +23,7 @@ REPO = Path(__file__).resolve().parents[2]
 OUT = Path(__file__).resolve().parent / "assets"
 ND = REPO / "data" / "datasets" / "25512_model0_v2"
 PATH = REPO / "data" / "experiments" / "mvgen" / "multi" / "ms1" / "path_nd_apse_f21"
+CKPT = REPO / "data" / "experiments" / "mvgen" / "multi" / "ms1" / "checkpoints" / "step_220000.pt"   # look statistics
 from timemachine.mvgen.look import ADE20K_GROUPS as GROUPS  # noqa: E402  (the look code's own class groups)
 
 GROUP_RGB = {"sky": (120, 170, 220), "building": (205, 180, 140), "vegetation": (95, 160, 90),
@@ -112,8 +113,32 @@ def main() -> None:
     swatches = {"global": codes[0:3], "sky": codes[6:9], "building": codes[9:12], "vegetation": codes[12:15],
                 "ground": codes[15:18], "water": codes[18:21]}
     tone = ["grey", "toned", "colour"][int(np.nanargmax(codes[21:24]))]
-    (OUT / "look_ref0.json").write_text(json.dumps({k: (None if np.isnan(v).any() else [round(float(x), 3) for x in v])
-                                                    for k, v in swatches.items()} | {"tone": tone}, indent=1))
+    # what the model gets for a class the photo does not show: the population mean of that entry (0 once standardised)
+    import torch
+    stats = torch.load(CKPT, map_location="cpu", weights_only=False, mmap=True)["look_stats"]["mean"]
+    population = {"ground": stats[15:18], "water": stats[18:21]}
+    (OUT / "look_ref0.json").write_text(json.dumps(
+        {k: (None if np.isnan(v).any() else [round(float(x), 3) for x in v]) for k, v in swatches.items()}
+        | {"tone": tone, "population": {k: [round(float(x), 3) for x in v] for k, v in population.items()}}, indent=1))
+    # the photo painted with its look code: every class region in its mean colour, the rest in the global mean
+    regions = np.zeros((*labels.shape, 3), dtype=np.float32) + np.asarray(swatches["global"], dtype=np.float32)
+    for name, ids in GROUPS.items():
+        if not np.isnan(swatches[name]).any():
+            regions[np.isin(labels, ids)] = swatches[name]
+    Image.fromarray((np.clip(regions, 0, 1) * 255).astype(np.uint8)).resize((384, 384), Image.NEAREST).save(
+        OUT / "look_regions_ref0.png")
+    # one tile per slot of the code: the whole image in its mean colour, then each shown class's region in its mean
+    # colour on white
+    layer = np.ones((*labels.shape, 3), dtype=np.float32) * np.asarray(swatches["global"], dtype=np.float32)
+    Image.fromarray((np.clip(layer, 0, 1) * 255).astype(np.uint8)).resize((192, 192), Image.NEAREST).save(
+        OUT / "look_layer_global.png")
+    for name, ids in GROUPS.items():
+        if np.isnan(swatches[name]).any():
+            continue
+        layer = np.ones((*labels.shape, 3), dtype=np.float32)
+        layer[np.isin(labels, ids)] = swatches[name]
+        Image.fromarray((np.clip(layer, 0, 1) * 255).astype(np.uint8)).resize((192, 192), Image.NEAREST).save(
+            OUT / f"look_layer_{name}.png")
     eras = [1238, 422, 425, 417, 992, 1292]                     # the front facade, about 1870 to 2019
     for k, r in enumerate(eras):
         square(Path(views.image_path[r])).save(OUT / f"era_{k}.jpg", quality=92)

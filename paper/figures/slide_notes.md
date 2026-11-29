@@ -21,14 +21,23 @@ Figures: `pdf/method.pdf`, `pdf/data.pdf` (previews in `previews/`). Rebuild wit
   year becomes 17 Fourier features (t = (year − 1900)/100; sin and cos at periods of 200, 100, …, 1.6 years; plus t).
   An MLP maps them to 1280 numbers, the size of the timestep embedding, and the result is added to it (e_k), so every
   ResBlock reads it.
-- **Ours: a look code for every view.** It is 24 numbers computed from the photo, with no training:
-  - overall color mean and spread;
-  - the mean color of sky, building, vegetation, ground and water (SegFormer classes);
-  - tone: gray, sepia or color.
+- **Ours: a look code for every view.** It is 24 numbers computed from the photo, with no training, always in the same
+  order:
+  - the whole image's mean color and its spread (6);
+  - the mean color of sky, building, vegetation, ground and water (5 × 3), with the regions found by SegFormer;
+  - the tone: gray, sepia or color (3).
 
-  A second MLP (24 → 1280) adds it the same way. It explains *how the photo looks* (black-and-white, sepia, light), so the date
-  has to explain *what the place looked like*. Without it, the date learned photo tone: swapping the date moved the
-  look by +0.63 sd. With it, the shift is +0.06 sd.
+  The figure shows it as tiles, one per slot: the whole image in its mean color, then each class's region painted in
+  that class's mean color, then the tone (a rainbow for a color photo). The model never sees the class map, only the
+  24 numbers. Because the slots are fixed, it learns from the data what each slot means (e.g. that slots 7–9 go with
+  the sky).
+  - A class the photo does not show gets the dataset's average (0 once standardized).
+  - In training such entries are filled from another photo, so an entry never tells whether a class is present, and
+    30% of class entries are randomly replaced by the average, so the model copes with missing ones.
+
+  A second MLP (24 → 1280) adds it to the timestep embedding the same way. It explains *how the photo looks*
+  (black-and-white, sepia, light), so the date has to explain *what the place looked like*. Without it, the date
+  learned photo tone: swapping the date moved the look by +0.63 sd. With it, the shift is +0.06 sd.
 - **Trained:**
   - date MLP 0.67 M;
   - look MLP 0.67 M;
