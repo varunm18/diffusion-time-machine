@@ -52,7 +52,7 @@ def method() -> Fig:
     Style after WorldTour's figure: dimensions written inline (name ∈ R^{...}) on the main variables only."""
     f = Fig()
     top = 3.40
-    xr = 5.80                                           # the U-Net panel's right edge
+    xr = 6.24                                           # the U-Net panel's right edge
     f.panel(3.02, 1.22, xr, top, None)                  # drawn first: the arrows entering it stay visible
     # ---------------------------------------------------------------- inputs: the references; the target views' cameras
     xi = 1.22                                           # right edge of the two input panels
@@ -68,13 +68,12 @@ def method() -> Fig:
 
     # ---------------------------------------------------------------- references' latents
     ya, ydp, yw, yr = 2.95, 2.62, 2.25, 1.60
-    th, xsum, ysum = 0.26, 3.14, 2.40
+    th, ysum = 0.26, 2.40
     f.line([(xi, ya), (2.30, ya)])
     f.trap(2.30, ya - 0.15, 2.54, ya + 0.15, "Enc.", orient="right")
     f.line([(2.54, ya), (2.60, ya)])
     f.grid(2.60, ya - 0.06, 0.12, 3, "ref", seed=1, stack=3, dx=0.014)
     f.text(2.67, ya - 0.09, r"$z_k$", size=LBL, anchor="north")
-    f.line([(2.76, ya), (xsum, ya)], head=False)
     # ---------------------------------------------------------------- 3D priors: forward warp of the references
     f.line([(xi, ydp), (1.32, ydp)])
     f.block(1.32, ydp - 0.10, 1.74, ydp + 0.10, "Depth-Pro", frozen=True, size=5.4, tdx=-0.03)
@@ -95,52 +94,62 @@ def method() -> Fig:
     f.line([(xi, yr), (2.42, yr)])
     f.stack([a("rays_f17.jpg")] * 3, 2.42, yr - th / 2 - 0.02, th, th, border="gen", dx=0.022, dy=0.018, lw=0.6)
     f.text(2.56, yr - th / 2 - 0.045, r"Pl\"ucker rays $r_j \in \mathbb{R}^{H\times W\times 6}$", size=LBL, anchor="north")
-    xm, ym, xd = 2.775, (yw + yr) / 2, 2.955
+    xm, ym = 2.775, (yw + yr) / 2
     f.line([(2.725, yw), (xm, yw), (xm, ym + 0.04)], rc=2)      # warped pixels, rays and the reference mask are
-    f.line([(2.725, yr), (xm, yr), (xm, ym - 0.04)], rc=2)      # concatenated along channels, then downsampled
+    f.line([(2.725, yr), (xm, yr), (xm, ym - 0.04)], rc=2)      # concatenated along channels
     f.concat(xm, ym, r=0.04)
-    f.line([(xm + 0.04, ym), (xd - 0.055, ym)])
-    f.disc(xd, ym)
-    f.text(xd, ym - 0.07, r"$\times 8$", size=SML, anchor="north")
-    f.line([(xd + 0.055, ym), (xsum, ym), (xsum, ysum - 0.04)], rc=2)
 
     # ---------------------------------------------------------------- multi-view U-Net (frozen) with LoRA
     f.text(xr - 0.06, top - 0.04, r"Multi-view diffusion U-Net $v_\theta$", size=TTL, anchor="north east", bold=True)
     yb, ynz, yloop = 1.92, 3.10, 3.22
-    # the targets' noisy latent enters with the references' latents and the priors
-    f.noise(xsum - 0.05, ynz - 0.05, 0.10, n=4, seed=4, stack=2, dx=0.012)
-    f.text(xsum + 0.12, ynz, r"Noisy latent $z_t \in \mathbb{R}^{h\times w\times 4}$", size=LBL, anchor="west")
-    f.line([(xsum, ynz - 0.055), (xsum, ysum + 0.04)])
+    xlat, xsum, dx = 3.22, 3.62, 0.44               # the latents' column, the sum, the shift of the U-Net blocks
+    # the latents (references encoded, targets noisy) through the U-Net's first convolution
+    f.line([(2.76, ya), (xlat, ya)], head=False)
+    f.noise(xlat - 0.05, ynz - 0.05, 0.10, n=4, seed=4, stack=2, dx=0.012)
+    f.text(xlat + 0.12, ynz, r"Noisy latent $z_t \in \mathbb{R}^{h\times w\times 4}$", size=LBL, anchor="west")
+    f.line([(xlat, ynz - 0.055), (xlat, 2.70)])
+    f.block(xlat - 0.16, 2.56, xlat + 0.16, 2.70, "Conv.", frozen=True, size=5.4, tdx=-0.03)
+    f.line([(xlat, 2.56), (xlat, ysum), (xsum - 0.04, ysum)], rc=2)
+    # the priors through MVGenMaster's strided CNN (x8 down), joined by the 3D position encoding at its last layer
+    xc0, xc1 = 3.10, 3.42
+    f.line([(xm + 0.04, ym), (xc0, ym)])
+    f.trap(xc0, ym - 0.16, xc1, ym + 0.16, "", orient="right", fill="bfill")
+    f.text(xc0 + 0.105, ym + 0.025, "CNN", size=5.4)
+    f.text(xc0 + 0.105, ym - 0.06, r"$\times 8$", size=5.0)
+    f.grid(3.30, 1.44, 0.10, 3, "camf", seed=3, stack=2, dx=0.012)
+    f.line([(3.355, 1.56), (3.355, ym - 0.16 + 0.16 * 0.32 * (3.355 - xc0) / (xc1 - xc0) + 0.005)])
+    f.text(3.44, 1.49, "3D PE", size=LBL, anchor="west")
+    f.line([(xc1, ym), (xsum, ym), (xsum, ysum - 0.04)], rc=2)
     f.oplus(xsum, ysum, r=0.04)
-    f.line([(xsum + 0.04, ysum), (3.34, ysum)])
-    f.rect(3.34, 1.50, 3.48, 2.62, fill="white", draw="bdash", lw=0.5, rc=2)
+    f.line([(xsum + 0.04, ysum), (3.34 + dx, ysum)])
+    f.rect(3.34 + dx, 1.50, 3.48 + dx, 2.62, fill="white", draw="bdash", lw=0.5, rc=2)
     for k in range(8):
-        f.rect(3.36, 2.485 - k * 0.135, 3.46, 2.585 - k * 0.135, fill="ref" if k < 3 else "gen", rc=1.2)
-    bbot, btop = 1.34, 2.82
+        f.rect(3.36 + dx, 2.485 - k * 0.135, 3.46 + dx, 2.585 - k * 0.135, fill="ref" if k < 3 else "gen", rc=1.2)
+    bbot, btop, bx0, bx1 = 1.34, 2.82, 3.62 + dx, 5.12 + dx
     for k in (2, 1):
-        f.rect(3.62 + 0.035 * k, bbot + 0.035 * k, 5.12 + 0.035 * k, btop + 0.035 * k, fill="pfill", draw="pborder",
+        f.rect(bx0 + 0.035 * k, bbot + 0.035 * k, bx1 + 0.035 * k, btop + 0.035 * k, fill="pfill", draw="pborder",
                lw=0.6, rc=4)
-    f.rect(3.62, bbot, 5.12, btop, fill="pfill", draw="pborder", lw=0.6, rc=4)
-    f.text(3.70, btop - 0.05, r"U-Net block $\times L$", size=LBL, anchor="north west")
-    f.corner(5.12, btop, "frozen")
-    bars = [(3.82, "ResBlock"), (4.32, r"Multi-view self-attn."), (4.82, "FFN")]
+    f.rect(bx0, bbot, bx1, btop, fill="pfill", draw="pborder", lw=0.6, rc=4)
+    f.text(bx0 + 0.08, btop - 0.05, r"U-Net block $\times L$", size=LBL, anchor="north west")
+    f.corner(bx1, btop, "frozen")
+    bars = [(3.82 + dx, "ResBlock"), (4.32 + dx, r"Multi-view self-attn."), (4.82 + dx, "FFN")]
     for x, s_ in bars:
         f.rect(x - 0.10, 1.44, x + 0.10, 2.40, fill="white", rc=2.5)
         f.text(x, yb, s_, size=BLK, rotate=90)
         f.line([(x, 2.48), (x, 2.40)], lw=0.45, color="flame")
     for (x0, _), (x1, _) in zip(bars, bars[1:]):
         f.line([(x0 + 0.10, yb), (x1 - 0.10, yb)])
-    f.rect(3.72, 2.48, 4.92, 2.66, fill="white", rc=2.5)
-    f.text(4.30, 2.57, r"LoRA, rank 32", size=BLK)
-    f.corner(4.92, 2.66, "trained")
-    f.line([(3.48, yb), (3.72, yb)])                    # the views into the block (one arrow, drawn over it)
+    f.rect(3.72 + dx, 2.48, 4.92 + dx, 2.66, fill="white", rc=2.5)
+    f.text(4.30 + dx, 2.57, r"LoRA, rank 32", size=BLK)
+    f.corner(4.92 + dx, 2.66, "trained")
+    f.line([(3.48 + dx, yb), (3.72 + dx, yb)])          # the views into the block (one arrow, drawn over it)
     # denoised latent, fed back as the next noisy latent; the clean latent leaves the model
-    xz = 5.50
-    f.line([(5.12 + 0.07, yb), (xz - 0.07, yb)])        # out of the U-Net block
+    xz = 5.50 + dx
+    f.line([(bx1 + 0.07, yb), (xz - 0.07, yb)])         # out of the U-Net block
     f.noise(xz - 0.05, yb - 0.05, 0.10, n=4, seed=6, stack=2, dx=0.012)
     f.text(xz + 0.005, yb - 0.09, "Denoised", size=LBL, anchor="north")
     f.text(xz + 0.005, yb - 0.19, r"latent $z_{t-1}$", size=LBL, anchor="north")
-    f.line([(xz, yb + 0.085), (xz, yloop), (xsum, yloop), (xsum, ynz + 0.075)], rc=3)
+    f.line([(xz, yb + 0.085), (xz, yloop), (xlat, yloop), (xlat, ynz + 0.075)], rc=3)
 
     # ---------------------------------------------------------------- decoder and the two dates
     xdec = xr + 0.40
@@ -148,7 +157,7 @@ def method() -> Fig:
     f.text((xr + xdec) / 2 + 0.02, yb + 0.17, "Clean", size=LBL, anchor="south")
     f.text((xr + xdec) / 2 + 0.02, yb + 0.04, r"latent $z_0$", size=LBL, anchor="south")
     f.trap(xdec, yb - 0.16, xdec + 0.24, yb + 0.16, "Dec.", orient="left")
-    T, xo = 0.425, xdec + 0.33
+    T, xo = 0.40, xdec + 0.33
     yo = yb - T / 2                                     # one date: the target views at tau = 2021
     f.line([(xdec + 0.24, yb), (xo, yb)])
     for c, k in enumerate(("03", "10", "17")):
@@ -222,8 +231,8 @@ def method() -> Fig:
     f.line([(xm1, yd), (xs_ - 0.04, yd)])
     f.line([(xm1, yl), (xs_, yl), (xs_, yd - 0.04)])
     f.oplus(xs_, yd, r=0.04)
-    f.block(4.20, yd - 0.09, 4.70, yd + 0.09, r"emb$(t)$", frozen=True, tdx=-0.03)
-    f.line([(4.20, yd), (xs_ + 0.04, yd)])
+    f.block(xs_ + 0.38, yd - 0.09, xs_ + 0.88, yd + 0.09, r"emb$(t)$", frozen=True, tdx=-0.03)
+    f.line([(xs_ + 0.38, yd), (xs_ + 0.04, yd)])
     f.line([(xs_, yd + 0.04), (xs_, 1.44)])
     f.text(xs_ + 0.04, 0.99, r"$e_i \in \mathbb{R}^{1280}$", size=LBL, anchor="west")
 
@@ -237,12 +246,10 @@ def method() -> Fig:
     f.text(lx + 0.13, ly - 0.30, "Frozen", size=LBL, anchor="west")
     f.flame(lx + 0.04, ly - 0.51, 0.07)
     f.text(lx + 0.13, ly - 0.47, "Trained", size=LBL, anchor="west")
-    f.disc(lx + 0.04, ly - 0.64, d=0.10, size=6.0)
-    f.text(lx + 0.13, ly - 0.64, "Spatial downsampling", size=LBL, anchor="west")
-    f.oplus(lx + 0.04, ly - 0.81, r=0.04)
-    f.text(lx + 0.13, ly - 0.81, "Addition", size=LBL, anchor="west")
-    f.concat(lx + 0.04, ly - 0.98, r=0.04)
-    f.text(lx + 0.13, ly - 0.98, "Concatenation", size=LBL, anchor="west")
+    f.oplus(lx + 0.04, ly - 0.66, r=0.04)
+    f.text(lx + 0.13, ly - 0.66, "Addition", size=LBL, anchor="west")
+    f.concat(lx + 0.04, ly - 0.83, r=0.04)
+    f.text(lx + 0.13, ly - 0.83, "Concatenation", size=LBL, anchor="west")
     return f
 
 

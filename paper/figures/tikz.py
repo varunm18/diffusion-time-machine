@@ -97,12 +97,13 @@ class Fig:
         self.add(rf"\node[circle,fill={fill},text={color},inner sep=0pt,minimum size={d:.3f}in,"
                  rf"font=\fontsize{{{size}}}{{{size}}}\selectfont] at ({x:.4f},{y:.4f}) {{{s}}};")
 
-    def trap(self, x0, y0, x1, y1, label, orient="right", narrow=0.16):
+    def trap(self, x0, y0, x1, y1, label, orient="right", narrow=0.16, fill="vaef"):
         s = narrow * (y1 - y0)
         pts = [(x0, y0), (x1, y0 + s), (x1, y1 - s), (x0, y1)] if orient == "right" else \
             [(x0, y0 + s), (x1, y0), (x1, y1), (x0, y1 - s)]
-        self.poly(pts, fill="vaef")
-        self.text(x0 + 0.42 * (x1 - x0), (y0 + y1) / 2 - 0.012, label, size=SML)
+        self.poly(pts, fill=fill)
+        if label:
+            self.text(x0 + 0.42 * (x1 - x0), (y0 + y1) / 2 - 0.012, label, size=SML)
         # the top edge slopes; the glyph sits below it at the right end, with the blocks' margin
         self.corner(x1 - 0.004, (y1 - s if orient == "right" else y1) - 0.012, "frozen")
 
