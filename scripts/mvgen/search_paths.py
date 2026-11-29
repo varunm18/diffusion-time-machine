@@ -15,7 +15,8 @@ from the first input's camera, so the date has to fill in the surroundings it re
 Options for a targeted search: ``--seed-by cars`` seeds the triples with the photos showing most cars, buses,
 trucks and vans (ADE20K classes of the scene's class maps) instead of the best-connected ones; ``--past-year`` fixes
 the old date (instead of the donor photo's); ``--past-looks donor own`` renders the old date with the donor's look
-and/or the inputs' own look (each its own candidate); ``--target-priors keep drop`` also renders with the targets' 3D
+and/or the inputs' own look (each its own candidate), ``--future-looks`` the same for 2015 in the future direction;
+``--target-priors keep drop`` also renders with the targets' 3D
 priors zeroed (as for 15% of targets in training), which leaves the model free to change what the references show.
 
 Every candidate is scored (``score``): ``change`` (how much the content differs between the dates beyond tone: mean
@@ -159,6 +160,8 @@ def main() -> None:
     p.add_argument("--past-looks", nargs="+", choices=("donor", "own"), default=["donor"],
                    help="look of the old date: the old donor photo's, or the inputs' own")
     p.add_argument("--target-priors", nargs="+", choices=("keep", "drop"), default=["keep"])
+    p.add_argument("--future-looks", nargs="+", choices=("donor", "own"), default=["donor"],
+                   help="look of 2015 in the future direction: a modern donor photo's, or the inputs' own")
     p.add_argument("--donor-fallback", nargs=2, metavar=("FOLDER", "ROW"),
                    default=["/fs/nexus-projects/wildnvs/diffusion-time-machine/datasets/131955_model0", "48"],
                    help="modern look for scenes without modern photos")
@@ -187,9 +190,15 @@ def main() -> None:
                 donor = best_other(scene, refs[0], other)
                 variants = []                                   # (suffix, [(year, look code, look source)])
                 if direction == "future":
-                    variants.append(("", [(src_year, codes[refs[0]], "inputs"),
-                                          (2015.0, codes[donor] if donor is not None else fallback,
-                                           f"row {donor}" if donor is not None else "fallback")]))
+                    for look in args.future_looks:
+                        suffix = "" if args.future_looks == ["donor"] else f"__look-{look}"
+                        if look == "donor":
+                            variants.append((suffix, [(src_year, codes[refs[0]], "inputs"),
+                                                      (2015.0, codes[donor] if donor is not None else fallback,
+                                                       f"row {donor}" if donor is not None else "fallback")]))
+                        else:
+                            variants.append((suffix, [(src_year, codes[refs[0]], "inputs"),
+                                                      (2015.0, codes[refs[0]], "inputs")]))
                 else:
                     year = args.past_year or (float(np.round(scene.dates[donor])) if donor is not None else 1930.0)
                     for look in args.past_looks:

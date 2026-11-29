@@ -1576,3 +1576,8 @@ Inside the changed region:
   - AnySplat re-renders the input frames at 17–18 dB.
   - Second-best: rows 45-326-76 (the Place de l'Opéra with a van and cars), which goes to an empty square at 1900.
   - Vilnius, Sydney and the Forth Bridge again change tone only.
+- **Forward in time with the same (old) look does not modernise** (ms2; `ms2/search_future_samelook/`; new option `--future-looks own`). Old inputs of the Garnier, Sydney and Vilnius rendered at their own date and at 2015, with the inputs' own black-and-white look at both:
+  - 2015 looks almost the same as the old date;
+  - old transients go away (Sydney's boats and swimmers, Vilnius's carts and crowd);
+  - no modern vehicles or crowds appear.
+  - Going back in time, the date removes modern content even against a colour look (the Avenue de l'Opéra). Going forward, modern content needs a modern look as well.
