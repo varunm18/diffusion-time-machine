@@ -1615,3 +1615,7 @@ Inside the changed region:
   - white stone fairly local, the trees stay green;
   - sky + building and sky + trees also work.
 - Conclusion: the look code controls the photograph's appearance (color, light), not the date or the content. Class colors are only partly local, as expected for slots that training randomly replaces by the average 30% of the time.
+- Look edits, more classes (same settings, guidance 2.5):
+  - vegetation alone to dark brown: the trees turn yellow-brown, the rest nearly unchanged (the most local edit);
+  - the building alone to blue: the whole picture turns blue (not local).
+  - The baseline (own look) render is bit-identical across runs, so the columns are comparable.

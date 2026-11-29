@@ -148,15 +148,13 @@ def method() -> Fig:
     f.text((xr + xdec) / 2 + 0.02, yb + 0.04, r"latent $z_0$", size=LBL, anchor="south")
     f.trap(xdec, yb - 0.16, xdec + 0.24, yb + 0.16, "Dec.", orient="left")
     T, xo = 0.425, xdec + 0.33
-    rows = (("2016", yb + 0.0125), ("2021", yb - 0.0125 - T))
-    f.line([(xdec + 0.24, yb), (xo - 0.05, yb)], head=False)
-    f.line([(xo - 0.05, rows[0][1] + T / 2), (xo - 0.05, rows[1][1] + T / 2)], head=False)
-    for year, y in rows:
-        f.line([(xo - 0.05, y + T / 2), (xo, y + T / 2)])
-        for c, k in enumerate(("03", "10", "17")):
-            f.img(a(f"out_{year}_{k}.jpg"), xo + c * T, y, T, T)
-        f.rect(xo, y, xo + 3 * T, y + T, draw="gen", lw=0.8)
-        white_label(f, xo + 0.025, y + 0.02, rf"$\tau$ = {year}")
+    yo = yb - T / 2                                     # one date: the target views at tau = 2021
+    f.line([(xdec + 0.24, yb), (xo, yb)])
+    for c, k in enumerate(("03", "10", "17")):
+        f.img(a(f"out_2021_{k}.jpg"), xo + c * T, yo, T, T)
+    f.rect(xo, yo, xo + 3 * T, yo + T, draw="gen", lw=0.8)
+    white_label(f, xo + 0.025, yo + 0.02, r"$\tau$ = 2021")
+    rows = (("2021", yo),)
     f.text(xo + 1.5 * T, rows[0][1] + T + 0.15, r"Target views $\hat I_j \in \mathbb{R}^{H\times W\times 3}$",
            size=LBL, anchor="south")
     f.text(xo + 1.5 * T, rows[0][1] + T + 0.04, r"at date $\tau$", size=LBL, anchor="south")

@@ -279,13 +279,21 @@ All sets: `data/benchmark/nsc/figures/`; scores: `data/benchmark/nsc/scores_{rig
 ![appearance edits](figures/appearance_edit_notre_dame.jpg)
 
 One photo of Notre-Dame (2010) is given as all three references, and the model re-renders it at the same camera and the
-same date. Only the target's look code changes: the sky's mean color set to orange, the building's to white stone, the
-vegetation's to autumn brown (swatches in the corners). Two settings are needed:
+same date. Only the target's look code changes (swatches in the corners show the colors asked for):
+- sky set to orange;
+- vegetation set to dark autumn brown;
+- building set to blue;
+- sky and vegetation together.
+
+Two settings are needed:
 - the image's overall mean color moves with the edit;
 - look guidance: the unconditional half of the guidance batch gets the photo's own look, with guidance 2.5, so guidance
   amplifies only the edit. This is an inference option the model was not trained with.
 
-The look changes how the photograph looks and leaves the content and the date alone. Class edits are only partly
-local: an orange sky also warms the stone and the trees, like real sunset light; white stone is the most local. Videos
-and notes: `data/experiments/mvgen/multi/ms1/share/appearance_edit_notre_dame/`.
+The look changes how the photograph looks and leaves the content and the date alone. Class edits are only partly local:
+- an orange sky also warms the stone and the trees, like real sunset light;
+- the trees edit is the most local;
+- a blue building tints the whole picture blue.
+
+Images and notes: `data/experiments/mvgen/multi/ms1/share/appearance_edit_notre_dame/`.
 
