@@ -30,9 +30,11 @@ REPO = Path(__file__).resolve().parents[2]
 ANYSPLAT = REPO / "external" / "AnySplat"
 
 
-def along_path(c2w: np.ndarray, n: int, overshoot: float, sway: float) -> np.ndarray:
+def along_path(c2w: np.ndarray, n: int, overshoot: float, sway: float, lift: float = 0.0,
+               t_end: float = 1.0) -> np.ndarray:
     """``n`` cameras along the predicted cameras ``c2w`` (positions linear, orientations slerp; the end segments
-    continued by ``overshoot`` of the path), each moved up and down by ``sway`` of the path length (one period)."""
+    continued by ``overshoot`` of the path), each moved up and down by ``sway`` of the path length (one period) and
+    raised by ``lift`` of it; ``t_end`` < 1 stops the path early (a fraction of it)."""
     from scipy.spatial.transform import Rotation, Slerp
     s = np.linspace(0, 1, len(c2w))
     slerp = Slerp(s, Rotation.from_matrix(c2w[:, :3, :3]))
@@ -41,7 +43,7 @@ def along_path(c2w: np.ndarray, n: int, overshoot: float, sway: float) -> np.nda
     up /= np.linalg.norm(up)
     length = np.linalg.norm(np.diff(centres, axis=0), axis=1).sum()
     out = []
-    for k, t in enumerate(np.linspace(-overshoot, 1 + overshoot, n)):
+    for k, t in enumerate(np.linspace(-overshoot, t_end + (overshoot if t_end >= 1 else 0.0), n)):
         if t < 0:
             eye = centres[0] + t / s[1] * (centres[1] - centres[0])
         elif t > 1:
@@ -50,7 +52,7 @@ def along_path(c2w: np.ndarray, n: int, overshoot: float, sway: float) -> np.nda
             eye = np.array([np.interp(t, s, centres[:, i]) for i in range(3)])
         pose = np.eye(4)
         pose[:3, :3] = slerp([min(max(t, 0.0), 1.0)]).as_matrix()[0]
-        pose[:3, 3] = eye + sway * length * np.sin(2 * np.pi * k / (n - 1)) * up
+        pose[:3, 3] = eye + sway * length * np.sin(2 * np.pi * k / (n - 1)) * up + lift * length * up
         out.append(pose)
     return np.stack(out)
 
@@ -63,6 +65,14 @@ def main() -> None:
     p.add_argument("--video-frames", type=int, default=120)
     p.add_argument("--overshoot", type=float, default=0.0)
     p.add_argument("--sway", type=float, default=0.03)
+    p.add_argument("--lift", type=float, default=0.0, help="raise every camera by this fraction of the path length")
+    p.add_argument("--t-end", type=float, default=1.0, help="stop at this fraction of the path")
+    p.add_argument("--window", type=float, nargs=3, metavar=("CX", "CY", "SIZE"),
+                   help="frame the video with this square window of the image (centre x, y and side, in [0, 1]); "
+                        "rendered through the intrinsics, so at full resolution")
+    p.add_argument("--window-end", type=float, nargs=3, metavar=("CX", "CY", "SIZE"),
+                   help="the window at the last frame: the video glides from --window to it (a zoom onto a region)")
+    p.add_argument("--window-from", type=float, default=0.6, help="fraction of the video where the glide starts")
     args = p.parse_args()
     sys.path.insert(0, str(ANYSPLAT))
     sys.path.insert(0, str(REPO / "scripts" / "recon"))
@@ -98,8 +108,21 @@ def main() -> None:
         except Exception as error:          # the PLY is a bonus; the video is the point
             print(f"{date}: no PLY ({error})")
         c2w = ext[0].double().cpu().numpy()
-        path = torch.from_numpy(along_path(c2w, args.video_frames, args.overshoot, args.sway)).float().to(device)
+        path = torch.from_numpy(along_path(c2w, args.video_frames, args.overshoot, args.sway, args.lift,
+                                           args.t_end)).float().to(device)
         k = intr[0].mean(0, keepdim=True).repeat(len(path), 1, 1).float()
+        if args.window or args.window_end:              # framing windows (normalised intrinsics: x' = (x - x0) / s)
+            w0 = np.array(args.window or (0.5, 0.5, 1.0))
+            w1 = np.array(args.window_end or w0)
+            u = np.clip((np.linspace(0, 1, len(path)) - args.window_from) / max(1e-6, 1 - args.window_from), 0, 1)
+            u = 3 * u ** 2 - 2 * u ** 3
+            win = w0[None] + u[:, None] * (w1 - w0)[None]                       # [n, 3]: cx, cy, side
+            side = torch.from_numpy(win[:, 2]).float().to(device)
+            x0 = torch.from_numpy(win[:, 0] - win[:, 2] / 2).float().to(device)
+            y0 = torch.from_numpy(win[:, 1] - win[:, 2] / 2).float().to(device)
+            k = k.clone()
+            k[:, 0, 0], k[:, 1, 1] = k[:, 0, 0] / side, k[:, 1, 1] / side
+            k[:, 0, 2], k[:, 1, 2] = (k[:, 0, 2] - x0) / side, (k[:, 1, 2] - y0) / side
         frames_out = []
         with torch.no_grad():
             for i in range(0, len(path), 20):
