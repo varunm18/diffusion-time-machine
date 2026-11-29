@@ -1619,3 +1619,11 @@ Inside the changed region:
   - vegetation alone to dark brown: the trees turn yellow-brown, the rest nearly unchanged (the most local edit);
   - the building alone to blue: the whole picture turns blue (not local).
   - The baseline (own look) render is bit-identical across runs, so the columns are comparable.
+
+**Slides, 2026-11-29: SEVA vs MVGenMaster, Sphinx grid, results table, no-RIFE future video**
+- Plain SEVA re-rendered at full resolution on the exported audit sets (`scripts/seva_on_sample.py`, `data/experiments/seva/nvs_test/`). Same inputs, target cameras and seeds as plain MVGenMaster in `data/experiments/mvgen/nvs_test/`. It reproduces the audit's 112 px contact sheets (easy0: 6.9 / 9.7 dB for seeds 0 / 1 vs 6.8 / 9.7).
+- Slide figure (`scripts/seva_vs_mvgen_figure.py`, `data/experiments/seva/figures/seva_vs_mvgenmaster_easy0.jpg`): three 2017 photos of the west front (one a close-up of the rose window, with different light and exposure). SEVA turns into unrelated buildings and abstract fragments; MVGenMaster stays on the facade in every view. Even this easy set (same year, nearby cameras) breaks SEVA.
+- Sphinx grid for the slides: `data/benchmark/nsc/figures_slides/131955_model0__p1.jpg` (no title, "Ground truth", rows released / ours (target's appearance) / NSC; `benchmark_grids.py --sets --no-title --out`).
+- Results table: `paper/figures/pdf/results_table.pdf` (right-half scores, 57 targets), grouped by whether the method gets the target's appearance.
+- "Appearance" replaces "look" in the method figure, the slide notes and everything shown from now on (the code keeps `look` in names).
+- RIFE x8 (7 frames between each pair of generated frames) looked bad; the 2023 vs 2500 share folder is now the raw 13 frames at 9 fps, with the RIFE version kept in `rife_x8/`.

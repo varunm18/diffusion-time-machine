@@ -5,7 +5,7 @@ Figures: `pdf/method.pdf`, `pdf/data.pdf` (previews in `previews/`). Rebuild wit
 
 ## Method (`method.pdf`)
 
-- **Notation:** k indexes the references (input views), j the targets, and i any of the 8 views; the date and the look
+- **Notation:** k indexes the references (input views), j the targets, and i any of the 8 views; the date and the appearance
   are per view (d_i = d_k for a reference, τ for a target).
 - **Base model: MVGenMaster**, a multi-view diffusion model built on the Stable Diffusion 2.1 U-Net. From 3
   reference photos with cameras and depth, it draws the views of new target cameras, all in one pass. Every view
@@ -32,7 +32,7 @@ Figures: `pdf/method.pdf`, `pdf/data.pdf` (previews in `previews/`). Rebuild wit
   year becomes 17 Fourier features (t = (year − 1900)/100; sin and cos at periods of 200, 100, …, 1.6 years; plus t).
   An MLP maps them to 1280 numbers, the size of the timestep embedding, and the result is added to it (e_k), so every
   ResBlock reads it.
-- **Ours: a look code for every view.** It is 24 numbers computed from the photo, with no training, always in the same
+- **Ours: an appearance code for every view.** It is 24 numbers computed from the photo, with no training, always in the same
   order:
   - the whole image's mean color and its spread (6);
   - the mean color (RGB) of 5 class groups (5 × 3). SegFormer-B2 labels every pixel with one of the 150 ADE20K
@@ -56,17 +56,17 @@ Figures: `pdf/method.pdf`, `pdf/data.pdf` (previews in `previews/`). Rebuild wit
 
   A second MLP (24 → 1280) adds it to the timestep embedding the same way. It explains *how the photo looks*
   (black-and-white, sepia, light), so the date has to explain *what the place looked like*. Without it, the date
-  learned photo tone: swapping the date moved the look by +0.63 sd. With it, the shift is +0.06 sd.
+  learned photo tone: swapping the date moved the appearance by +0.63 sd. With it, the shift is +0.06 sd.
 - **Trained:**
   - date MLP 0.67 M;
-  - look MLP 0.67 M;
+  - appearance MLP 0.67 M;
   - LoRA rank 32 on attention, FFN and the ResBlocks' time projection, 10.3 M (11.7 M in all).
 
   Everything else is frozen. The output layers start at zero, so at step 0 the model *is* MVGenMaster.
 - **Sampling:** the targets start as noise z_t. Each step, the U-Net predicts the denoised latent z_{t−1}, which goes back
   in as the next z_t (the references stay clean); after the last step the clean latent z_0 is decoded.
 - **Training:** MVGenMaster's v-prediction loss on the 5 target latents, with the references given clean.
-  - Dropout: in 10% of samples all dates become a learned "unknown" input; looks are dropped in 50% of views; cameras
+  - Dropout: in 10% of samples all dates become a learned "unknown" input; appearance codes are dropped in 50% of views; cameras
     and 3D priors are dropped as in MVGenMaster.
   - Optimization: AdamW, lr 1e-4, bf16, EMA 0.999, 4 GPUs.
 - **Inference:**
@@ -95,7 +95,7 @@ Figures: `pdf/method.pdf`, `pdf/data.pdf` (previews in `previews/`). Rebuild wit
   Within each place, 10% of each era's photos are also held out. Notre-Dame has 1,115 usable photos, 1859–2023.
 - **Per photo:**
   - Depth-Pro depth, scaled to the photo's COLMAP points. Only photos with reliable depth can be references.
-  - SegFormer-B2 (ADE20K) classes, which give the look code.
+  - SegFormer-B2 (ADE20K) classes, which give the appearance code.
   - Duplicate, stereo-card and rolled images are flagged and excluded.
 - **Per pair:** co-visibility, the number of COLMAP points two photos share. It picks views that see the same thing.
 - **One training sample:**

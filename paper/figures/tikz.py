@@ -25,6 +25,7 @@ HEAD = r"""\documentclass[10pt]{article}
 \usepackage{xcolor}
 \usepackage{tikz}
 \usepackage{amsmath,amssymb,bm}
+\usepackage{booktabs}
 \usetikzlibrary{arrows.meta,calc}
 \pagestyle{empty}
 \setlength{\textwidth}{8in}\setlength{\textheight}{20in}

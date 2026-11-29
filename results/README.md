@@ -221,8 +221,8 @@ A camera path around Notre-Dame's apse from the same three pre-fire photos as in
 - 2023: scaffolding over the burnt crossing, as it really was (the spire was rebuilt inside scaffolding during 2023).
 - 2500: the spire is back, the scene is overgrown, and the picture decays like an old damaged print.
 
-Frame-interpolated for display with RIFE 4.7 (7 frames between each pair of the 13 generated frames; the generated
-frames are unchanged):
+The 13 generated frames as they are, 9 frames per second (a RIFE x8 interpolation looked worse and is kept in
+`share/notre_dame_future_2023_vs_2500/rife_x8/`):
 
 ![Notre-Dame 2023 vs 2500](figures/notre_dame_future_2023_vs_2500.gif)
 
@@ -248,22 +248,22 @@ like 1830 and 1930, when the spire stood.
 
 12 view sets on 7 places, 57 scored targets. Each set has 3 input photos from one period and 5 targets from another,
 none of them trained on. NSC is trained per set on the same 3 photos, and its appearance embedding is fitted to each
-target's left half; ours gets the target's look code. Scored on the right half; mean ± SE over targets:
+target's left half; ours gets the target's appearance code. Scored on the right half; mean ± SE over targets:
 
 | Method | PSNR (dB) ↑ | SSIM ↑ | LPIPS ↓ |
 |---|---|---|---|
 | Released MVGenMaster (no date) | 10.75 ± 0.22 | 0.373 ± 0.012 | 0.564 ± 0.013 |
-| Ours, inputs' look | 11.43 ± 0.23 | 0.402 ± 0.014 | 0.541 ± 0.014 |
-| **Ours, target's look** | **14.17 ± 0.28** | **0.441 ± 0.015** | **0.436 ± 0.013** |
+| Ours, inputs' appearance | 11.43 ± 0.23 | 0.402 ± 0.014 | 0.541 ± 0.014 |
+| **Ours, target's appearance** | **14.17 ± 0.28** | **0.441 ± 0.015** | **0.436 ± 0.013** |
 | NSC, target's embedding | 13.44 ± 0.21 | 0.356 ± 0.013 | 0.670 ± 0.012 |
 
-With the target's look, ours is best on every measure, with inputs before or after the targets, on the right half or
-the full frame. From three photos NSC renders blurry views. They match the target's average colours, which PSNR
+With the target's appearance, ours is best on every measure, with inputs before or after the targets, on the right half or
+the full frame. From three photos NSC renders blurry views. They match the target's average colors, which PSNR
 rewards, but its SSIM and LPIPS are the worst of the four methods.
 
-![Examples: real photo, ours, NSC](figures/nsc_examples.jpg)
+![Examples: ground truth, ours, NSC](figures/nsc_examples.jpg)
 
-Eight unseen targets from six places (real photo, ours with the target's look, NSC with its fitted target embedding).
+Eight unseen targets from six places (ground truth, ours with the target's appearance, NSC with its fitted target embedding).
 
 ![Notre-Dame benchmark set](figures/bench_notre_dame_mod_aft.jpg)
 
@@ -274,24 +274,41 @@ scaffolding, and NSC gives a blurry ghost with the spire.
 
 All sets: `data/benchmark/nsc/figures/`; scores: `data/benchmark/nsc/scores_{right,full}.{json,md}`.
 
-## 8. Appearance only: changing the colors of the look code, not the date
+## 8. Appearance only: changing the colors of the appearance code, not the date
 
 ![appearance edits](figures/appearance_edit_notre_dame.jpg)
 
 One photo of Notre-Dame (2010) is given as all three references, and the model re-renders it at the same camera and the
-same date. Only the target's look code changes (swatches in the corners show the colors asked for):
+same date. Only the target's appearance code changes (swatches in the corners show the colors asked for):
 - sky set to orange;
 - vegetation set to dark autumn brown;
 - sky and vegetation together.
 
 Two settings are needed:
 - the image's overall mean color moves with the edit;
-- look guidance: the unconditional half of the guidance batch gets the photo's own look, with guidance 2.5, so guidance
+- appearance guidance: the unconditional half of the guidance batch gets the photo's own appearance, with guidance 2.5, so guidance
   amplifies only the edit. This is an inference option the model was not trained with.
 
-The look changes how the photograph looks and leaves the content and the date alone. Class edits are only partly local:
+The appearance code changes how the photograph looks and leaves the content and the date alone. Class edits are only partly local:
 - an orange sky also warms the stone and the trees, like real sunset light;
 - the trees edit is the most local.
 
 Images and notes: `data/experiments/mvgen/multi/ms1/share/appearance_edit_notre_dame/`.
+
+## 9. For the slides
+
+**Why MVGenMaster and not SEVA.** Neither model fine-tuned; the same three 2017 photos of Notre-Dame's west front
+(different light, exposure and zoom; one a close-up of the rose window), the same target cameras and seed. SEVA draws
+unrelated buildings and abstract fragments; MVGenMaster stays on the facade. This is the clearest of the 5 sets tested
+(on the others SEVA mostly holds together); MVGenMaster scores higher on all five, 12.4 vs 9.7 dB on average.
+(`scripts/seva_on_sample.py`, `scripts/seva_vs_mvgen_figure.py`; renders in `data/experiments/seva/nvs_test/`.)
+
+![SEVA vs MVGenMaster](figures/seva_vs_mvgenmaster_easy0.jpg)
+
+**The quantitative result**: `paper/figures/pdf/results_table.pdf` (section 7, right half, grouped by whether the
+method gets the target's appearance).
+
+**Great Sphinx grid** (section 7's grid without the title or the inputs'-appearance row):
+
+![Great Sphinx](figures/sphinx_slides.jpg)
 

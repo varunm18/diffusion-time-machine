@@ -11,6 +11,10 @@ Trained: the two MLPs and LoRA. The same inputs and cameras at two dates give th
 
 ``data``: how MegaScenes becomes training samples: dated photos of a place across eras, the census and selection
 of places, what is computed per photo (depth, classes, look code, co-visibility) and one training sample.
+
+``results_table``: the benchmark against MVGenMaster and NSC (``data/benchmark/nsc/scores_right.json``: 57 held-out
+targets, 12 sets in 7 places, each target scored on its right half), grouped by whether the method is given the
+target photo's appearance; the best of each group in bold.
 """
 from __future__ import annotations
 
@@ -23,6 +27,7 @@ from tikz import BLK, LBL, SML, TTL, Fig, compile_figure
 
 HERE = Path(__file__).resolve().parent
 A = HERE / "assets"
+SCORES = HERE.parents[1] / "data" / "benchmark" / "nsc" / "scores_right.json"
 
 
 def a(name: str) -> str:
@@ -39,7 +44,7 @@ def white_label(f: Fig, x: float, y: float, s: str, size: float = 5.6, anchor: s
 
 
 def rainbow_chip(f: Fig, x: float, y: float, s: float) -> None:
-    """A square of six hues: the tone 'color' (a color photo), as one chip of the look code."""
+    """A square of six hues: the tone 'color' (a color photo), as one chip of the appearance code."""
     hues = ("E8443A", "F2A93B", "6CC04A", "3BB3C3", "3D6FD1", "A653C9")
     for k, h in enumerate(hues):
         f.add(rf"\definecolor{{hue{k}}}{{HTML}}{{{h}}}")
@@ -173,7 +178,7 @@ def method() -> Fig:
 
     # ---------------------------------------------------------------- per-view date and look embedding (trained)
     f.panel(0.02, -0.10, xr, 1.12, None)
-    f.text(0.08, 1.07, "Per-view date and look embedding", size=TTL, anchor="north west", bold=True)
+    f.text(0.08, 1.07, "Per-view date and appearance embedding", size=TTL, anchor="north west", bold=True)
     yd, yl = 0.76, 0.10
     xm0, xm1 = 2.85, 3.25
     # the date of every view i: the references' capture dates d_k, the target date tau for each target
@@ -225,7 +230,7 @@ def method() -> Fig:
         f.add(r"\end{scope}")
     xb1 = xt + tile + 0.04
     f.rect(xb0, yl - tile / 2 - 0.03, xb1, yl + tile / 2 + 0.03, draw="look", lw=0.6, rc=2)
-    f.text(xb0, yl + tile / 2 + 0.06, r"Look code $\ell_i \in \mathbb{R}^{24}$", size=LBL, anchor="south west")
+    f.text(xb0, yl + tile / 2 + 0.06, r"Appearance code $a_i \in \mathbb{R}^{24}$", size=LBL, anchor="south west")
     f.line([(xb1, yl), (xm0, yl)])
     f.block(xm0, yl - 0.11, xm1, yl + 0.11, "MLP", fill="lookfill", draw="look", trained=True)
     # sum with the timestep embedding, read by every ResBlock
@@ -316,11 +321,11 @@ def data() -> Fig:
     xt = xl + len(shown) * pitch
     f.text(xt + 0.02, 0.840, r"$\cdots$", size=SML)
     rainbow_chip(f, xt + 0.06, 0.840 - tile / 2, tile)
-    f.text(xl, 0.840 - tile / 2 - 0.03, r"look code $\ell$", size=LBL, anchor="north west")
+    f.text(xl, 0.840 - tile / 2 - 0.03, r"appearance code $a$", size=LBL, anchor="north west")
     f.img(a("covis_nd.png"), 4.52, 1.290, 0.48, 0.48)
     f.text(4.76, 1.260, "co-visibility", size=LBL, anchor="north")
     f.text(3.32, 0.40, r"depth: Depth-Pro, scaled to COLMAP points", size=SML, anchor="west")
-    f.text(3.32, 0.28, r"look: mean color of each class, tone (24 numbers)", size=SML, anchor="west")
+    f.text(3.32, 0.28, r"appearance: mean color of each class, tone (24 numbers)", size=SML, anchor="west")
     f.text(3.32, 0.16, r"co-visibility: COLMAP points two photos share", size=SML, anchor="west")
     f.line([(5.12, 1.05), (5.20, 1.05)])
 
@@ -346,10 +351,44 @@ def data() -> Fig:
     return f
 
 
+class Table:
+    """A LaTeX tabular compiled like a figure (``compile_figure`` only needs ``body()``)."""
+
+    def __init__(self, tex: str):
+        self.tex = tex
+
+    def body(self) -> str:
+        return self.tex
+
+
+def results_table() -> Table:
+    scores = json.loads(SCORES.read_text())
+    groups = [("Without the target's appearance", [("released", "Released MVGenMaster"),
+                                                   ("ours", "Ours (inputs' appearance)")]),
+              ("With the target's appearance", [("nsc", "NSC (per-target embedding)"),
+                                                ("ours_own_look", "Ours (target's appearance)")])]
+    metrics = [("psnr", "{:.2f}", max), ("ssim", "{:.3f}", max), ("lpips", "{:.3f}", min)]
+    lines = [r"\renewcommand{\arraystretch}{1.18}\setlength{\tabcolsep}{7pt}",
+             r"\begin{tabular}{lccc}", r"\toprule",
+             r"Method & PSNR $\uparrow$ & SSIM $\uparrow$ & LPIPS $\downarrow$ \\"]
+    for title, rows in groups:
+        lines += [r"\midrule", r"\multicolumn{4}{l}{\textbf{" + title + r"}} \\"]
+        best = {m: pick(scores[k]["all"][m][0] for k, _ in rows) for m, _, pick in metrics}
+        for key, label in rows:
+            cells = []
+            for m, fmt, _ in metrics:
+                v = scores[key]["all"][m][0]
+                cells.append(r"\textbf{" + fmt.format(v) + "}" if v == best[m] else fmt.format(v))
+            lines.append(r"\quad " + label + " & " + " & ".join(cells) + r" \\")
+    lines += [r"\bottomrule", r"\end{tabular}"]
+    return Table("\n".join(lines) + "\n")
+
+
 def main() -> None:
     for name, build in (("method", method), ("data", data)):
         png = compile_figure(name, build(), HERE)
         print(png)
+    print(compile_figure("results_table", results_table(), HERE, dpi=600))
 
 
 if __name__ == "__main__":
