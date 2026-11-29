@@ -232,3 +232,29 @@ did in December 2024, though not in every run.
 | Notre-Dame | Arc de Triomphe (3000: blackened, like an ancient ruin) |
 |---|---|
 | ![Notre-Dame 2023-5000](figures/notre_dame_future_2023_5000.jpg) | ![Arc de Triomphe 2023-5000](figures/arc_de_triomphe_future_2023_5000.jpg) |
+
+## 7. Benchmark against Neural Scene Chronology (sparse inputs, unseen targets)
+
+12 view sets on 7 places, 57 scored targets. Each set has 3 input photos from one period and 5 targets from another,
+none of them trained on. NSC is trained per set on the same 3 photos, and its appearance embedding is fitted to each
+target's left half; ours gets the target's look code. Scored on the right half; mean ± SE over targets:
+
+| Method | PSNR (dB) ↑ | SSIM ↑ | LPIPS ↓ |
+|---|---|---|---|
+| Released MVGenMaster (no date) | 10.75 ± 0.22 | 0.373 ± 0.012 | 0.564 ± 0.013 |
+| Ours, inputs' look | 11.43 ± 0.23 | 0.402 ± 0.014 | 0.541 ± 0.014 |
+| **Ours, target's look** | **14.17 ± 0.28** | **0.441 ± 0.015** | **0.436 ± 0.013** |
+| NSC, target's embedding | 13.44 ± 0.21 | 0.356 ± 0.013 | 0.670 ± 0.012 |
+
+With the target's look, ours is best on every measure, with inputs before or after the targets, on the right half or
+the full frame. From three photos NSC renders blurry views. They match the target's average colours, which PSNR
+rewards, but its SSIM and LPIPS are the worst of the four methods.
+
+![Notre-Dame benchmark set](figures/bench_notre_dame_mod_aft.jpg)
+
+Notre-Dame, pre-fire inputs and after-fire targets: the released model keeps the spire, ours draws the burnt roof and
+scaffolding, and NSC gives a blurry ghost with the spire.
+
+![Opéra Garnier benchmark set](figures/bench_garnier_p0.jpg)
+
+All sets: `data/benchmark/nsc/figures/`; scores: `data/benchmark/nsc/scores_{right,full}.{json,md}`.

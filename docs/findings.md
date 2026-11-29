@@ -1581,3 +1581,20 @@ Inside the changed region:
   - old transients go away (Sydney's boats and swimmers, Vilnius's carts and crowd);
   - no modern vehicles or crowds appear.
   - Going back in time, the date removes modern content even against a colour look (the Avenue de l'Opéra). Going forward, modern content needs a modern look as well.
+
+**Benchmark against Neural Scene Chronology (2026-11-29; `data/benchmark/nsc/`, scores `scores_{right,full}.{json,md}`, grids `figures/`, `scripts/mvgen/benchmark_grids.py`)**
+- NSC was trained per set on the same 3 input photos (20,000 iterations). For each target, its appearance and environment embeddings were then fitted to the target's left half (500 Adam steps, network frozen) and the target rendered; scores are on the right half. Ours gets the target's 24-number look code instead.
+- Right half, 57 targets (mean ± SE):
+
+  | Method | PSNR (dB) | SSIM | LPIPS |
+  |---|---|---|---|
+  | Released MVGenMaster | 10.75 ± 0.22 | 0.373 | 0.564 |
+  | Ours, inputs' look | 11.43 ± 0.23 | 0.402 | 0.541 |
+  | **Ours, target's look** | **14.17 ± 0.28** | **0.441** | **0.436** |
+  | NSC, target's embedding | 13.44 ± 0.21 | 0.356 | 0.670 |
+
+  Same order with inputs before the targets (ours 14.44 vs NSC 13.26 dB), with inputs after (13.80 vs 13.70 dB) and on the full frame (14.28 vs 13.85 dB).
+- From 3 photos NSC gives blurry, smeared views, which score well on PSNR (they match the average colour) and worst on SSIM and LPIPS.
+- Per set, NSC has a higher PSNR on 5 of 12 sets: Sydney p0, the Sphinx, Vilnius p0, Yosemite p0 and p1. Its LPIPS is worse on every set.
+- On Notre-Dame with pre-fire inputs and after-fire targets: the released model keeps the spire, ours draws the burnt roof and scaffolding, and NSC gives a blurry ghost with the spire.
+- The NSC training runs all end with a harmless cleanup error (a busy NFS temp file); one was killed at exit, after its final checkpoint.
