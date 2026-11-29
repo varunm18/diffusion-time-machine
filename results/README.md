@@ -273,3 +273,19 @@ scaffolding, and NSC gives a blurry ghost with the spire.
 ![Opéra Garnier benchmark set](figures/bench_garnier_p0.jpg)
 
 All sets: `data/benchmark/nsc/figures/`; scores: `data/benchmark/nsc/scores_{right,full}.{json,md}`.
+
+## 8. Appearance only: changing the colors of the look code, not the date
+
+![appearance edits](figures/appearance_edit_notre_dame.jpg)
+
+One photo of Notre-Dame (2010) is given as all three references, and the model re-renders it at the same camera and the
+same date. Only the target's look code changes: the sky's mean color set to orange, the building's to white stone, the
+vegetation's to autumn brown (swatches in the corners). Two settings are needed:
+- the image's overall mean color moves with the edit;
+- look guidance: the unconditional half of the guidance batch gets the photo's own look, with guidance 2.5, so guidance
+  amplifies only the edit. This is an inference option the model was not trained with.
+
+The look changes how the photograph looks and leaves the content and the date alone. Class edits are only partly
+local: an orange sky also warms the stone and the trees, like real sunset light; white stone is the most local. Videos
+and notes: `data/experiments/mvgen/multi/ms1/share/appearance_edit_notre_dame/`.
+

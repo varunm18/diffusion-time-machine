@@ -1604,3 +1604,14 @@ Inside the changed region:
 - Every "after 2024" render is therefore extrapolation. A spire drawn at a future date is the pre-fire one from 1859–2019 photos; the rebuilt spire is a copy of it.
 - At 2200 the scaffolding stays, because the periodic date features make 2200 look like 2000.
 - The future showcase is now 2023 vs 2500 (`share/notre_dame_future_2023_vs_2500/`), frame-interpolated with RIFE 4.7 for display (`scripts/mvgen/rife_path.py`, 7 frames between generated pairs; generated frames unchanged).
+
+**Appearance only: editing class colors of the look code (2026-11-29; ms1 step 220,000; `scripts/mvgen/look_edit.py`, `ms1/look_edit/nd_169/`, `share/appearance_edit_notre_dame/`)**
+- Setup: one Notre-Dame photo (row 169, 2010) given as all three references; five targets at the same camera and date. The targets get the photo's own look code with class colors replaced: sky orange, building white stone, vegetation autumn brown. Same seed throughout.
+- Replacing only a class's slot changes almost nothing (priors kept). With the targets' priors dropped, the colors still do not follow and the geometry breaks.
+- Also moving the image's mean color by the class's share of the pixels: visible, but global. An orange sky turns the whole picture warm.
+- Look guidance alone (new option: the unconditional half of the guidance batch gets the photo's own look, so guidance amplifies only the edit; `DateConditioner.dates` takes 2N looks, tested): the sky does turn pink-orange. But the rest turns cyan, because the unchanged global mean makes the model compensate.
+- Both together (guidance 2.5) give the usable result:
+  - sky orange, with the stone and trees warmed as by real sunset light;
+  - white stone fairly local, the trees stay green;
+  - sky + building and sky + trees also work.
+- Conclusion: the look code controls the photograph's appearance (color, light), not the date or the content. Class colors are only partly local, as expected for slots that training randomly replaces by the average 30% of the time.
