@@ -1515,3 +1515,12 @@ Inside the changed region:
 - A camera path between three nearby facade photos of the Garnier gives close-ups without street, so no traffic to remove: real target cameras work better for this.
 - **Failed:** CN Tower (held out; aerial views of downtown Toronto stay low-quality and keep their skyscrapers at every date), Vilnius (a parked car is copied into every date; several photos rotated).
 - **Future dates:** the date features are periodic (200 years down to 1.6) plus a linear term, and no photo is later than 2024, so these are extrapolations. Notre-Dame: 2200 adds a new Gothic tower beside the cathedral, consistent across a 13-frame path; 2500 brings the spire back with overgrowth and a decaying print; the spire returning at 2030 happened in one 5-frame run but not in the 13-frame run. Past about 2500 every scene decays like a damaged print; 5000 is texture.
+
+**Benchmark test set, our side (2026-11-28; `data/benchmark/nsc/`; before running Neural Scene Chronology)**
+- 12 sets on 7 places (Sphinx, Sydney Harbour Bridge, Opéra Garnier, Vilnius, Yosemite, Forth Bridge held out; Notre-Dame's held-out photos), 3 inputs of one period and 5 targets of another; 57 scored targets; 7 sets with inputs before the targets, 5 after. ms1 step 220,000, 3 seeds per target, 512 x 512, full frame (mean ± SE over targets):
+  - released MVGenMaster (no date): PSNR 10.86 ± 0.23, SSIM 0.384, LPIPS 0.554;
+  - ours, inputs' look: PSNR 11.41 ± 0.24, SSIM 0.413, LPIPS 0.534;
+  - ours, target's own look: PSNR 14.28 ± 0.26, SSIM 0.453, LPIPS 0.427.
+  - Inputs before targets: ours 11.71 vs released 10.97 dB; inputs after: 11.01 vs 10.71 dB. Right half only (NSC's scoring region): 11.43 vs 10.75 dB (own look 14.17).
+  - Largest gains: Notre-Dame (+2.3 and +1.6 dB), Vilnius inputs-before (+1.7), Sydney inputs-before (+1.3); losses on Forth Bridge (-1.2; a hallucinated rock spire in one view) and Sydney inputs-after (-0.25).
+- A first render run died silently on the last set: out of GPU memory (the GPU was shared with ms1's step-220,000 evaluation); that set was rerun on the other GPU.
