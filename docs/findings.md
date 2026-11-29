@@ -1598,3 +1598,9 @@ Inside the changed region:
 - Per set, NSC has a higher PSNR on 5 of 12 sets: Sydney p0, the Sphinx, Vilnius p0, Yosemite p0 and p1. Its LPIPS is worse on every set.
 - On Notre-Dame with pre-fire inputs and after-fire targets: the released model keeps the spire, ours draws the burnt roof and scaffolding, and NSC gives a blurry ghost with the spire.
 - The NSC training runs all end with a harmless cleanup error (a busy NFS temp file); one was killed at exit, after its final checkpoint.
+
+**The model has never seen Notre-Dame restored (checked 2026-11-29).**
+- The latest Notre-Dame photos in the dataset are from November 2023: the new spire inside scaffolding, with cranes. There are 14 photos from 2023, 11 of them trained on, and none from 2024 or later (the spire was unwrapped in February 2024 and the cathedral reopened in December 2024).
+- Every "after 2024" render is therefore extrapolation. A spire drawn at a future date is the pre-fire one from 1859–2019 photos; the rebuilt spire is a copy of it.
+- At 2200 the scaffolding stays, because the periodic date features make 2200 look like 2000.
+- The future showcase is now 2023 vs 2500 (`share/notre_dame_future_2023_vs_2500/`), frame-interpolated with RIFE 4.7 for display (`scripts/mvgen/rife_path.py`, 7 frames between generated pairs; generated frames unchanged).

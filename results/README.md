@@ -217,17 +217,28 @@ The date enters the model as waves with periods of 200 years down to 1.6 years p
 is later than 2024. So future dates are extrapolation: the waves of 2030 repeat those of 1830 and 1930, and far-future
 years push the linear term outside anything seen in training. What the model then draws is still telling.
 
-A camera path around Notre-Dame's apse from the same three pre-fire photos as in section 1, at 2023 (scaffolding), 2200
-(a new Gothic tower appears beside the cathedral, in the same place in every frame) and 2500 (the spire is back, the
-scene is overgrown and the picture decays like an old print):
+A camera path around Notre-Dame's apse from the same three pre-fire photos as in section 1:
+- 2023: scaffolding over the burnt crossing, as it really was (the spire was rebuilt inside scaffolding during 2023).
+- 2500: the spire is back, the scene is overgrown, and the picture decays like an old damaged print.
 
-![Notre-Dame in the future](figures/notre_dame_future_2023_2200_2500.gif)
+Frame-interpolated for display with RIFE 4.7 (7 frames between each pair of the 13 generated frames; the generated
+frames are unchanged):
+
+![Notre-Dame 2023 vs 2500](figures/notre_dame_future_2023_vs_2500.gif)
+
+**The model has never seen the restored cathedral.** Its latest Notre-Dame training photos are from November 2023
+(the new spire inside scaffolding, with cranes); nothing is from 2024 or later. The spire at 2500 is the one it saw in
+photos from 1859 to 2019; the rebuilt spire is a copy of it.
+
+At 2200 the model draws a new Gothic tower beside the cathedral but keeps the scaffolding. The date's periodic
+features make 2200 look like 2000 (`figures/notre_dame_future_2023_2200_2500.gif`).
 
 ![Notre-Dame future grid](figures/notre_dame_future_grid.jpg)
 
 The full range, 2023 to 5000 (5-frame paths, normal guidance): past about 2500 every landmark decays like a damaged
-print, and at 5000 it dissolves into texture. In this run the spire of Notre-Dame also comes back at 2030, as it really
-did in December 2024, though not in every run.
+print, and at 5000 it dissolves into texture. In this run the spire also comes back at 2030, though not in every run.
+This is not knowledge of the 2024 restoration, which no training photo shows: the periodic date features make 2030 look
+like 1830 and 1930, when the spire stood.
 
 | Notre-Dame | Arc de Triomphe (3000: blackened, like an ancient ruin) |
 |---|---|
