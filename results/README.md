@@ -51,6 +51,23 @@ monochrome, `garnier_2015_vs_1890.*`). Date guidance 3 against a date-free branc
 changes street life and the photograph, not the building itself (contrast with Notre-Dame, which it trained on).
 Videos: `data/experiments/mvgen/multi/ms1/share/garnier/`.
 
+**Traffic comes and goes, with the same look code at both dates (2026-11-29, ms2).** ms2 is ms1 continued with 59 more
+places (177 in all); the Garnier is held out of both. Inputs: three 2012 photos of the facade from the Place de l'Opéra,
+one with a bus in front:
+
+![inputs](figures/garnier_traffic_inputs.jpg)
+
+![Opéra Garnier, 2015 vs 1900, same look](figures/garnier_traffic_2015_vs_1900.gif)
+
+The two dates share the cameras, the noise and the look code (the first input's); only the date differs.
+- 2015: buses (a teal Paris bus, a white minibus, a coach), a crowd, French flags on the roof, gilded statues.
+- 1900: the buses, the crowd and the flags are gone, the statues are no longer gilded, and the image is nearly black and
+  white.
+
+The vehicles are consistent enough across the 21 frames for AnySplat to place them in 3D. With ms1 on the same inputs,
+2015 has the crowd and the flags but no buses. At 1930 (ms2) the buses stay, as they did in Paris. Videos:
+`data/experiments/mvgen/multi/ms1/share/garnier_traffic_2015_vs_1900_ms2/`.
+
 ## 1c. Back to the future on landmarks the model never saw: old photos in, 2015 out
 
 Three OLD photos of a held-out landmark are the only input; the model draws new views (a short sideways camera move
@@ -90,8 +107,8 @@ blue sky.
 ![Vilnius 1912 vs 2015](figures/vilnius_1912_vs_2015.gif)
 
 Videos and AnySplat fly-throughs: `data/experiments/mvgen/multi/ms1/share/{garnier,sydney,vilnius}_back_to_the_future/`.
-The reverse (modern photos full of cars, back to 1930) did not work on held-out places: the model rarely draws parked
-cars in new views at any date, and where it copies one from an input it does not reliably remove it.
+The reverse (modern photos full of cars, back in time) is harder. ms1 rarely draws vehicles in new views at any date.
+ms2 does draw buses at 2015 and removes them at 1900 (section 1b), but not at 1930.
 
 ## 2. The date controls the spire on held-out Notre-Dame photos (step 100,000)
 

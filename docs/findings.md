@@ -1548,3 +1548,12 @@ Inside the changed region:
   - Date-vs-look control: date 1876 with the modern look stays black and white; date 2015 with the print's look drops the print border but stays sepia, with no dome colour and no crowd. So the colours come with the look; the crowd needs both.
 - **Lesson:** at amplified guidance (date-free unconditional branch), old dates still force black and white against a colour look code. The look decouples tone from date in training-range use, but not at the extremes.
 - Paper figures (method, data) and slide notes: `paper/figures/` (TikZ builders; every image is our data or output).
+- **ms2 draws the traffic, and the date removes it (Opéra Garnier, held out of ms1 and ms2; no Garnier photo is usable in any ms2 training scene).** Setup: ms2 step 200,000; the same inputs (rows 67, 68, 66, 2012) and the same look code (input 1's) at both dates; 21-frame path; guidance 3, date-free unconditional branch. Outputs: `ms2/garnier_compare/`, `share/garnier_traffic_2015_vs_1900_ms2/`, results README 1b.
+  - 2015: buses (a teal Paris bus, a white minibus, a coach), a crowd, flags, gilded statues.
+  - 1900: no buses, no crowd, no flags, statues not gilded, nearly black and white.
+  - Seeds 0 and 2 both draw buses at 2015.
+  - 1930 keeps the buses.
+  - ms1 (step 220,000) on the same inputs draws the crowd and flags but no buses.
+  - AnySplat places the buses in 3D (input frames re-rendered at about 14 dB: the path zooms from the square to the facade).
+  - The back-to-the-future Garnier is nearly the same with ms2.
+  - A first sign that more places help on held-out places, from one place and three seeds.
