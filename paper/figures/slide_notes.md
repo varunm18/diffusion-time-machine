@@ -26,7 +26,15 @@ Figures: `pdf/method.pdf`, `pdf/data.pdf` (previews in `previews/`). Rebuild wit
 - **Ours: a look code for every view.** It is 24 numbers computed from the photo, with no training, always in the same
   order:
   - the whole image's mean color and its spread (6);
-  - the mean color of sky, building, vegetation, ground and water (5 × 3), with the regions found by SegFormer;
+  - the mean color (RGB) of 5 class groups (5 × 3). SegFormer-B2 labels every pixel with one of the 150 ADE20K
+    classes, and we group a few of them:
+    - sky: sky;
+    - building: wall, building, house, skyscraper, bridge, tower;
+    - vegetation: tree, grass, plant, flower, palm;
+    - ground: road, sidewalk, earth, floor, path, sand, stairs;
+    - water: water, sea, river, lake.
+
+    Other classes (people, cars, …) belong to no group but count in the whole-image numbers;
   - the tone: gray, sepia or color (3).
 
   The figure shows it as tiles, one per slot: the whole image in its mean color, then each class's region painted in

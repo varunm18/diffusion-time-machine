@@ -746,7 +746,7 @@ def render_views(model: MVGen, pipeline, sample: dict, year: torch.Tensor, valid
                  steps: int = 50, guidance: float = 2.0, class_label: int = 0, precision: str = "bf16",
                  uncond_dates: str = "same", dropped_prior_views: torch.Tensor | None = None,
                  dropped_pixel_views: torch.Tensor | None = None, look: torch.Tensor | None = None,
-                 look_known: torch.Tensor | None = None) -> np.ndarray:
+                 look_known: torch.Tensor | None = None, look_uncond: torch.Tensor | None = None) -> np.ndarray:
     """A view set as MVGenMaster's sampling pipeline generates it at the given dates: uint8 ``[F, H, W, 3]``.
 
     The pipeline is called as ``scripts/mvgen/nvs_test.py`` calls it, except that the UNet is given
@@ -768,6 +768,8 @@ def render_views(model: MVGen, pipeline, sample: dict, year: torch.Tensor, valid
             warped-pixel prior (:func:`view_priors_dropped`; as the arguments of ``step.build_inputs``).
         look, look_known: ``[F, 24]`` standardised look codes and ``[F]`` which are known, for a model with a
             look (``MVGen.dates``: both guidance halves get them; ignored without a look). None: unknown looks.
+        look_uncond: ``[F, 24]`` standardised looks for the unconditional half only ("look guidance": guidance
+            then amplifies ``look - look_uncond``; needs ``look`` and ``guidance > 1``; an inference option).
     """
     n_views, n_ref = sample["images"].shape[0], int(sample["n_ref"])
     height, width = sample["images"].shape[-2:]
@@ -778,6 +780,11 @@ def render_views(model: MVGen, pipeline, sample: dict, year: torch.Tensor, valid
     config.nframe = n_views
     depth = depth_for_priors(sample["depth"], device)
     drop = view_priors_dropped(model.unet, n_ref, dropped_prior_views, dropped_pixel_views)
+    if look_uncond is not None:
+        if look is None or guidance <= 1:
+            raise ValueError("look_uncond needs a look and guidance > 1")
+        known = torch.ones(len(look), dtype=torch.bool) if look_known is None else torch.as_tensor(look_known)
+        look, look_known = torch.cat([torch.as_tensor(look_uncond), torch.as_tensor(look)]), torch.cat([known, known])
     dates = (model.dates(year, valid, uncond_dates) if look is None and look_known is None
              else model.dates(year, valid, uncond_dates, look=look, look_known=look_known))
     with drop, dates, unet_precision(model.unet, precision):
