@@ -51,6 +51,30 @@ monochrome, `garnier_2015_vs_1890.*`). Date guidance 3 against a date-free branc
 changes street life and the photograph, not the building itself (contrast with Notre-Dame, which it trained on).
 Videos: `data/experiments/mvgen/multi/ms1/share/garnier/`.
 
+## 1c. Back to the future on landmarks the model never saw: old photos in, 2015 out
+
+Three OLD photos of a held-out landmark are the only input; the model draws new views (a short sideways camera move
+around the first input's camera) at the old date and at 2015. The 2015 views get the look code of a real modern photo
+of the place; the old ones the inputs' look. Same cameras and noise for both.
+
+**Sydney Harbour Bridge, from three 1930s photos** (1930s, 1931, 1932). 1935: the harbour with ferries and small
+boats, black and white. 2015: clean colour views of the bridge, the old ferries gone.
+
+![inputs](figures/sydney_btf_inputs.jpg)
+
+![Sydney 1935 vs 2015](figures/sydney_1935_vs_2015.gif)
+
+**Vilnius Cathedral, from three prints of 1903 and 1912.** 1912: a monochrome print. 2015: the facade in colour under a
+blue sky.
+
+![inputs](figures/vilnius_btf_inputs.jpg)
+
+![Vilnius 1912 vs 2015](figures/vilnius_1912_vs_2015.gif)
+
+Videos and AnySplat fly-throughs: `data/experiments/mvgen/multi/ms1/share/{sydney,vilnius}_back_to_the_future/`.
+The reverse (modern photos full of cars, back to 1930) did not work on held-out places: the model rarely draws parked
+cars in new views at any date, and where it copies one from an input it does not reliably remove it.
+
 ## 2. The date controls the spire on held-out Notre-Dame photos (step 100,000)
 
 Each column is one camera whose photo was held out of training; rows are the real photo and the model's renders from the

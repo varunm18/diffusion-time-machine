@@ -2,7 +2,8 @@
 """Render a smooth camera path through a scene at chosen dates, as one multi-view generation per date.
 
 For demos and for reconstruction from generated views: the three references are real photos; the
-targets are NEW cameras interpolated between keyframe cameras (by default the references themselves, as
+targets are NEW cameras interpolated between keyframe cameras (or, with ``--orbit``, a short sideways move around one
+reference camera, close enough that its content, such as parked cars, carries over) (by default the references themselves, as
 MVGenMaster's own demo ``run_mvgen.py`` builds its novel frames: positions linear, rotations interpolated,
 intrinsics the keyframes' mean). All targets are generated together in one pass of the sampling pipeline
 (the authors generate up to 28 frames at once), so they are consistent with each other; every date
@@ -59,6 +60,26 @@ def interpolate_path(c2w: np.ndarray, n: int) -> np.ndarray:
     return np.stack(out)
 
 
+def orbit_path(c2w: np.ndarray, depth: float, radius: float, n: int) -> np.ndarray:
+    """``n`` cameras moving sideways (along the camera's x axis, from -radius to +radius times ``depth``, with a slight
+    vertical arc) around ``c2w``, each turned to keep looking at the point ``depth`` ahead of the original camera."""
+    centre, R = c2w[:3, 3], c2w[:3, :3]
+    target = centre + depth * R[:, 2]
+    out = []
+    for t in np.linspace(-1, 1, n):
+        eye = centre + radius * depth * (t * R[:, 0] - 0.25 * (1 - t * t) * R[:, 1])
+        z = target - eye
+        z /= np.linalg.norm(z)
+        x = np.cross(R[:, 1], z)           # OpenCV: x = y (down, the original camera's) cross z (forward)
+        x /= np.linalg.norm(x)
+        y = np.cross(z, x)
+        pose = np.eye(4)
+        pose[:3, :3] = np.stack([x, y, z], 1)
+        pose[:3, 3] = eye
+        out.append(pose)
+    return np.stack(out)
+
+
 def order_along_path(c2w: np.ndarray) -> np.ndarray:
     """The keyframes' order along their main direction of spread (first principal axis of the centres)."""
     centres = c2w[:, :3, 3] - c2w[:, :3, 3].mean(0)
@@ -73,6 +94,9 @@ def main() -> None:
     p.add_argument("--dataset", type=Path, required=True)
     p.add_argument("--refs", nargs=3, required=True, help="the three reference views: file keys or view-table rows")
     p.add_argument("--keyframes", nargs="*", help="cameras the path passes (file keys or rows; default: the references)")
+    p.add_argument("--orbit", type=int, help="instead of a path between the cameras: a short sideways move around "
+                                            "reference ORBIT (0, 1 or 2), aimed at its median depth (keeps its content)")
+    p.add_argument("--orbit-radius", type=float, default=0.08, help="half-width of the move, as a share of that depth")
     p.add_argument("--frames", type=int, default=21, help="generated frames (references + frames <= 28)")
     p.add_argument("--dates", type=float, nargs="+", required=True, help="any years, also outside the training range")
     p.add_argument("--seed", type=int, default=0)
@@ -103,11 +127,17 @@ def main() -> None:
     refs = as_rows(args.refs)
     keyframes = as_rows(args.keyframes) if args.keyframes else refs
     sample = scene.make_sample(np.asarray(refs + keyframes), 3)
-    c2w_keys = np.linalg.inv(sample["w2c"][3:].double().numpy())
-    c2w_keys = c2w_keys[order_along_path(c2w_keys)]
-    path = interpolate_path(c2w_keys, args.frames)
+    if args.orbit is None:
+        c2w_keys = np.linalg.inv(sample["w2c"][3:].double().numpy())
+        c2w_keys = c2w_keys[order_along_path(c2w_keys)]
+        path = interpolate_path(c2w_keys, args.frames)
+        K_path = sample["K"][3:].mean(0, keepdim=True).repeat(len(path), 1, 1)
+    else:
+        c2w0 = np.linalg.inv(sample["w2c"][args.orbit].double().numpy())
+        depth = sample["depth"][args.orbit, 0].double().numpy()
+        path = orbit_path(c2w0, float(np.median(depth[depth > 0])), args.orbit_radius, args.frames)
+        K_path = sample["K"][args.orbit][None].repeat(len(path), 1, 1)
     n, res = len(path), sample["images"].shape[-1]
-    K_path = sample["K"][3:].mean(0, keepdim=True).repeat(n, 1, 1)
     w2c_path = torch.from_numpy(np.linalg.inv(path)).float()
     path_sample = {
         "images": torch.cat([sample["images"][:3], torch.zeros(n, *sample["images"].shape[1:])]),
