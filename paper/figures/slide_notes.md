@@ -16,9 +16,18 @@ Figures: `pdf/method.pdf`, `pdf/data.pdf` (previews in `previews/`). Rebuild wit
   - its Plücker rays (6 channels);
   - a reference/target mask (1 channel).
 
-  Strided convolutions take these 11 channels down ×8 to the latent grid (h×w = 64×64). There they are joined by a
-  3D position encoding of the warped points (193 channels) and added to the U-Net's first features (`conv_in` of the
-  latent: 4 channels, encoded references or noisy targets). This prior path is MVGenMaster's and is frozen.
+  A strided CNN takes these 11 channels down ×8 to the latent grid (h×w = 64×64). There they are joined by a 3D
+  position encoding (193 channels, below) and added to the U-Net's first features (`conv_in` of the latent:
+  4 channels, encoded references or noisy targets). This prior path is MVGenMaster's and is frozen.
+- **3D position encoding (MVGenMaster's "3DPE"):** for each latent cell of each view, the world (x, y, z) of the
+  scene point seen there.
+  - References: their own pixels back-projected with their depth.
+  - Targets: the references' points forward-warped into the target camera (nearest point wins).
+  - Encoding: x, y, z are normalized to [0, 1] over the sample, then each axis gets sin and cos at 32 frequencies
+    (3 × 32 × 2 = 192 channels), plus a mask of where a point landed (1). Cells nothing lands on are 0.
+  - Why: a target cell and the reference pixel that see the same 3D point carry the same code, an explicit
+    correspondence that does not depend on color. Plücker rays describe each camera's rays; this describes where
+    the scene is.
 - **Ours: a date for every view.** References carry their capture date; targets carry the date we ask for (τ). The
   year becomes 17 Fourier features (t = (year − 1900)/100; sin and cos at periods of 200, 100, …, 1.6 years; plus t).
   An MLP maps them to 1280 numbers, the size of the timestep embedding, and the result is added to it (e_k), so every
