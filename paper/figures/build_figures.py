@@ -51,85 +51,95 @@ def method() -> Fig:
     Indices: k the references (input views), j the targets, i any of the 8 views (the date and look are per view).
     Style after WorldTour's figure: dimensions written inline (name ∈ R^{...}) on the main variables only."""
     f = Fig()
-    top = 3.00
-    # ---------------------------------------------------------------- inputs: references with dates, target cameras
-    f.panel(0.02, 1.22, 1.42, top, r"Input views $I_k \in \mathbb{R}^{H\times W\times 3}$")
-    for j, (x, year) in enumerate(zip((0.10, 0.51, 0.92), ("2010", "2017", "2016"))):
-        f.img(a(f"ref{j}.jpg"), x, 2.38, 0.39, 0.39, border="ref", lw=0.8)
-        white_label(f, x + 0.025, 2.395, year)
-    f.text(0.72, 2.32, r"References with dates $d_k$", size=LBL, anchor="north")
-    focus = np.array([0.72, 2.30])
-    xs = np.linspace(0.17, 1.27, 9)
-    pts = [(x, 1.56 + 0.20 * (1 - ((x - 0.72) / 0.62) ** 2)) for x in xs]
+    top = 3.40
+    xr = 5.80                                           # the U-Net panel's right edge
+    f.panel(3.02, 1.22, xr, top, None)                  # drawn first: the arrows entering it stay visible
+    # ---------------------------------------------------------------- inputs: the references; the target views' cameras
+    xi = 1.22                                           # right edge of the two input panels
+    f.panel(0.02, 2.20, xi, top, "Input views")
+    for j, (x, year) in enumerate(zip((0.09, 0.45, 0.81), ("2010", "2017", "2016"))):
+        f.img(a(f"ref{j}.jpg"), x, 2.86, 0.33, 0.33, border="ref", lw=0.8)
+        white_label(f, x + 0.02, 2.873, year, size=5.2)
+    f.text(0.62, 2.80, r"References $I_k \in \mathbb{R}^{H\times W\times 3}$", size=LBL, anchor="north")
+    f.text(0.62, 2.665, r"with dates $d_k$, cameras $\pi_k$", size=LBL, anchor="north")
+    f.panel(0.02, 1.22, xi, 2.10, "Target views")
+    focus = np.array([0.62, 1.98])
+    xs = np.linspace(0.14, 1.10, 9)
+    pts = [(x, 1.50 + 0.16 * (1 - ((x - 0.62) / 0.54) ** 2)) for x in xs]
     f.poly([(x, y) for x, y in pts], draw="gen", lw=0.5, closed=False)
     for k, (x, y) in enumerate(pts):
         d = focus - np.array([x, y])
-        f.camera(x, y, s=0.06, angle=float(np.degrees(np.arctan2(d[1], d[0]))), color="ref" if k % 4 == 0 else "gen",
-                 lw=0.6)
-    f.text(0.72, 1.42, r"Target cameras $\pi_j \in \mathrm{SE}(3)$, date $\tau$", size=LBL, anchor="north")
+        f.camera(x, y, s=0.055, angle=float(np.degrees(np.arctan2(d[1], d[0]))), color="gen", lw=0.6)
+    f.text(0.62, 1.39, r"Cameras $\pi_j \in \mathrm{SE}(3)$, date $\tau$", size=LBL, anchor="north")
 
-    xr = 5.80                                           # the U-Net panel's right edge
-    f.panel(3.02, 1.22, xr, top, None)                  # drawn first: the arrows entering it stay visible
     # ---------------------------------------------------------------- references' latents
-    y1, y2, y3 = 2.60, 2.10, 1.55
-    th, xsum = 0.26, 3.14
-    f.line([(1.42, y1), (2.50, y1)])
-    f.trap(2.50, y1 - 0.15, 2.74, y1 + 0.15, "Enc.", orient="right")
-    f.line([(2.74, y1), (2.80, y1)])
-    f.grid(2.80, y1 - 0.06, 0.12, 3, "ref", seed=1, stack=3, dx=0.014)
-    f.text(2.87, y1 - 0.09, r"$z_k$", size=LBL, anchor="north")
-    f.line([(2.96, y1), (xsum, y1)], head=False)
-    # ---------------------------------------------------------------- 3D priors, at pixel resolution
-    f.line([(1.42, y2), (1.52, y2)])
-    f.stack([a("depth_ref0.jpg")] * 3, 1.52, y2 - th / 2 - 0.02, th, th, border="ref", dx=0.022, dy=0.018, lw=0.6)
-    f.text(1.69, y2 - th / 2 - 0.045, r"Depth $D_k$", size=LBL, anchor="north")
-    f.line([(1.88, y2), (2.06, y2)])
-    f.text(1.97, y2 + 0.03, "warp", size=SML, anchor="south")
-    f.stack([a("warp_f17.jpg"), a("warp_f17_r1.jpg"), a("warp_f17_r2.jpg")], 2.06, y2 - th / 2 - 0.02, th, th,
+    ya, ydp, yw, yr = 2.95, 2.62, 2.25, 1.60
+    th, xsum, ysum = 0.26, 3.14, 2.40
+    f.line([(xi, ya), (2.30, ya)])
+    f.trap(2.30, ya - 0.15, 2.54, ya + 0.15, "Enc.", orient="right")
+    f.line([(2.54, ya), (2.60, ya)])
+    f.grid(2.60, ya - 0.06, 0.12, 3, "ref", seed=1, stack=3, dx=0.014)
+    f.text(2.67, ya - 0.09, r"$z_k$", size=LBL, anchor="north")
+    f.line([(2.76, ya), (xsum, ya)], head=False)
+    # ---------------------------------------------------------------- 3D priors: forward warp of the references
+    f.line([(xi, ydp), (1.32, ydp)])
+    f.block(1.32, ydp - 0.10, 1.74, ydp + 0.10, "Depth-Pro", frozen=True, size=5.4, tdx=-0.03)
+    f.line([(1.74, ydp), (1.84, ydp)])
+    f.stack([a("depth_ref0.jpg")] * 3, 1.84, ydp - th / 2 - 0.02, th, th, border="ref", dx=0.022, dy=0.018, lw=0.6)
+    f.text(2.17, ydp - 0.01, r"Depth $D_k$", size=LBL, anchor="west")
+    xw0, xw1 = 1.66, 2.30                               # the forward warp: RGB, depth and cameras
+    f.line([(1.99, ydp - th / 2 - 0.02), (1.99, yw + 0.09)])
+    f.line([(xi, yw), (xw0, yw)])
+    f.text((xi + xw0) / 2, yw + 0.025, r"$I_k,\ \pi_k$", size=LBL, anchor="south")
+    f.line([(xi, 1.95), (1.92, 1.95), (1.92, yw - 0.09)], rc=2)
+    f.text(1.95, 2.03, r"$\pi_j$", size=LBL, anchor="west")
+    f.block(xw0, yw - 0.09, xw1, yw + 0.09, "Forward warp", size=BLK)
+    f.line([(xw1, yw), (2.42, yw)])
+    f.stack([a("warp_f17.jpg"), a("warp_f17_r1.jpg"), a("warp_f17_r2.jpg")], 2.42, yw - th / 2 - 0.02, th, th,
             border="gen", dx=0.022, dy=0.018, lw=0.6)
-    f.text(2.21, y2 + th / 2 + 0.06, r"Warped $\tilde I_j \in \mathbb{R}^{H\times W\times 4}$", size=LBL, anchor="south")
-    f.line([(1.42, y3), (2.06, y3)])
-    f.stack([a("rays_f17.jpg")] * 3, 2.06, y3 - th / 2 - 0.02, th, th, border="gen", dx=0.022, dy=0.018, lw=0.6)
-    f.text(2.21, y3 - th / 2 - 0.045, r"Pl\"ucker rays $r_j \in \mathbb{R}^{H\times W\times 6}$", size=LBL, anchor="north")
-    xm, ym, xd = 2.58, (y2 + y3) / 2, 2.76
-    f.line([(2.41, y2), (xm, y2), (xm, ym)], head=False, rc=2)
-    f.line([(2.41, y3), (xm, y3), (xm, ym)], head=False, rc=2)
+    f.text(2.57, yw + th / 2 + 0.045, r"$\tilde I_j \in \mathbb{R}^{H\times W\times 4}$", size=LBL, anchor="south")
+    f.line([(xi, yr), (2.42, yr)])
+    f.stack([a("rays_f17.jpg")] * 3, 2.42, yr - th / 2 - 0.02, th, th, border="gen", dx=0.022, dy=0.018, lw=0.6)
+    f.text(2.56, yr - th / 2 - 0.045, r"Pl\"ucker rays $r_j \in \mathbb{R}^{H\times W\times 6}$", size=LBL, anchor="north")
+    xm, ym, xd = 2.80, (yw + yr) / 2, 2.93
+    f.line([(2.725, yw), (xm, yw), (xm, ym)], head=False, rc=2)
+    f.line([(2.725, yr), (xm, yr), (xm, ym)], head=False, rc=2)
     f.line([(xm, ym), (xd - 0.055, ym)])
     f.disc(xd, ym)
-    f.text(xd, ym - 0.07, r"Spat.\,$\times 8$", size=SML, anchor="north")
-    f.line([(xd + 0.055, ym), (xsum, ym), (xsum, y2 - 0.04)], rc=2)
+    f.text(xd - 0.065, ym - 0.07, r"Spat.\,$\times 8$", size=SML, anchor="north west")
+    f.line([(xd + 0.055, ym), (xsum, ym), (xsum, ysum - 0.04)], rc=2)
 
     # ---------------------------------------------------------------- multi-view U-Net (frozen) with LoRA
     f.text(xr - 0.06, top - 0.04, r"Multi-view diffusion U-Net $v_\theta$", size=TTL, anchor="north east", bold=True)
-    yb, ynz, yloop = 1.81, 2.745, 2.835
+    yb, ynz, yloop = 1.92, 3.10, 3.22
     # the targets' noisy latent enters with the references' latents and the priors
     f.noise(xsum - 0.05, ynz - 0.05, 0.10, n=4, seed=4, stack=2, dx=0.012)
     f.text(xsum + 0.12, ynz, r"Noisy latent $z_t \in \mathbb{R}^{h\times w\times 4}$", size=LBL, anchor="west")
-    f.line([(xsum, ynz - 0.055), (xsum, y2 + 0.04)])
-    f.oplus(xsum, y2, r=0.04)
-    f.line([(xsum + 0.04, y2), (3.34, y2)])
-    f.rect(3.34, 1.46, 3.48, 2.58, fill="white", draw="bdash", lw=0.5, rc=2)
+    f.line([(xsum, ynz - 0.055), (xsum, ysum + 0.04)])
+    f.oplus(xsum, ysum, r=0.04)
+    f.line([(xsum + 0.04, ysum), (3.34, ysum)])
+    f.rect(3.34, 1.50, 3.48, 2.62, fill="white", draw="bdash", lw=0.5, rc=2)
     for k in range(8):
-        f.rect(3.36, 2.445 - k * 0.135, 3.46, 2.545 - k * 0.135, fill="ref" if k < 3 else "gen", rc=1.2)
-    f.text(3.41, 1.41, "8 views", size=SML, anchor="north")
+        f.rect(3.36, 2.485 - k * 0.135, 3.46, 2.585 - k * 0.135, fill="ref" if k < 3 else "gen", rc=1.2)
+    f.text(3.41, 1.45, "8 views", size=SML, anchor="north")
     f.line([(3.48, yb), (3.62, yb)])
-    btop = 2.56
+    bbot, btop = 1.34, 2.82
     for k in (2, 1):
-        f.rect(3.62 + 0.035 * k, 1.34 + 0.035 * k, 5.12 + 0.035 * k, btop + 0.035 * k, fill="pfill", draw="pborder",
+        f.rect(3.62 + 0.035 * k, bbot + 0.035 * k, 5.12 + 0.035 * k, btop + 0.035 * k, fill="pfill", draw="pborder",
                lw=0.6, rc=4)
-    f.rect(3.62, 1.34, 5.12, btop, fill="pfill", draw="pborder", lw=0.6, rc=4)
+    f.rect(3.62, bbot, 5.12, btop, fill="pfill", draw="pborder", lw=0.6, rc=4)
     f.text(3.70, btop - 0.05, r"U-Net block $\times L$", size=LBL, anchor="north west")
     f.corner(5.12, btop, "frozen")
     bars = [(3.82, "ResBlock"), (4.32, r"Multi-view self-attn."), (4.82, "FFN")]
     for x, s_ in bars:
-        f.rect(x - 0.10, 1.44, x + 0.10, 2.15, fill="white", rc=2.5)
+        f.rect(x - 0.10, 1.44, x + 0.10, 2.40, fill="white", rc=2.5)
         f.text(x, yb, s_, size=BLK, rotate=90)
-        f.line([(x, 2.23), (x, 2.15)], lw=0.45, color="flame")
+        f.line([(x, 2.48), (x, 2.40)], lw=0.45, color="flame")
     for (x0, _), (x1, _) in zip(bars, bars[1:]):
         f.line([(x0 + 0.10, yb), (x1 - 0.10, yb)])
-    f.rect(3.72, 2.23, 4.92, 2.40, fill="white", rc=2.5)
-    f.text(4.30, 2.315, r"LoRA, rank 32", size=BLK)
-    f.corner(4.92, 2.40, "trained")
+    f.rect(3.72, 2.48, 4.92, 2.66, fill="white", rc=2.5)
+    f.text(4.30, 2.57, r"LoRA, rank 32", size=BLK)
+    f.corner(4.92, 2.66, "trained")
     f.line([(3.62, yb), (3.72, yb)])
     # denoised latent, fed back as the next noisy latent; the clean latent leaves the model
     xz = 5.50
