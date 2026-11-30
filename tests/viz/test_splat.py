@@ -19,14 +19,16 @@ def test_msplat_init_defaults():
     assert splatter.iterations == 7000
     assert splatter.num_downscales == 0
     assert splatter.eval_mode is True
+    assert splatter.keep_crs is False
 
 
 def test_msplat_init_custom():
     """Verify custom parameters of MSplat."""
-    splatter = MSplat(iterations=1500, num_downscales=2, eval_mode=False)
+    splatter = MSplat(iterations=1500, num_downscales=2, eval_mode=False, keep_crs=True)
     assert splatter.iterations == 1500
     assert splatter.num_downscales == 2
     assert splatter.eval_mode is False
+    assert splatter.keep_crs is True
 
 
 @patch("src.viz.splat.msplat")
@@ -48,7 +50,7 @@ def test_msplat_train_default_paths(mock_msplat, tmp_path: Path):
 
     assert result_ply == expected_ply
     mock_msplat.load_dataset.assert_called_once_with(str(workspace.resolve()), eval_mode=True)
-    mock_msplat.TrainingConfig.assert_called_once_with(iterations=1000, num_downscales=0)
+    mock_msplat.TrainingConfig.assert_called_once_with(iterations=1000, num_downscales=0, keep_crs=False)
     mock_msplat.GaussianTrainer.assert_called_once_with(mock_dataset, mock_msplat.TrainingConfig.return_value)
     mock_trainer.train.assert_called_once()
     mock_trainer.export_ply.assert_called_once_with(str(expected_ply))

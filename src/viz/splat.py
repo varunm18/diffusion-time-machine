@@ -69,16 +69,19 @@ class MSplat:
         iterations: int = 7000,
         num_downscales: int = 0,
         eval_mode: bool = True,
+        keep_crs: bool = False,
     ):
         """
         Args:
             iterations: Number of optimization steps (default: 7000).
             num_downscales: Image resolution downscale levels (0 = full resolution).
             eval_mode: Whether to evaluate PSNR/SSIM periodically on test views.
+            keep_crs: Keep original world coordinate system without centering/scaling.
         """
         self.iterations = iterations
         self.num_downscales = num_downscales
         self.eval_mode = eval_mode
+        self.keep_crs = keep_crs
 
     def train(
         self,
@@ -110,7 +113,11 @@ class MSplat:
         dataset = msplat.load_dataset(str(workspace), eval_mode=self.eval_mode)
 
         print(f"[msplat] Starting Metal-accelerated 3DGS optimization ({self.iterations} iterations)...")
-        config = msplat.TrainingConfig(iterations=self.iterations, num_downscales=self.num_downscales)
+        config = msplat.TrainingConfig(
+            iterations=self.iterations,
+            num_downscales=self.num_downscales,
+            keep_crs=self.keep_crs,
+        )
         trainer = msplat.GaussianTrainer(dataset, config)
         trainer.train(
             lambda s: print(f"step={s.iteration} splats={s.splat_count:,}"),
