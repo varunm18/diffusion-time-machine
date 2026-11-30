@@ -1641,3 +1641,9 @@ Inside the changed region:
 - The first slide figure ran SEVA with 8 frames, which the audit showed fragments SEVA; re-rendered at SEVA's native 21 frames (`seva_on_sample.py --frames 21`, `data/experiments/seva/nvs_test21/`). Every SEVA fine-tune predates the precision fix, so none is used.
 - PSNR, mean of 2 seeds, SEVA (21 frames) vs MVGenMaster: easy0 9.8 vs 13.5; easy1 12.3 vs 12.3; easy2 12.9 vs 13.8; easy3 11.5 vs 10.7; fire 10.8 vs 11.8; modern photos → old targets 8.7 vs 8.7; old photos → modern targets 11.7 vs 13.2. Mean 11.1 vs 12.0.
 - At 21 frames SEVA is far less broken than at 8. On easy0 it still smears and drifts to other buildings (the slide figure); with old inputs it re-draws the first old photo with its artifacts; with modern close-ups and old whole-portal targets its stone melts. The honest slide claim: MVGenMaster is sharper and more often right on in-the-wild Notre-Dame inputs, not that SEVA always collapses.
+
+**Dense NSC on Notre-Dame, scored (2026-11-29; rendered from `17.pth`, step 90,000, before training went NaN)**
+- NSC trained on all 983 non-held-out Notre-Dame photos; each of the 46 held-out test photos gets its embedding fitted to its left half. Ours renders each from 3 references (ms1 step 220,000).
+- Right half: dense NSC 16.76 dB / 0.493 SSIM / 0.513 LPIPS; ours with the target's appearance 14.66 / 0.398 / 0.378; ours with the references' appearance 12.78 / 0.368 / 0.433. Full frame: NSC 17.32 / 0.499 / 0.502, ours 14.49 / 0.395 / 0.379.
+- With every photo of the place, NSC wins PSNR (+2.1 dB) and SSIM: its geometry and framing are right. It loses LPIPS clearly (0.513 vs 0.378): its views are blurry and ghosted. On after-fire photos it draws a translucent ghost of the spire, where ours draws the scaffolding (`results/figures/nsc_dense_notre_dame.jpg`).
+- Not a like-for-like comparison: 983 photos and per-scene optimization vs 3 references and no per-scene training.
