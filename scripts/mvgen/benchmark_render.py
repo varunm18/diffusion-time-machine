@@ -7,7 +7,10 @@ For every set the targets are generated from the references at the targets' TRUE
 * ``ours``: a date-conditioned checkpoint, the targets getting the references' look (inference: nothing about
   the target photo is given except its camera and date);
 * ``ours_own_look``: the same, each target given its own photo's look code (colour/tone statistics; an upper
-  bound on appearance, like per-image appearance embeddings fitted to the test photo).
+  bound on appearance, like per-image appearance embeddings fitted to the test photo);
+* ``ours_input_date``: an ablation of the date: as ``ours_own_look``, but every target is asked for the references'
+  date (the median of their date midpoints) instead of its own. Everything else is unchanged (``cross_date_pixels``
+  is computed from the true dates, so the priors are the same as for ``ours_own_look``).
 
 Writes under ``--out``: ``gt/<set>/t<j>.png`` (the real targets, exactly as the model sees them: 512 x 512 crops),
 ``inputs/<set>/r<j>.png`` (the references), ``<method>/<set>/s<seed>_t<j>.png`` (renders), ``cameras/<set>.json``
@@ -36,7 +39,7 @@ from timemachine.mvgen.probes import render_views, to_uint8
 from timemachine.mvgen.step import LossConfig, cross_date_drops
 from timemachine.training.loss import shown_dates
 
-METHODS = ("released", "ours", "ours_own_look")
+METHODS = ("released", "ours", "ours_own_look", "ours_input_date")
 
 
 def safe(name: str) -> str:
@@ -55,8 +58,12 @@ def main() -> None:
     args = p.parse_args()
     assert_exact_matmul()
     sets = json.loads(args.sets.read_text())
+    log = args.out / "renders.json"               # one record per method, kept across runs
+    records = json.loads(log.read_text()) if log.exists() else {}
+    if "methods" in records:                      # the old single-record format
+        records = {m: {k: v for k, v in records.items() if k != "methods"} for m in records["methods"]}
     record = {"sets": str(args.sets), "checkpoint": str(args.checkpoint), "seeds": args.seeds, "steps": args.steps,
-              "guidance": args.guidance, "methods": args.methods}
+              "guidance": args.guidance}
     for group in (["released"] if "released" in args.methods else []), [m for m in args.methods if m != "released"]:
         if not group:
             continue
@@ -97,12 +104,16 @@ def main() -> None:
                 if method != "released":
                     from timemachine.mvgen.look import read_look
                     inputs = LookInputs(look=read_look(folder, scene.views["file_key"].tolist()), stats=model.look_stats)
-                    kind = "own" if method == "ours_own_look" else "references"
+                    kind = "own" if method in ("ours_own_look", "ours_input_date") else "references"
                     _, look, known = view_looks(kind, rows, n_ref, None, inputs)
+                asked = year
+                if method == "ours_input_date":
+                    asked = year.clone()
+                    asked[n_ref:] = year[:n_ref].median()
                 d = args.out / method / name
                 d.mkdir(parents=True, exist_ok=True)
                 for seed in args.seeds:
-                    frames = render_views(model, pipeline, sample, year, valid, seed=seed, steps=args.steps,
+                    frames = render_views(model, pipeline, sample, asked, valid, seed=seed, steps=args.steps,
                                           guidance=args.guidance, class_label=loss_cfg.class_label,
                                           precision=loss_cfg.precision, dropped_prior_views=prior_views,
                                           dropped_pixel_views=pixel_views, look=look, look_known=known)
@@ -111,7 +122,9 @@ def main() -> None:
                 print(f"{method} {s['name']}: {len(args.seeds)} seeds", flush=True)
         del model, pipeline
         torch.cuda.empty_cache()
-    (args.out / "renders.json").write_text(json.dumps(record, indent=1))
+    for method in args.methods:
+        records[method] = record if method != "released" else {k: v for k, v in record.items() if k != "step"}
+    log.write_text(json.dumps(records, indent=1))
 
 
 if __name__ == "__main__":

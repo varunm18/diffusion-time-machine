@@ -361,34 +361,59 @@ class Table:
         return self.tex
 
 
-def results_table() -> Table:
+def score_table(groups: list[tuple[str | None, list[tuple[str, str]]]], first: str = "Method", bold: bool = True) -> Table:
+    """A booktabs table of the benchmark's right-half scores: ``groups`` of (title or None, [(method key, label)]).
+
+    Each group gets a rule (and its title, if any); with ``bold``, the best value of each column within a group is in
+    bold.
+    """
     scores = json.loads(SCORES.read_text())
-    groups = [("Without the target's appearance", [("released", "Released MVGenMaster"),
-                                                   ("ours", "Ours (inputs' appearance)")]),
-              ("With the target's appearance", [("nsc", "NSC (per-target embedding)"),
-                                                ("ours_own_look", "Ours (target's appearance)")])]
     metrics = [("psnr", "{:.2f}", max), ("ssim", "{:.3f}", max), ("lpips", "{:.3f}", min)]
     lines = [r"\renewcommand{\arraystretch}{1.18}\setlength{\tabcolsep}{7pt}",
              r"\begin{tabular}{lccc}", r"\toprule",
-             r"Method & PSNR $\uparrow$ & SSIM $\uparrow$ & LPIPS $\downarrow$ \\"]
+             first + r" & PSNR $\uparrow$ & SSIM $\uparrow$ & LPIPS $\downarrow$ \\"]
     for title, rows in groups:
-        lines += [r"\midrule", r"\multicolumn{4}{l}{\textbf{" + title + r"}} \\"]
+        lines.append(r"\midrule")
+        if title:
+            lines.append(r"\multicolumn{4}{l}{\textbf{" + title + r"}} \\")
         best = {m: pick(scores[k]["all"][m][0] for k, _ in rows) for m, _, pick in metrics}
         for key, label in rows:
             cells = []
             for m, fmt, _ in metrics:
                 v = scores[key]["all"][m][0]
-                cells.append(r"\textbf{" + fmt.format(v) + "}" if v == best[m] else fmt.format(v))
-            lines.append(r"\quad " + label + " & " + " & ".join(cells) + r" \\")
+                cells.append(r"\textbf{" + fmt.format(v) + "}" if bold and v == best[m] else fmt.format(v))
+            lines.append((r"\quad " if title else "") + label + " & " + " & ".join(cells) + r" \\")
     lines += [r"\bottomrule", r"\end{tabular}"]
     return Table("\n".join(lines) + "\n")
+
+
+def results_table() -> Table:
+    """Both kinds of methods, grouped by whether they get the target's appearance."""
+    return score_table([("Without the target's appearance", [("released", "Released MVGenMaster"),
+                                                             ("ours", "Ours (inputs' appearance)")]),
+                        ("With the target's appearance", [("nsc", "NSC (per-target embedding)"),
+                                                          ("ours_own_look", "Ours (target's appearance)")])])
+
+
+def comparison_table() -> Table:
+    """The main comparison: ours (the target's appearance) against NSC and the released MVGenMaster."""
+    return score_table([(None, [("released", "MVGenMaster"), ("nsc", "NSC"), ("ours_own_look", "Ours")])])
+
+
+def ablation_table() -> Table:
+    """Ours, then ours with the inputs' appearance or the inputs' date in place of the target's (no bold: the date's
+    differences are within noise)."""
+    return score_table([(None, [("ours_own_look", "Ours"), ("ours", r"\quad with the inputs' appearance"),
+                                ("ours_input_date", r"\quad with the inputs' date")])], bold=False)
 
 
 def main() -> None:
     for name, build in (("method", method), ("data", data)):
         png = compile_figure(name, build(), HERE)
         print(png)
-    print(compile_figure("results_table", results_table(), HERE, dpi=600))
+    for name, build in (("results_table", results_table), ("comparison_table", comparison_table),
+                        ("ablation_table", ablation_table)):
+        print(compile_figure(name, build(), HERE, dpi=600))
 
 
 if __name__ == "__main__":

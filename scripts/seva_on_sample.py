@@ -4,8 +4,10 @@
 The sample is a folder written by ``scripts/export_nvs_samples.py`` (``view_0..7.png`` + ``sample.json``: 512x512
 images with K, c2w, ``is_input``), the same folders ``scripts/mvgen/nvs_test.py`` gives MVGenMaster, so both models see
 the very same inputs and target cameras. SEVA is run as in the 2026-11-19 audit (``audit_plain_seva.py``, section F):
-the 8 views in one batch, 25 steps, guidance 2, camera scale 2, fp16 autocast. Writes ``<out>/seed<s>_view<j>.png``
-for every target j and ``results.json`` (PSNR of each target against the real photo).
+25 steps, guidance 2, camera scale 2. ``--frames 21`` pads the batch to SEVA's native 21 frames by repeating the last
+target (the audit's "21: repeat last target"; SEVA always runs 21 and fragments with fewer); ``--frames 8`` is the 8
+views alone. Writes ``<out>/seed<s>_view<j>.png`` for every target j and ``results.json`` (PSNR of each target
+against the real photo).
 
     .venv/bin/python scripts/seva_on_sample.py data/experiments/mvgen/samples/easy0 data/experiments/seva/nvs_test/easy0
 """
@@ -32,6 +34,7 @@ def main() -> None:
     p.add_argument("--guidance", type=float, default=2.0)
     p.add_argument("--steps", type=int, default=25)
     p.add_argument("--resolution", type=int, default=576, help="SEVA's native 576 (as in the audit)")
+    p.add_argument("--frames", type=int, default=21, help="21 (SEVA's native, padded) or the views alone (8)")
     args = p.parse_args()
     meta = json.loads((args.sample / "sample.json").read_text())
     views, size, res = meta["views"], meta["size"], args.resolution
@@ -49,16 +52,17 @@ def main() -> None:
     comp = load_components(dated=False)
     model = comp.model.eval()
     T = len(views)
+    idx = torch.tensor(list(range(T)) + [T - 1] * max(0, args.frames - T))
     args.out.mkdir(parents=True, exist_ok=True)
     results = {}
     for seed in args.seeds:
-        vd = get_value_dict(curr_imgs=images, curr_input_frame_indices=list(range(n_in)), curr_c2ws=c2w, curr_Ks=K,
-                            curr_input_camera_indices=list(range(n_in)), all_c2ws=c2w, camera_scale=2.0)
-        sampler = create_samplers(1, comp.denoiser.discretization, [T], args.steps, 1.2)[0]
+        vd = get_value_dict(curr_imgs=images[idx], curr_input_frame_indices=list(range(n_in)), curr_c2ws=c2w[idx],
+                            curr_Ks=K[idx], curr_input_camera_indices=list(range(n_in)), all_c2ws=c2w, camera_scale=2.0)
+        sampler = create_samplers(1, comp.denoiser.discretization, [len(idx)], args.steps, 1.2)[0]
         torch.manual_seed(seed)
         with torch.no_grad():
-            out = do_sample(model, comp.ae, comp.conditioner, comp.denoiser, sampler, vd, res, res, 4, 8, T,
-                            args.guidance, verbose=False).float().clamp(-1, 1).cpu()
+            out = do_sample(model, comp.ae, comp.conditioner, comp.denoiser, sampler, vd, res, res, 4, 8, len(idx),
+                            args.guidance, verbose=False).float().clamp(-1, 1).cpu()[:T]
         scores = []
         for j in range(n_in, T):
             mse = ((out[j] - images[j]) / 2).pow(2).mean().clamp_min(1e-10)
@@ -68,7 +72,8 @@ def main() -> None:
         results[f"seed{seed}"] = {"psnr_per_target": scores, "psnr": float(np.mean(scores))}
         print(f"seed {seed}: {np.mean(scores):.2f} dB", flush=True)
     (args.out / "results.json").write_text(json.dumps({"sample": str(args.sample), "guidance": args.guidance,
-                                                       "steps": args.steps, "resolution": res, **results}, indent=1))
+                                                       "steps": args.steps, "resolution": res, "frames": len(idx),
+                                                       **results}, indent=1))
 
 
 if __name__ == "__main__":

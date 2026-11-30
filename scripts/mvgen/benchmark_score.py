@@ -78,7 +78,9 @@ def main() -> None:
                           **{d: summary([r for r in rows if r["direction"] == d]) for d in ("inputs_before", "inputs_after")
                              if any(r["direction"] == d for r in rows)},
                           "per_set": {name: summary([r for (n, _), r in targets.items() if n == name])
-                                      for name in dict.fromkeys(n for n, _ in targets)}}
+                                      for name in dict.fromkeys(n for n, _ in targets)},
+                          "per_target": {f"{n}|{j}": {k: float(r[k]) for k in ("psnr", "ssim", "lpips")}
+                                         for (n, j), r in targets.items()}}
     (args.root / f"scores_{args.region}.json").write_text(json.dumps(result, indent=1))
     print(f"region: {args.region}")
     for part in ("all", "inputs_before", "inputs_after"):
