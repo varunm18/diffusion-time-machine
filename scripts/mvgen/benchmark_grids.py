@@ -24,7 +24,9 @@ LABELS = {"released": "released MVGenMaster", "ours": "ours (inputs' appearance)
           "ours_own_look": "ours (target's appearance)", "nsc": "NSC (target's embedding)"}
 SCENES = {"131955_model0": "Great Sphinx", "1752_model0": "Sydney Harbour Bridge", "195324_model0": "Opéra Garnier",
           "24906_model0": "Vilnius Cathedral", "261095_model1": "Yosemite", "3531_model0": "Forth Bridge",
-          "25512_model0_v2": "Notre-Dame"}
+          "25512_model0_v2": "Notre-Dame", "537_model0": "Stari Most", "261113_model0": "Piccadilly Circus",
+          "160281_model0": "Hiroshima Peace Memorial", "27953_model0": "Coventry Cathedral",
+          "102311_model3": "Sydney Opera House"}
 
 
 def render_of(root: Path, method: str, key: str, j: int) -> Path | None:

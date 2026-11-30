@@ -1,0 +1,387 @@
+[
+ {
+  "name": "537_model0/old_targets",
+  "place": "Stari Most",
+  "dataset": "/fs/nexus-projects/wildnvs/diffusion-time-machine/datasets_iconic/537_model0",
+  "rows": [
+   16,
+   26,
+   58,
+   312,
+   319,
+   336,
+   314,
+   327
+  ],
+  "n_ref": 3,
+  "direction": "inputs_after",
+  "scored": [
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "dates": [
+   2016.321,
+   2011.615,
+   2013.429,
+   1895.5,
+   1903.5,
+   1935.0,
+   1898.0,
+   1912.799
+  ],
+  "source": "make_iconic_sets.py seed 101, min_shared 20"
+ },
+ {
+  "name": "537_model0/old_references",
+  "place": "Stari Most",
+  "dataset": "/fs/nexus-projects/wildnvs/diffusion-time-machine/datasets_iconic/537_model0",
+  "rows": [
+   333,
+   307,
+   320,
+   234,
+   233,
+   176,
+   73,
+   129
+  ],
+  "n_ref": 3,
+  "direction": "inputs_before",
+  "scored": [
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "dates": [
+   1913.325,
+   1883.5,
+   1903.5,
+   2018.637,
+   2018.505,
+   2019.645,
+   2012.709,
+   2016.693
+  ],
+  "source": "make_iconic_sets.py seed 101, min_shared 20"
+ },
+ {
+  "name": "261113_model0/old_targets",
+  "place": "Piccadilly Circus",
+  "dataset": "/fs/nexus-projects/wildnvs/diffusion-time-machine/datasets_iconic/261113_model0",
+  "rows": [
+   291,
+   130,
+   140,
+   325,
+   326,
+   327,
+   328,
+   331
+  ],
+  "n_ref": 3,
+  "direction": "inputs_after",
+  "scored": [
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "dates": [
+   2008.977,
+   2014.489,
+   2014.61,
+   1891.5,
+   1895.5,
+   1895.5,
+   1896.5,
+   1909.5
+  ],
+  "source": "make_iconic_sets.py seed 101, min_shared 20"
+ },
+ {
+  "name": "261113_model0/old_references",
+  "place": "Piccadilly Circus",
+  "dataset": "/fs/nexus-projects/wildnvs/diffusion-time-machine/datasets_iconic/261113_model0",
+  "rows": [
+   333,
+   326,
+   327,
+   291,
+   274,
+   298,
+   130,
+   83
+  ],
+  "n_ref": 3,
+  "direction": "inputs_before",
+  "scored": [
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "dates": [
+   1910.5,
+   1895.5,
+   1895.5,
+   2008.977,
+   2007.5,
+   2009.089,
+   2014.489,
+   2016.772
+  ],
+  "source": "make_iconic_sets.py seed 101, min_shared 20"
+ },
+ {
+  "name": "160281_model0/old_targets_era0",
+  "place": "Hiroshima Peace Memorial",
+  "dataset": "/fs/nexus-projects/wildnvs/diffusion-time-machine/datasets_iconic/160281_model0",
+  "rows": [
+   283,
+   170,
+   101,
+   309,
+   316,
+   307,
+   314,
+   313
+  ],
+  "n_ref": 3,
+  "direction": "inputs_after",
+  "scored": [
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "dates": [
+   2006.256,
+   2010.251,
+   2011.01,
+   1915.5,
+   1930.0,
+   1915.5,
+   1924.0,
+   1924.0
+  ],
+  "source": "make_iconic_sets.py seed 101, min_shared 20"
+ },
+ {
+  "name": "160281_model0/old_targets_era1",
+  "place": "Hiroshima Peace Memorial",
+  "dataset": "/fs/nexus-projects/wildnvs/diffusion-time-machine/datasets_iconic/160281_model0",
+  "rows": [
+   225,
+   249,
+   221,
+   326,
+   332,
+   333,
+   329,
+   325
+  ],
+  "n_ref": 3,
+  "direction": "inputs_after",
+  "scored": [
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "dates": [
+   2011.621,
+   2006.897,
+   2009.336,
+   1948.597,
+   1953.5,
+   1959.5,
+   1948.597,
+   1948.597
+  ],
+  "source": "make_iconic_sets.py seed 101, min_shared 20"
+ },
+ {
+  "name": "160281_model0/old_references",
+  "place": "Hiroshima Peace Memorial",
+  "dataset": "/fs/nexus-projects/wildnvs/diffusion-time-machine/datasets_iconic/160281_model0",
+  "rows": [
+   316,
+   307,
+   309,
+   283,
+   170,
+   101,
+   266,
+   56
+  ],
+  "n_ref": 3,
+  "direction": "inputs_before",
+  "scored": [
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "dates": [
+   1930.0,
+   1915.5,
+   1915.5,
+   2006.256,
+   2010.251,
+   2011.01,
+   2014.508,
+   2017.401
+  ],
+  "source": "make_iconic_sets.py seed 101, min_shared 20"
+ },
+ {
+  "name": "27953_model0/old_targets_era1",
+  "place": "Coventry Cathedral",
+  "dataset": "/fs/nexus-projects/wildnvs/diffusion-time-machine/datasets_iconic/27953_model0",
+  "rows": [
+   155,
+   145,
+   137,
+   143,
+   161,
+   165,
+   162,
+   163
+  ],
+  "n_ref": 3,
+  "direction": "inputs_after",
+  "scored": [
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "dates": [
+   2013.692,
+   2019.834,
+   2013.048,
+   1944.5,
+   1942.5,
+   1951.325,
+   1945.363,
+   1945.363
+  ],
+  "source": "make_iconic_sets.py seed 101, min_shared 20"
+ },
+ {
+  "name": "27953_model0/old_references",
+  "place": "Coventry Cathedral",
+  "dataset": "/fs/nexus-projects/wildnvs/diffusion-time-machine/datasets_iconic/27953_model0",
+  "rows": [
+   144,
+   84,
+   159,
+   89,
+   16,
+   24,
+   53,
+   11
+  ],
+  "n_ref": 3,
+  "direction": "inputs_before",
+  "scored": [
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "dates": [
+   1944.5,
+   1942.5,
+   1896.5,
+   2008.684,
+   2010.3,
+   2008.51,
+   2013.692,
+   2012.665
+  ],
+  "source": "make_iconic_sets.py seed 101, min_shared 20"
+ },
+ {
+  "name": "102311_model3/old_targets",
+  "place": "Sydney Opera House",
+  "dataset": "/fs/nexus-projects/wildnvs/diffusion-time-machine/datasets_iconic/102311_model3",
+  "rows": [
+   45,
+   137,
+   166,
+   311,
+   308,
+   316,
+   313,
+   307
+  ],
+  "n_ref": 3,
+  "direction": "inputs_after",
+  "scored": [
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "dates": [
+   2011.988,
+   2016.802,
+   2009.122,
+   1968.5,
+   1967.497,
+   1971.045,
+   1969.5,
+   1966.5
+  ],
+  "source": "make_iconic_sets.py seed 101, min_shared 20"
+ },
+ {
+  "name": "102311_model3/old_references",
+  "place": "Sydney Opera House",
+  "dataset": "/fs/nexus-projects/wildnvs/diffusion-time-machine/datasets_iconic/102311_model3",
+  "rows": [
+   312,
+   308,
+   316,
+   137,
+   27,
+   45,
+   139,
+   191
+  ],
+  "n_ref": 3,
+  "direction": "inputs_before",
+  "scored": [
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "dates": [
+   1968.54,
+   1967.497,
+   1971.045,
+   2016.802,
+   2007.916,
+   2011.988,
+   2013.645,
+   2019.81
+  ],
+  "source": "make_iconic_sets.py seed 101, min_shared 20"
+ }
+]
