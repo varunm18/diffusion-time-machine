@@ -55,6 +55,11 @@ def main() -> None:
     p.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     p.add_argument("--steps", type=int, default=50)
     p.add_argument("--guidance", type=float, default=2.0)
+    p.add_argument("--date-offset", type=float, default=0.0,
+                   help="years added to every target's requested date (date-conditioned methods; a diagnostic)")
+    p.add_argument("--date-fixed", type=float, help="every target asked for this year instead (a diagnostic)")
+    p.add_argument("--tag", default="", help="suffix of the method folders (e.g. _shift+2), so diagnostics do not "
+                                             "overwrite the main renders")
     args = p.parse_args()
     assert_exact_matmul()
     sets = json.loads(args.sets.read_text())
@@ -110,7 +115,10 @@ def main() -> None:
                 if method == "ours_input_date":
                     asked = year.clone()
                     asked[n_ref:] = year[:n_ref].median()
-                d = args.out / method / name
+                if method != "released" and (args.date_fixed is not None or args.date_offset):
+                    asked = asked.clone()
+                    asked[n_ref:] = args.date_fixed if args.date_fixed is not None else asked[n_ref:] + args.date_offset
+                d = args.out / (method + args.tag) / name
                 d.mkdir(parents=True, exist_ok=True)
                 for seed in args.seeds:
                     frames = render_views(model, pipeline, sample, asked, valid, seed=seed, steps=args.steps,
@@ -122,7 +130,8 @@ def main() -> None:
                 print(f"{method} {s['name']}: {len(args.seeds)} seeds", flush=True)
         del model, pipeline
         torch.cuda.empty_cache()
-    for method in args.methods:
+    record.update(date_offset=args.date_offset, date_fixed=args.date_fixed)
+    for method in (m + args.tag for m in args.methods):
         records[method] = record if method != "released" else {k: v for k, v in record.items() if k != "step"}
     log.write_text(json.dumps(records, indent=1))
 

@@ -1,4 +1,4 @@
-# Stronger date conditioning: arms A and B (plan, 2026-11-30)
+# Stronger date conditioning: arms A, B and C (plan, 2026-11-30)
 
 ## Why
 
@@ -19,13 +19,13 @@ On places that really changed and that the model never saw (the iconic test set,
 renders keep the references' structure: from modern references, Hiroshima's 1916–1930 targets come out as today's ruin
 in sepia; Sydney's 1966–1971 targets show the finished shells.
 
-**Goal:** let the date steer *what is copied from which reference*, and give it more direct control of the features,
-without losing quality. Two architecture arms, each against a control, no loss or sampling tricks (they stay separate
+**Goal:** let the date steer *what is copied from which reference*, give it more direct control of the features, and
+encode it in a way that suits many places, without losing quality. Three architecture arms, each against a control, no loss or sampling tricks (they stay separate
 arms, per the project rule).
 
 ## The arms
 
-All three runs start from the same ms1 checkpoint (proposed: step 360,000, the last one saved), train on ms1's 118
+All four runs start from the same ms1 checkpoint (proposed: step 360,000, the last one saved), train on ms1's 118
 places with ms1's sampler, data, optimizer and seed, for the same number of steps. New parameters are zero-initialized
 so that **every arm equals ms1 at its first step**; the existing parameters (date and appearance MLPs, LoRA) keep
 training as in ms1.
@@ -77,19 +77,30 @@ Parameters: about 5–8 M (rank 64 over the ResBlocks and transformer sub-layers
 10–15%. The same mechanism was written for SEVA (`src/timemachine/seva/model/date_film.py`) but those runs were
 invalid (the half-precision bug, `docs/audit_2026-11-19.md`), so it is untested, not failed.
 
-### Bundled with both arms: a better date encoding
+### Arm C: a smooth era encoding (replaces the Fourier features)
 
-The Fourier features repeat every 200 years or less, so 2200 reads like 2000 and 2030 like 1830/1930 (both seen in our
-renders). Add, as extra inputs of the date MLP with zero-initialized weights (so the start is unchanged):
+The Fourier features (periods 200 down to 1.6 years) suited Notre-Dame alone, where the date had to draw one sharp
+edge (April 2019). With many places, a sharp feature at a year applies to every place, while the sharp changes are
+place-specific; what is shared is slow (photography, dress, vehicles, signage, cities filling in). The learned ms1
+embedding (step 220,000) is jagged: it moves about 4 units per year against a norm of 10.5 (2015 vs 2021: cosine
+0.41), it does not order the eras (1950 vs 2000: 0.60; 2000 vs 2020: 0.12), and the features repeat (2200 reads like
+2000, 2030 like 1830/1930, both seen in our renders). Arm C:
 
-- two non-periodic features: Fourier terms with periods of 800 and 1,600 years (or a clipped linear ramp per century);
-- the date's uncertainty: the width of its interval, log-scaled (a "circa 1890" view is not "1 May 1890").
+- **era knots:** piecewise-linear ramps at knots every 10 years from 1840 to 2030 (clamped: dates after 2030 hold at
+  the last knot, before 1840 at the first), the same MLP after them; thin decades borrow from their neighbors through
+  the interpolation;
+- **uncertainty in the encoding:** each feature averaged over the date's interval (the integrated encoding of
+  Mip-NeRF), so a "circa 1890" view gets coarse information and "1 May 1890" the full detail; replaces drawing a
+  year inside the interval;
+- the date MLP is re-initialized (its output layer at zero), LoRA and the appearance MLP warm-start from ms1;
+- place-specific sharp change is left to the references (arm A's time gaps) and, later, same-era example photos.
 
-The control gets the same encoding, so the arms differ from it only in A or B.
+Arms A and B keep the current encoding, so each comparison changes one factor. If C wins, the next round combines it
+with the winning arm.
 
 ## Measuring
 
-Same checkpoint steps for all three runs (every 10,000 steps, plus the last).
+Same checkpoint steps for all four runs (every 10,000 steps, plus the last).
 
 1. **Training probe (logged):** the held-out Notre-Dame loss with the true, a swapped and an unknown date
    (`rel_gap_swapped`, `rel_gap_unknown` in `log.jsonl`): does the date's share of the loss grow faster than in the
@@ -103,10 +114,14 @@ Same checkpoint steps for all three runs (every 10,000 steps, plus the last).
    noise of the control (proposed: no worse than 0.2 dB PSNR or 0.01 LPIPS).
 5. **Null check:** on places that did not change between two modern dates (2014 vs 2022, same cameras, noise and
    appearance code), the date must not change the building more than in the control.
+6. **Date smoothness and leaks (for arm C):** how much a render changes when only its date moves by 2 and by 10
+   years (same seed), against the change between two seeds; and whether places other than Notre-Dame change more
+   across April 2019 (2019.0 vs 2019.6) than across the same half-year at 2017.0 vs 2017.6. A good encoding changes a
+   render little for 2 years and clearly for 10, and shows no Notre-Dame edge elsewhere.
 
 **Decision rule (proposed, for the team to agree):** an arm is kept if it increases the wrong-date cost on Notre-Dame
 and the date gap on the iconic set by at least two standard errors over the control, passes the quality guard and
-the null check. If both pass, combine them; if neither, the next step is date tokens through the unused cross-attention
+the null check. If several pass, combine them; if neither, the next step is date tokens through the unused cross-attention
 slot (MVGenMaster removed SD 2.1's text cross-attention) and same-era example photos.
 
 ## Compute
@@ -119,17 +134,19 @@ Measured on ms1: 1.04 s per step on 4 RTX A6000 (1 sample of 8 views per GPU, bf
 | control | 50,000 | ~14.5 h |
 | arm A | 50,000 | ~15–16 h |
 | arm B | 50,000 | ~16–17 h |
+| arm C | 50,000 | ~14.5 h |
 
-About 46 h of one 4-GPU node, or about 16 h with three nodes in parallel (two jobs fit in the `vulcan-high` QOS and two
-in `vulcan-medium`). Evaluation per checkpoint: about 1 GPU-hour (Notre-Dame evaluation, the two test sets, 3 seeds).
+About 60 h of one 4-GPU node, or about 16 h with four jobs in parallel (two fit in the `vulcan-high` QOS and two in
+`vulcan-medium`, or H200s). Evaluation per checkpoint: about 1 GPU-hour (Notre-Dame evaluation, the two test sets, 3 seeds).
 Before the full runs, a gate per arm on one GPU: the zero-initialized model reproduces ms1's loss exactly at step 0
 (as `scripts/mvgen/check_step.py` does for the released model), and a 2,000-step run whose probe moves.
 
 ## Implementation order
 
-1. The encoding extension (date MLP input), with a test that the output is unchanged at initialization.
+1. Arm C's encoding (era knots, integrated over the interval) behind `--date-encoding {fourier,knots}`, with tests:
+   clamping outside 1840-2030, an exact date equals the point encoding, a wide interval smooths it.
 2. Arm A: the attention-processor patch (view-pair bias via extra channels) and the prior FiLM, behind flags in
    `timemachine.mvgen.model` (`--date-attn-bias`, `--date-prior-film`); tests: zero bias at init, the bias reaches the
    right view pairs, the unknown-date path.
 3. Arm B: the modulation layers (`--date-adaln`), tests as in 2.
-4. Gates (step-0 identity, 2,000 steps), then the three runs from the same checkpoint and seed.
+4. Gates (step-0 identity for A and B, 2,000 steps for all), then the four runs from the same checkpoint and seed.
