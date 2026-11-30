@@ -5,7 +5,7 @@ The 2026-11-19 audit found that SEVA's gradient is rounding noise in fp16 and bf
 vs ~1 in fp32, cosine ~0), so nothing trained. MVGenMaster's authors train with fp16 autocast.
 This script builds one real training step (as in MVGenMaster's ``train.py``: 3 clean reference
 views, 5 noised targets, camera rays, depth-warped 3D priors, v-prediction loss on the targets)
-from a view set exported by ``scripts/export_nvs_samples.py``, and compares the gradient under
+from a view set exported by ``scripts/seva/export_nvs_samples.py``, and compares the gradient under
 fp16 and bf16 autocast with the fp32 gradient, at several timesteps. The priors are computed as the
 training step computes them, from depth whose far values are contracted once
 (``timemachine.mvgen.step.depth_for_priors``); the results recorded on 2026-11-19 predate this and

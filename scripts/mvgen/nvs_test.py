@@ -2,7 +2,7 @@
 """Test MVGenMaster on our own view sets: our COLMAP cameras, real target photos to compare with.
 
 Runs in MVGenMaster's environment from its checkout (``slurm/mvgen_gpu.sbatch``), on sets written
-by ``scripts/export_nvs_samples.py``. Unlike MVGenMaster's demo (which estimates poses with DUSt3R
+by ``scripts/seva/export_nvs_samples.py``. Unlike MVGenMaster's demo (which estimates poses with DUSt3R
 and renders an interpolated path), the target cameras here are the real photos' cameras.
 
 MVGenMaster needs a depth map per input view, to warp the inputs into the targets ("3D priors").

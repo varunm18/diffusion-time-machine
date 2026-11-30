@@ -2,8 +2,8 @@
 import torch
 from torch import nn
 
-from timemachine.model.grad_checkpoint import enable_gradient_checkpointing
-from timemachine.model.lora import (
+from timemachine.seva.model.grad_checkpoint import enable_gradient_checkpointing
+from timemachine.conditioning.lora import (
     LoRALinear, add_lora, load_lora_state_dict, lora_parameters, lora_state_dict,
 )
 
@@ -108,8 +108,8 @@ def test_gradient_checkpointing_keeps_outputs_grads_and_keys():
 
 
 def test_diagnostics_on_fresh_and_perturbed_modules():
-    from timemachine.model.date_embedding import DateEmbedding
-    from timemachine.model.diagnostics import date_embedding_rms, layer_kind, lora_relative_update, summarize_lora
+    from timemachine.conditioning.date_embedding import DateEmbedding
+    from timemachine.seva.model.diagnostics import date_embedding_rms, layer_kind, lora_relative_update, summarize_lora
 
     date = DateEmbedding(out_dim=16)
     assert all(v == 0 for v in date_embedding_rms(date).values())          # zero-init

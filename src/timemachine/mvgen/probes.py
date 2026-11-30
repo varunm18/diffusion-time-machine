@@ -78,7 +78,7 @@ from timemachine.mvgen.step import (
     LossConfig, autocast, build_inputs, cross_date_drops, date_embedding_size, depth_for_priors, encode_images,
     look_embedding_size, region_means, target_region, v_prediction_loss, v_prediction_loss_and_map,
 )
-from timemachine.training.loss import shown_dates
+from timemachine.conditioning.date_views import shown_dates
 
 if TYPE_CHECKING:
     from timemachine.mvgen.model import MVGen

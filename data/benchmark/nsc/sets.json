@@ -1,0 +1,410 @@
+[
+ {
+  "name": "131955_model0/p1",
+  "dataset": "/fs/nexus-projects/wildnvs/diffusion-time-machine/datasets/131955_model0",
+  "rows": [
+   379,
+   255,
+   143,
+   349,
+   348,
+   328,
+   306,
+   167
+  ],
+  "n_ref": 3,
+  "direction": "inputs_before",
+  "scored": [
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "dates": [
+   1858.5,
+   1875.0,
+   1964.0,
+   2014.021,
+   2013.44,
+   2014.873,
+   2013.456,
+   2014.634
+  ],
+  "source": "sampler seed 101, target period 1"
+ },
+ {
+  "name": "1752_model0/p0",
+  "dataset": "/fs/nexus-projects/wildnvs/diffusion-time-machine/datasets/1752_model0",
+  "rows": [
+   305,
+   292,
+   220,
+   151,
+   169,
+   116,
+   271,
+   114
+  ],
+  "n_ref": 3,
+  "direction": "inputs_after",
+  "scored": [
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "dates": [
+   2016.277,
+   2007.875,
+   2016.176,
+   1931.5,
+   1931.903,
+   1930.5,
+   1935.0,
+   1929.744
+  ],
+  "source": "sampler seed 101, target period 0"
+ },
+ {
+  "name": "1752_model0/p1",
+  "dataset": "/fs/nexus-projects/wildnvs/diffusion-time-machine/datasets/1752_model0",
+  "rows": [
+   271,
+   268,
+   208,
+   134,
+   152,
+   80,
+   345,
+   330
+  ],
+  "n_ref": 3,
+  "direction": "inputs_before",
+  "scored": [
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "dates": [
+   1935.0,
+   1931.5,
+   1932.5,
+   2009.193,
+   2009.9,
+   2009.122,
+   2008.75,
+   2008.646
+  ],
+  "source": "sampler seed 101, target period 1"
+ },
+ {
+  "name": "195324_model0/p0",
+  "dataset": "/fs/nexus-projects/wildnvs/diffusion-time-machine/datasets/195324_model0",
+  "rows": [
+   332,
+   106,
+   248,
+   216,
+   154,
+   197,
+   288,
+   142
+  ],
+  "n_ref": 3,
+  "direction": "inputs_after",
+  "scored": [
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "dates": [
+   2017.264,
+   2017.396,
+   2016.684,
+   1880.5,
+   1885.0,
+   1875.5,
+   1880.5,
+   1884.5
+  ],
+  "source": "sampler seed 101, target period 0"
+ },
+ {
+  "name": "195324_model0/p1",
+  "dataset": "/fs/nexus-projects/wildnvs/diffusion-time-machine/datasets/195324_model0",
+  "rows": [
+   226,
+   161,
+   197,
+   340,
+   119,
+   129,
+   38,
+   232
+  ],
+  "n_ref": 3,
+  "direction": "inputs_before",
+  "scored": [
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "dates": [
+   1888.0,
+   1925.733,
+   1875.5,
+   2013.053,
+   2013.199,
+   2012.857,
+   2013.708,
+   2013.39
+  ],
+  "source": "sampler seed 101, target period 1"
+ },
+ {
+  "name": "24906_model0/p0",
+  "dataset": "/fs/nexus-projects/wildnvs/diffusion-time-machine/datasets/24906_model0",
+  "rows": [
+   318,
+   135,
+   60,
+   294,
+   138,
+   178,
+   290,
+   292
+  ],
+  "n_ref": 3,
+  "direction": "inputs_after",
+  "scored": [
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "dates": [
+   2013.311,
+   2010.788,
+   2019.437,
+   1937.5,
+   1937.5,
+   1937.5,
+   1937.5,
+   1937.5
+  ],
+  "source": "sampler seed 101, target period 0"
+ },
+ {
+  "name": "24906_model0/p1",
+  "dataset": "/fs/nexus-projects/wildnvs/diffusion-time-machine/datasets/24906_model0",
+  "rows": [
+   210,
+   168,
+   307,
+   134,
+   103,
+   221,
+   37,
+   197
+  ],
+  "n_ref": 3,
+  "direction": "inputs_before",
+  "scored": [
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "dates": [
+   1912.5,
+   1912.5,
+   1903.5,
+   2013.612,
+   2013.223,
+   2013.473,
+   2013.508,
+   2013.722
+  ],
+  "source": "sampler seed 101, target period 1"
+ },
+ {
+  "name": "261095_model1/p0",
+  "dataset": "/fs/nexus-projects/wildnvs/diffusion-time-machine/datasets/261095_model1",
+  "rows": [
+   204,
+   308,
+   200,
+   178,
+   287,
+   179,
+   137,
+   171
+  ],
+  "n_ref": 3,
+  "direction": "inputs_after",
+  "scored": [
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "dates": [
+   2016.755,
+   2009.371,
+   2012.526,
+   1865.5,
+   1865.5,
+   1865.5,
+   1865.5,
+   1865.0
+  ],
+  "source": "sampler seed 101, target period 0"
+ },
+ {
+  "name": "261095_model1/p1",
+  "dataset": "/fs/nexus-projects/wildnvs/diffusion-time-machine/datasets/261095_model1",
+  "rows": [
+   284,
+   336,
+   207,
+   116,
+   64,
+   224,
+   115,
+   130
+  ],
+  "n_ref": 3,
+  "direction": "inputs_before",
+  "scored": [
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "dates": [
+   1861.5,
+   1861.5,
+   1868.5,
+   2011.503,
+   2011.53,
+   2011.481,
+   2011.503,
+   2012.449
+  ],
+  "source": "sampler seed 101, target period 1"
+ },
+ {
+  "name": "3531_model0/p1",
+  "dataset": "/fs/nexus-projects/wildnvs/diffusion-time-machine/datasets/3531_model0",
+  "rows": [
+   211,
+   174,
+   74,
+   245,
+   136,
+   242,
+   81,
+   112
+  ],
+  "n_ref": 3,
+  "direction": "inputs_before",
+  "scored": [
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "dates": [
+   1890.5,
+   1890.5,
+   1960.54,
+   2011.374,
+   2011.785,
+   2011.374,
+   2011.848,
+   2011.374
+  ],
+  "source": "sampler seed 101, target period 1"
+ },
+ {
+  "name": "25512_model0_v2/mod-aft/1",
+  "dataset": "/fs/nexus-scratch/ltahboub/diffusion-time-machine/data/datasets/25512_model0_v2",
+  "rows": [
+   60,
+   88,
+   25,
+   291,
+   776,
+   96,
+   69,
+   38
+  ],
+  "n_ref": 3,
+  "direction": "inputs_before",
+  "scored": [
+   true,
+   true,
+   true,
+   false,
+   false
+  ],
+  "dates": [
+   2011.229,
+   2017.377,
+   2016.906,
+   2019.434,
+   2019.623,
+   2019.623,
+   2019.297,
+   2019.653
+  ],
+  "source": "configs/look1_eval_sets.json modern->after set 1"
+ },
+ {
+  "name": "25512_model0_v2/aft-mod/1",
+  "dataset": "/fs/nexus-scratch/ltahboub/diffusion-time-machine/data/datasets/25512_model0_v2",
+  "rows": [
+   285,
+   945,
+   279,
+   76,
+   100,
+   268,
+   142,
+   136
+  ],
+  "n_ref": 3,
+  "direction": "inputs_after",
+  "scored": [
+   true,
+   true,
+   true,
+   true,
+   false
+  ],
+  "dates": [
+   2019.289,
+   2023.914,
+   2019.36,
+   2013.782,
+   2016.512,
+   2011.303,
+   2013.59,
+   2012.537
+  ],
+  "source": "configs/look1_eval_sets.json after->modern set 1"
+ }
+]

@@ -23,7 +23,7 @@ TOP_N=${TOP_N:-800}
 EXTRA_ARGS=${EXTRA_ARGS:-}
 
 echo "[census] $(date) host=$(hostname) top=$TOP_N extra=$EXTRA_ARGS"
-.venv/bin/python scripts/process_scenes.py --top "$TOP_N" --workers 16 $EXTRA_ARGS
-.venv/bin/python scripts/process_scenes.py --scene-file configs/scenes_pilot.txt --workers 16 $EXTRA_ARGS
-.venv/bin/python scripts/census.py
+.venv/bin/python scripts/data/process_scenes.py --top "$TOP_N" --workers 16 $EXTRA_ARGS
+.venv/bin/python scripts/data/process_scenes.py --scene-file configs/scenes_pilot.txt --workers 16 $EXTRA_ARGS
+.venv/bin/python scripts/data/census.py
 echo "[census] done $(date)"

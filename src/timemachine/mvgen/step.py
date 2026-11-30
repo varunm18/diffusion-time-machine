@@ -103,7 +103,7 @@ import torch
 
 from src.modules.camera import get_camera_embedding
 from src.modules.position_encoding import get_3d_priors
-from timemachine.training.loss import DATE_VIEWS, draw_dates, shown_dates
+from timemachine.conditioning.date_views import DATE_VIEWS, draw_dates, shown_dates
 
 if TYPE_CHECKING:
     from timemachine.mvgen.model import MVGen

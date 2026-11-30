@@ -797,7 +797,7 @@ Human steps on days 2-5 (Thursday to Sunday) will slip. GPU jobs run unattended.
 - `design/notes.md`, `scene_stats.csv`
 - `data/look1_build/arms.txt`, `data/look1_build/eval/make_eval_sets.log`, `configs/look1_eval_sets.json`
 - `data/appearance_study/judge_practice/02_log.txt`, `sheet_pre1900_colour.jpg`
-- `src/timemachine/training/loss.py` (`draw_dates`), `src/timemachine/mvgen/look.py`,
+- `src/timemachine/seva/training/loss.py` (`draw_dates`), `src/timemachine/mvgen/look.py`,
   `src/timemachine/mvgen/data.py` (`make_sample`), `scripts/mvgen/build_dataset.py` (`exclusion_reasons`)
 - `docs/findings.md` (gate 3, region weight and appearance study entries of 2026-11-20 to 2026-11-24)
 

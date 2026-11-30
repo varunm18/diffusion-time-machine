@@ -4,13 +4,13 @@ import pytest
 import torch
 from torch import nn
 
-pytest.importorskip("seva.eval", reason="SEVA not installed (scripts/setup_seva.sh)")
+pytest.importorskip("seva.eval", reason="SEVA not installed (scripts/seva/setup_seva.sh)")
 
-from timemachine.training.conditioning import build_conditions, camera_rays  # noqa: E402
-from timemachine.training.loss import (  # noqa: E402
+from timemachine.seva.training.conditioning import build_conditions, camera_rays  # noqa: E402
+from timemachine.seva.training.loss import (  # noqa: E402
     LossConfig, draw_dates, level_weight, noise_prediction_loss, predict_noise, training_loss,
 )
-from timemachine.training.probes import RenderProbeSpec, select_probe_rows, swapped_years  # noqa: E402
+from timemachine.seva.training.probes import RenderProbeSpec, select_probe_rows, swapped_years  # noqa: E402
 
 T, C, H = 5, 4, 6
 IS_INPUT = torch.tensor([True, True, False, False, False])
@@ -168,7 +168,7 @@ def test_rank_needs_a_detached_reference():
 
 
 def test_lr_schedules():
-    from timemachine.training.trainer import _lr_lambda
+    from timemachine.seva.training.trainer import _lr_lambda
     const, cos = _lr_lambda(10), _lr_lambda(10, "cosine", total=110, min_ratio=0.05)
     assert const(0) == pytest.approx(0.1) and const(9) == 1.0 and const(500) == 1.0
     assert cos(10) == pytest.approx(1.0) and cos(60) == pytest.approx(0.525) and cos(110) == pytest.approx(0.05)
@@ -178,7 +178,7 @@ def test_lr_schedules():
 
 
 def test_level_weights():
-    from timemachine.training.loss import level_weight
+    from timemachine.seva.training.loss import level_weight
     assert level_weight(10.0, LossConfig()) == 1.0
     assert level_weight(10.0, LossConfig(weighting="edm")) == 101.0
     assert level_weight(0.1, LossConfig(weighting="min_snr")) == pytest.approx(0.05)
@@ -199,7 +199,7 @@ def test_divergence_guard_watches_loss_and_high_noise_error(monkeypatch, tmp_pat
     """Training stops when the probe loss or its high-noise error rises too far above its first value."""
     import types
 
-    from timemachine.training import trainer as tr
+    from timemachine.seva.training import trainer as tr
 
     t = object.__new__(tr.Trainer)          # no model or data needed for the guard
     t.cfg = tr.TrainConfig(dataset="unused", run_dir=str(tmp_path), abort_loss_ratio=3.0, abort_x0_ratio=1.5)
@@ -222,7 +222,7 @@ def test_resume_refuses_a_checkpoint_trained_at_another_precision(tmp_path):
     """A requeued job must not continue a bf16 run in fp32 (audit of 2026-11-19)."""
     from types import SimpleNamespace
 
-    import timemachine.training.trainer as tr
+    import timemachine.seva.training.trainer as tr
     torch.save({"autocast": "bf16", "trainable": {}}, tmp_path / "latest.pt")
     torch.save({"trainable": {}}, tmp_path / "old.pt")                   # before the field existed: bf16
     fake = SimpleNamespace(cfg=SimpleNamespace(autocast="fp32"))
@@ -233,6 +233,6 @@ def test_resume_refuses_a_checkpoint_trained_at_another_precision(tmp_path):
 
 def test_lora_skips_the_cross_attention_query_and_key():
     """SEVA cross-attends to one CLIP token, so attn2 q/k adapters would have zero gradient."""
-    from timemachine.model.lora import ATTENTION_TARGETS
+    from timemachine.conditioning.lora import ATTENTION_TARGETS
     assert "attn2.to_q" not in ATTENTION_TARGETS and "attn2.to_k" not in ATTENTION_TARGETS
     assert {"attn1.to_q", "attn1.to_k", "attn2.to_v", "attn2.to_out.0"} <= set(ATTENTION_TARGETS)

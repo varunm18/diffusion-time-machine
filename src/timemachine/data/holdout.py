@@ -4,7 +4,7 @@ On a single scene, every probe so far rendered views the model had trained on, s
 model that memorised each photo's look by date was indistinguishable from one that
 learned the scene's eras (docs/findings.md, 2026-11-18). A hold-out removes views
 from training samples (:meth:`DatedViewsDataset.hold_out`); the held-out probe
-(:class:`timemachine.training.probes.HeldoutProbe`) then compares the loss on them
+(:class:`timemachine.seva.training.probes.HeldoutProbe`) then compares the loss on them
 with the loss on trained views over the course of training.
 
 Held-out views are drawn at random within each era of each scene, so the few old

@@ -55,7 +55,7 @@ from timemachine.mvgen.probes import (
 )
 from timemachine.mvgen.step import CROSS_DATE_PIXELS, PRECISIONS, LossConfig
 from timemachine.mvgen.trainer import parse_scale
-from timemachine.training.loss import DATE_VIEWS
+from timemachine.conditioning.date_views import DATE_VIEWS
 
 REPO = Path(__file__).resolve().parents[2]
 DEFAULT_DATASET = REPO / "data/datasets/25512_model0_v2"

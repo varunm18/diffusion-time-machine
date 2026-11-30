@@ -85,8 +85,8 @@ import torch
 from my_diffusers.models.resnet import ResnetBlock2D
 from torch import nn
 
-from timemachine.model.date_embedding import fourier_date_features, octave_freqs
-from timemachine.model.lora import LoRALinear
+from timemachine.conditioning.date_embedding import fourier_date_features, octave_freqs
+from timemachine.conditioning.lora import LoRALinear
 from timemachine.mvgen.look import LOOK_DIM
 
 # What the unconditional half of a guidance-doubled batch sees: the same dates, or every date unknown.

@@ -37,7 +37,7 @@ from timemachine.mvgen.model import DEFAULT_MODEL_DIR, assert_exact_matmul, load
 from timemachine.mvgen.multiscene import scene_edges
 from timemachine.mvgen.probes import render_views, to_uint8
 from timemachine.mvgen.step import LossConfig, cross_date_drops
-from timemachine.training.loss import shown_dates
+from timemachine.conditioning.date_views import shown_dates
 
 METHODS = ("released", "ours", "ours_own_look", "ours_input_date")
 

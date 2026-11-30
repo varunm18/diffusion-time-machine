@@ -35,8 +35,8 @@ from my_diffusers.models import UNet2DConditionModel  # noqa: E402
 from my_diffusers.models.attention import BasicTransformerBlock  # noqa: E402
 from my_diffusers.models.resnet import ResnetBlock2D  # noqa: E402
 
-from timemachine.model.date_embedding import fourier_date_features  # noqa: E402
-from timemachine.model.lora import LoRALinear, add_lora, lora_layers  # noqa: E402
+from timemachine.conditioning.date_embedding import fourier_date_features  # noqa: E402
+from timemachine.conditioning.lora import LoRALinear, add_lora, lora_layers  # noqa: E402
 from timemachine.mvgen import model as mvgen_model  # noqa: E402
 from timemachine.mvgen.date import DateConditioner, DateEmbedding, dated_blocks, temb_width  # noqa: E402
 from timemachine.mvgen.model import (  # noqa: E402

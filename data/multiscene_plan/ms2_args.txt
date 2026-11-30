@@ -1,0 +1,8 @@
+# ms2: ms1 continued from its step-139,500 checkpoint with 59 more scenes (read by slurm/mvgen_multi.sbatch when a job starts)
+--scenes-file /fs/nexus-scratch/ltahboub/diffusion-time-machine/data/multiscene_plan/scenes_train_ms2.txt
+--look --medium-grey 0.1 --medium-toned 0.05      # arm D's recipe (look1)
+--notre-dame-share 0.15
+--steps 1000000 --lr 1e-4 --warmup 100 --ema-decay 0.999 --seed 0
+--log-every 25 --probe-every 2000 --probe-samples 8 --save-every 5000 --latest-every 500
+# From the second job on (2026-11-26, user's call): a pre-1970 anchor in 20% of a scene's draws when it has >= 10
+--old-anchor-share 0.2

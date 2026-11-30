@@ -554,7 +554,7 @@ def sparse_depth_points(sparse: Mapping[str, np.ndarray], row: int, c2w: np.ndar
 
     ``u, v`` are crop pixels (the top-left pixel's centre is at 0.5, 0.5) and ``z`` the depth along
     the viewing axis. Points behind the camera or outside the crop are left out. A port of
-    ``sparse_points()`` in ``scripts/export_nvs_samples.py``, which only imports in SEVA's environment.
+    ``sparse_points()`` in ``scripts/seva/export_nvs_samples.py``, which only imports in SEVA's environment.
     """
     point_ids = sparse["view_pid"][sparse["view_starts"][row]:sparse["view_starts"][row + 1]]
     index = np.searchsorted(sparse["p3d_ids"], point_ids).clip(max=len(sparse["p3d_ids"]) - 1)

@@ -40,7 +40,7 @@ from timemachine.mvgen.multiscene import scene_edges
 from timemachine.mvgen.probes import render_views, rows_of_file_keys, to_uint8
 from timemachine.mvgen.step import LossConfig, cross_date_drops
 from timemachine.mvgen.trainer import parse_scale
-from timemachine.training.loss import shown_dates
+from timemachine.conditioning.date_views import shown_dates
 
 
 def interpolate_path(c2w: np.ndarray, n: int) -> np.ndarray:

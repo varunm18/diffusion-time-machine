@@ -1,0 +1,30 @@
+[
+ {
+  "set": "old_from_modern",
+  "class_label": 0,
+  "seed": 0,
+  "scale": 1.0,
+  "psnr": 8.801867331054705
+ },
+ {
+  "set": "old_from_modern",
+  "class_label": 0,
+  "seed": 1,
+  "scale": 1.0,
+  "psnr": 8.58434608813861
+ },
+ {
+  "set": "modern_from_old",
+  "class_label": 0,
+  "seed": 0,
+  "scale": 1.0,
+  "psnr": 13.149026545316257
+ },
+ {
+  "set": "modern_from_old",
+  "class_label": 0,
+  "seed": 1,
+  "scale": 1.0,
+  "psnr": 13.219124300020534
+ }
+]

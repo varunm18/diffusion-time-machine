@@ -93,7 +93,7 @@ The PyTorch `Dataset` returns the fields from Section 1 as tensors, and nothing 
 
 ## 8b. Data cleaning rules (learned from the Taj Mahal scene)
 
-**Where each rule stands in `src/timemachine/data`:** duplicates are handled (one row per unique file, `drop_duplicates("file_key")`); images that fail to download are skipped; dates are filtered by confidence and interval width. **OPEN:** images whose shape disagrees with their COLMAP camera are not dropped. `scripts/build_scene_dataset.py` only prints the worst-case aspect mismatch after writing the table. On the Taj Mahal, 2 of 300 sampled images were far off (for example 1473x814 against a 1800x1350 camera), so a filter is needed.
+**Where each rule stands in `src/timemachine/data`:** duplicates are handled (one row per unique file, `drop_duplicates("file_key")`); images that fail to download are skipped; dates are filtered by confidence and interval width. **OPEN:** images whose shape disagrees with their COLMAP camera are not dropped. `scripts/data/build_scene_dataset.py` only prints the worst-case aspect mismatch after writing the table. On the Taj Mahal, 2 of 300 sampled images were far off (for example 1473x814 against a 1800x1350 camera), so a filter is needed.
 
 The sample maker must apply these before an image can appear in any sample:
 
@@ -117,7 +117,7 @@ The sample maker must apply these before an image can appear in any sample:
 - [x] SEVA pair: scene-scale expectation (reference camera at distance 2); see Section 6
 - [x] SEVA pair: training code? **No**, only inference code and weights are public, so we write our own training loop (`docs/findings.md`).
 - [x] Joint: pad vs. center-crop (center-crop for now); see Section 5
-- [x] Joint: date embedding and unknown-date handling are implemented in `src/timemachine/model/` (sine/cosine features plus a small network, with a learned "unknown date" input, added to each view's timestep embedding)
+- [x] Joint: date embedding and unknown-date handling are implemented in `src/timemachine/seva/model/` (sine/cosine features plus a small network, with a learned "unknown date" input, added to each view's timestep embedding)
 
 ## Sign-off
 

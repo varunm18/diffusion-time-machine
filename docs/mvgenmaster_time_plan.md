@@ -35,7 +35,7 @@ Facts that shape the plan (from its code, `external/MVGenMaster`):
 ## 2. What we measured today
 
 ### 2.1 It runs, and it is better than SEVA on our data
-*`scripts/mvgen/nvs_test.py` on view sets exported by `scripts/export_nvs_samples.py`: our COLMAP cameras, real target photos, 2 noise seeds, guidance 2, 50 steps. Depth: Depth-Pro scaled to each view's COLMAP points.*
+*`scripts/mvgen/nvs_test.py` on view sets exported by `scripts/seva/export_nvs_samples.py`: our COLMAP cameras, real target photos, 2 noise seeds, guidance 2, 50 steps. Depth: Depth-Pro scaled to each view's COLMAP points.*
 
 | View set (Notre-Dame, 3 inputs → 5 targets) | SEVA, 8 frames | SEVA, 21 frames | MVGenMaster (domain "others") | MVGenMaster (domain "megascenes") |
 |---|---|---|---|---|
@@ -144,7 +144,7 @@ New code goes in `src/timemachine/mvgen/` and `scripts/mvgen/`, runs in MVGenMas
 | 3 | Data: view table → sample with images, cameras, depth, dates; co-visibility sampler; depth preparation script | `mvgen/data.py`, `scripts/mvgen/prepare_depth.py` | exported samples pass the visibility check; depth agreement is reported per view |
 | 4 | Trainer: single GPU, bf16, EMA, cosine schedule, accumulation, resumable, probes | `mvgen/trainer.py`, `scripts/mvgen/train.py` | gate 1 below |
 | 5 | Probes: loss with true / wrong / unknown date on held-out views; renders across years with several seeds | `mvgen/probes.py` | step-0 probes reproduce section 2.1's numbers |
-| 6 | LoRA: reuse `timemachine.model.lora` on the UNet's attention and feed-forward linears | `mvgen/model.py` | zero-init equals the base model; gradient check repeated with adapters |
+| 6 | LoRA: reuse `timemachine.conditioning.lora` on the UNet's attention and feed-forward linears | `mvgen/model.py` | zero-init equals the base model; gradient check repeated with adapters |
 
 ---
 
@@ -176,6 +176,6 @@ New code goes in `src/timemachine/mvgen/` and `scripts/mvgen/`, runs in MVGenMas
 |---|---|
 | MVGenMaster checkout, weights, own environment | `external/MVGenMaster/` (not in git), `slurm/mvgen_gpu.sbatch` |
 | SD 2.1 files it needs | `external/MVGenMaster/check_points/stable-diffusion-2-1/`, from the mirror `sd2-community/stable-diffusion-2-1` (the original repo is gone) |
-| Export of view sets with cameras and COLMAP points | `scripts/export_nvs_samples.py` |
+| Export of view sets with cameras and COLMAP points | `scripts/seva/export_nvs_samples.py` |
 | Test on our view sets (cameras, depth alignment, PSNR, sheets) | `scripts/mvgen/nvs_test.py`, results in `data/experiments/mvgen/nvs_test/` |
 | Gradient-precision gate | `scripts/mvgen/grad_precision.py`, results in `data/experiments/mvgen/grad_precision.json` |

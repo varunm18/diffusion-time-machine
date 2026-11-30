@@ -3,14 +3,14 @@ import pytest
 import torch
 from torch import nn
 
-layers = pytest.importorskip("seva.modules.layers", reason="SEVA not installed (scripts/setup_seva.sh)")
+layers = pytest.importorskip("seva.modules.layers", reason="SEVA not installed (scripts/seva/setup_seva.sh)")
 
-from timemachine.model.date_film import date_film_layers  # noqa: E402
-from timemachine.model.dated_seva import DatedSGMWrapper  # noqa: E402
-from timemachine.model.finetune import (  # noqa: E402
+from timemachine.seva.model.date_film import date_film_layers  # noqa: E402
+from timemachine.seva.model.dated_seva import DatedSGMWrapper  # noqa: E402
+from timemachine.seva.model.finetune import (  # noqa: E402
     FinetuneConfig, load_trainable_state_dict, prepare_for_finetuning, trainable_state_dict,
 )
-from timemachine.model.grad_checkpoint import enable_gradient_checkpointing  # noqa: E402
+from timemachine.seva.model.grad_checkpoint import enable_gradient_checkpointing  # noqa: E402
 
 C = 32
 

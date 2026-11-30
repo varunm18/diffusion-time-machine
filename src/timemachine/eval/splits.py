@@ -33,7 +33,7 @@ NOTE ON STABILITY
 Assignments are fixed for a given table and seed. If rows are added later (for
 example VGGT-posed old photos), group sizes and era counts change, so some
 assignments near the boundaries can move. Once you start reporting numbers, save
-the split column (scripts/make_splits.py writes splits.parquet) and reuse it.
+the split column (scripts/data/make_splits.py writes splits.parquet) and reuse it.
 
 This module needs only numpy and pandas (no torch).
 """

@@ -205,7 +205,7 @@ Running notes on what we learn as the project moves forward. Newest sections go 
 ---
 
 ## Pilot census: 42 scenes (2026-10-04)
-*Pipeline: `scripts/process_scenes.py` + `scripts/census.py` (see README). Scenes: `configs/scenes_pilot.txt` = Kevin's 20 + 10 scenes with big physical changes + 12 well-photographed landmarks. Counts are unique Commons files, not paths.*
+*Pipeline: `scripts/data/process_scenes.py` + `scripts/data/census.py` (see README). Scenes: `configs/scenes_pilot.txt` = Kevin's 20 + 10 scenes with big physical changes + 12 well-photographed landmarks. Counts are unique Commons files, not paths.*
 
 **How much old material is there?**
 - 162K unique files. 97% photos or unknown type; the rest are paintings, prints, drawings, plans.
@@ -265,7 +265,7 @@ Running notes on what we learn as the project moves forward. Newest sections go 
 ---
 
 ## Single-scene dataset: Notre-Dame (2026-10-04)
-*`scripts/build_scene_dataset.py --scene Cathédrale_Notre-Dame_de_Paris --max-modern 800` → `data/datasets/25512_model0/` (view table + preview contact sheets).*
+*`scripts/data/build_scene_dataset.py --scene Cathédrale_Notre-Dame_de_Paris --max-modern 800` → `data/datasets/25512_model0/` (view table + preview contact sheets).*
 
 **Why Notre-Dame:** old and modern photos are posed in one COLMAP model (model 0), and the building really changed:
 - 3,332 posed, dated photos in model 0, grouped by the spire's history:
@@ -304,7 +304,7 @@ Running notes on what we learn as the project moves forward. Newest sections go 
 ---
 
 ## Posing old photos with VGGT-Omega: setup (2026-10-04)
-**Method** (`src/timemachine/posing/`, `scripts/pose_with_vggt.py`, `slurm/pose_vggt.sbatch`)
+**Method** (`src/timemachine/posing/`, `scripts/data/pose_with_vggt.py`, `slurm/pose_vggt.sbatch`)
 1. Run VGGT-Omega on batches of 32 old "query" photos plus 32 modern "anchor" photos. The anchors already have COLMAP poses and are spread around the scene by camera position and direction.
 2. Fit a robust similarity transform (scale + rotation + translation, RANSAC) from VGGT's anchor cameras to their COLMAP cameras, and use it to move the queries into the COLMAP frame.
 3. Pose each query in 3 different batches. The spread of its poses across batches serves as a confidence score.
@@ -449,11 +449,11 @@ Running notes on what we learn as the project moves forward. Newest sections go 
 
 ## Date-conditioned SEVA: setup, identity check, baseline (2026-10-25)
 **Setup**
-- SEVA is installed from GitHub at the commit we studied, via `scripts/setup_seva.sh`. It's cloned into the git-ignored `external/` and installed editable, because SEVA's own packaging is broken (`seva.modules` is missing from a normal install).
+- SEVA is installed from GitHub at the commit we studied, via `scripts/seva/setup_seva.sh`. It's cloned into the git-ignored `external/` and installed editable, because SEVA's own packaging is broken (`seva.modules` is missing from a normal install).
 - Weights are read only from the shared cache `/fs/nexus-projects/wildnvs/liger/weights/hf/hub`: SEVA v1.1, the SD 2.1-base VAE mirror (`Manojb/...`; the original repo is gone) and OpenCLIP ViT-H.
 - That cache also has **Qwen3-VL-32B-Instruct**, a candidate for the VLM labelling step.
 
-**The date module** (`src/timemachine/model/`)
+**The date module** (`src/timemachine/seva/model/`)
 - Each view's year is encoded with sine/cosine features plus a small network, with a learned "unknown date" input.
 - It is **added to SEVA's per-view timestep embedding**, which reaches every ResBlock. Implemented by swapping one submodule (`time_embed`), with no edits to SEVA's code.
 - **Identity check on the real weights:** with the new module freshly initialized, outputs are exactly SEVA's (max difference 0.0). With a small random perturbation of its last layer, outputs change (0.014), so the date really reaches the network.
@@ -474,7 +474,7 @@ Running notes on what we learn as the project moves forward. Newest sections go 
 ---
 
 ## Training date-conditioned SEVA: setup (2026-11-02)
-*Code: `src/timemachine/training/`, `src/timemachine/model/{lora,grad_checkpoint,finetune}.py`, `scripts/train_dated_seva.py`.*
+*Code: `src/timemachine/seva/training/`, `src/timemachine/seva/model/{lora,grad_checkpoint,finetune}.py`, `scripts/seva/train_dated_seva.py`.*
 
 **What trains**
 - SEVA stays frozen. Two things are trained, both starting at zero so step 0 is exactly SEVA:
@@ -513,7 +513,7 @@ Running notes on what we learn as the project moves forward. Newest sections go 
 - Two runs compare plain ε (what SD-style models train with) against EDM weighting (σ²+1), which makes every noise level contribute a similar loss.
 
 ## First Notre-Dame overfit run: the LoRA learning rate destroyed SEVA (2026-11-03)
-*Run `data/experiments/train/nd_overfit_eps` (plain ε-loss, LoRA and date module both at lr 1e-4). Tools: `scripts/inspect_checkpoint.py`, `scripts/ablate_checkpoint.py`.*
+*Run `data/experiments/train/nd_overfit_eps` (plain ε-loss, LoRA and date module both at lr 1e-4). Tools: `scripts/seva/inspect_checkpoint.py`, `scripts/seva/ablate_checkpoint.py`.*
 
 **What happened**
 - Steps 0–500: fine. The probe loss stayed at SEVA's level (0.024).
@@ -645,7 +645,7 @@ Running notes on what we learn as the project moves forward. Newest sections go 
 Stopped at step ~6,000 (gap +0.6%, spread 0.09) to free the GPU for date FiLM.
 
 ## Date FiLM: the date gets its own scale-and-shift in every block (2026-11-03)
-*`src/timemachine/model/date_film.py`; now the default (`--date-injection film`). The old path is `--date-injection timestep`.*
+*`src/timemachine/seva/model/date_film.py`; now the default (`--date-injection film`). The old path is `--date-injection timestep`.*
 
 **Why.** With only a date vector added to the timestep vector, the network can use the date only through SEVA's frozen layers that read that vector, which were trained to react to noise level. That is either unsafe (run 3) or too weak (run 4). FiLM adds new, trainable "listeners" instead.
 
@@ -992,7 +992,7 @@ The same checkpoint rendered clean on the nearest *trained* views, which first l
 
 **New measurements**
 - The held-out probe now also scores the targets with a **wrong-era date** (`*_rel_swapped`, > 0 when the true date wins), split by era and by held-out view vs held-out scene. A no-date model scores 0.
-- `scripts/eval_heldout.py` scores checkpoints from several runs and plain SEVA on *identical* held-out samples. It rebuilds the run's hold-out and checks it against `heldout.json`.
+- `scripts/seva/eval_heldout.py` scores checkpoints from several runs and plain SEVA on *identical* held-out samples. It rebuilds the run's hold-out and checks it against `heldout.json`.
 
 **New training options** (off by default)
 - `--rank-weight`: on half the conditional steps with σ ≥ 1, the same noised targets are also scored with a wrong-era date. The term is relu(margin − log(loss_wrong / loss_true)) per target view, margin 0.05. It is scale-free across noise levels and costs one extra forward pass.
@@ -1001,7 +1001,7 @@ The same checkpoint rendered clean on the nearest *trained* views, which first l
   - Example draws: Notre-Dame 2011–12 targets with 2019–22 inputs; Sydney 1930–31 (under construction) with 1932–41; Sphinx 1850 (buried) with 1935–41.
 - The date encoding is already coarse in all current runs: 4 octaves, periods ≥ 25 years. The 1.6-year features were the 8-octave setting, dropped on 2026-11-18. Era bins would be the next step if this isn't coarse enough.
 - Per the review, no further FiLM-only stability runs. The FiLM ablations already running are left to finish.
-- **Dated multi-scene LoRA does not use the dates** (`scripts/eval_heldout.py`, 64 held-out pairs, vs plain SEVA on identical samples)
+- **Dated multi-scene LoRA does not use the dates** (`scripts/seva/eval_heldout.py`, 64 held-out pairs, vs plain SEVA on identical samples)
 
   | `ms13_lora_f4_holdout` | Held-out views | Trained views | Held-out scene (Garnier) | True vs unknown | **True vs wrong-era** |
   |---|---|---|---|---|---|
@@ -1025,7 +1025,7 @@ The same checkpoint rendered clean on the nearest *trained* views, which first l
 - **First sign of date discrimination:** `ms13_lora_rank_events` at step 700. The training-sample log ratio (wrong-era / true loss) is +0.014 and rising. The date-gap probe swap is +0.8% at step 500. Early and on training samples only; held-out checks come at 2.5k.
 - `nd_abl_gapold` stopped at ~5k: at 5k it was +9% / +8% (held-out / trained) vs plain SEVA, with true dates −8%. No better than the others, and it was preempted repeatedly. `nd_abl_accum4` stays queued.
 
-### Step 2500: no-date control vs dated LoRA vs ranking + events (`scripts/eval_heldout.py`, identical held-out samples, vs plain SEVA)
+### Step 2500: no-date control vs dated LoRA vs ranking + events (`scripts/seva/eval_heldout.py`, identical held-out samples, vs plain SEVA)
 
 | Run | Held-out | Trained | Garnier | True vs unknown | **True vs wrong-era** | old | modern | Garnier |
 |---|---|---|---|---|---|---|---|---|
@@ -1159,7 +1159,7 @@ The same checkpoint rendered clean on the nearest *trained* views, which first l
 - **Side effect of the audit's upload-date change** (`resolve.py`, a capture date may end up to 2 days after the upload day, was 1): 407 photos went from undated to 2000+ (good), but 36 files moved from an older era to 2000+, and about 23 of those look like real old images now dated by their upload day (judged from file names only: Brooklyn Bridge 1896, Moscow 1986, St Paul's 1951). No gate changed. Worth revisiting.
 - Other suspicious exact days are still counted and not yet checked: 1900-01-01 (111 files), 1865-01-01 (57), 1980-01-01 (56).
 - The totals table higher up in this file (15.8K / 2.3K pre-1900) came from an earlier run; the committed tables had 13,653 / 2,242 before this fix.
-- `scripts/census.py` crashed on a backup file in the dates folder (`25512_before_audit.parquet`); it now skips names that are not scene ids.
+- `scripts/data/census.py` crashed on a backup file in the dates folder (`25512_before_audit.parquet`); it now skips names that are not scene ids.
 
 
 **MVGenMaster date conditioning: code written, checked against the authors' training code** (2026-11-19, evening; code in `src/timemachine/mvgen/`, nothing trained yet)
@@ -1621,8 +1621,8 @@ Inside the changed region:
   - The baseline (own look) render is bit-identical across runs, so the columns are comparable.
 
 **Slides, 2026-11-29: SEVA vs MVGenMaster, Sphinx grid, results table, no-RIFE future video**
-- Plain SEVA re-rendered at full resolution on the exported audit sets (`scripts/seva_on_sample.py`, `data/experiments/seva/nvs_test/`). Same inputs, target cameras and seeds as plain MVGenMaster in `data/experiments/mvgen/nvs_test/`. It reproduces the audit's 112 px contact sheets (easy0: 6.9 / 9.7 dB for seeds 0 / 1 vs 6.8 / 9.7).
-- Slide figure (`scripts/seva_vs_mvgen_figure.py`, `data/experiments/seva/figures/seva_vs_mvgenmaster_easy0.jpg`): three 2017 photos of the west front (one a close-up of the rose window, with different light and exposure). SEVA turns into unrelated buildings and abstract fragments; MVGenMaster stays on the facade in every view. Even this easy set (same year, nearby cameras) breaks SEVA.
+- Plain SEVA re-rendered at full resolution on the exported audit sets (`scripts/seva/seva_on_sample.py`, `data/experiments/seva/nvs_test/`). Same inputs, target cameras and seeds as plain MVGenMaster in `data/experiments/mvgen/nvs_test/`. It reproduces the audit's 112 px contact sheets (easy0: 6.9 / 9.7 dB for seeds 0 / 1 vs 6.8 / 9.7).
+- Slide figure (`scripts/seva/seva_vs_mvgen_figure.py`, `data/experiments/seva/figures/seva_vs_mvgenmaster_easy0.jpg`): three 2017 photos of the west front (one a close-up of the rose window, with different light and exposure). SEVA turns into unrelated buildings and abstract fragments; MVGenMaster stays on the facade in every view. Even this easy set (same year, nearby cameras) breaks SEVA.
 - Sphinx grid for the slides: `data/benchmark/nsc/figures_slides/131955_model0__p1.jpg` (no title, "Ground truth", rows released / ours (target's appearance) / NSC; `benchmark_grids.py --sets --no-title --out`).
 - Results table: `paper/figures/pdf/results_table.pdf` (right-half scores, 57 targets), grouped by whether the method gets the target's appearance.
 - "Appearance" replaces "look" in the method figure, the slide notes and everything shown from now on (the code keeps `look` in names).

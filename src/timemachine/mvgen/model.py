@@ -42,7 +42,7 @@ from omegaconf import OmegaConf
 from src.modules.schedulers import get_diffusion_scheduler
 from torch import nn
 
-from timemachine.model.lora import add_lora, load_lora_state_dict, lora_parameters, lora_state_dict
+from timemachine.conditioning.lora import add_lora, load_lora_state_dict, lora_parameters, lora_state_dict
 from timemachine.mvgen.date import LOOK_INJECTIONS, DateConditioner, DateEmbedding, LookEmbedding, temb_width
 from timemachine.mvgen.look import LOOK_DIM, LookStats
 

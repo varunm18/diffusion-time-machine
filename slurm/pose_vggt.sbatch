@@ -1,5 +1,5 @@
 #!/bin/bash
-# Pose old photos of one scene with VGGT-Omega on one A6000 (see scripts/pose_with_vggt.py).
+# Pose old photos of one scene with VGGT-Omega on one A6000 (see scripts/data/pose_with_vggt.py).
 # MODE=eval re-poses old photos COLMAP already registered and measures the error;
 # MODE=register poses the old photos COLMAP missed.
 #
@@ -32,5 +32,5 @@ EXTRA_ARGS=${EXTRA_ARGS:-}
 echo "[vggt] $(date) host=$(hostname) scene=$SCENE model=$MODEL mode=$MODE extra=$EXTRA_ARGS"
 nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader
 .venv/bin/python -c "import torch; assert torch.cuda.is_available(), 'CUDA unavailable (driver too old for this torch build?)'; print('torch', torch.__version__, 'cuda', torch.version.cuda)"
-.venv/bin/python scripts/pose_with_vggt.py --scene "$SCENE" --model "$MODEL" --mode "$MODE" $EXTRA_ARGS
+.venv/bin/python scripts/data/pose_with_vggt.py --scene "$SCENE" --model "$MODEL" --mode "$MODE" $EXTRA_ARGS
 echo "[vggt] done $(date)"

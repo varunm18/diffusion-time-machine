@@ -1,12 +1,12 @@
 # Diffusion Time Machine: results
 
 We fine-tune [MVGenMaster](https://github.com/ewrfcas/MVGenMaster) (multi-view diffusion: 3 input photos → new views)
-so that it also takes a **capture date** per view, and a per-view **look code** (the colour and tone of the print:
-black-and-white, sepia, colour), computed from each photo with no training. Asked for a date, the model should draw
-the place **as it was then**; the look code separates "what the place looked like" from "what the photo looks like".
+so that it also takes a **capture date** per view, and a per-view **appearance code** (the color and tone of the print:
+black-and-white, sepia, color), computed from each photo with no training. Asked for a date, the model should draw
+the place **as it was then**; the appearance code separates "what the place looked like" from "what the photo looks like".
 
 The main model, **ms1**, is trained on **118 landmarks at once** (about 29,000 dated, posed photos from Wikimedia
-Commons via MegaScenes, from 1845 to the 2020s) with LoRA adapters, a date embedding and a look embedding added to the timestep
+Commons via MegaScenes, from 1845 to the 2020s) with LoRA adapters, a date embedding and a appearance embedding added to the timestep
 embedding. 11 more landmarks are **held out** (never trained on), and so are 10% of the photos of every training
 landmark. Dataset statistics: [`dataset_report.html`](dataset_report.html) (open it in a browser).
 
@@ -24,7 +24,7 @@ Input: three real photos of the east end, all from **before** the fire (2010, 20
 
 The model generates 21 new views along a smooth path between the inputs' cameras, all in one pass, once at the date
 **2016** (left: spire and lead roof) and once at **2021** (right: roof gone, scaffolding over the crossing). Cameras,
-noise and look code are identical; only the date changes. Frames are consistent across the path (towers, buttresses,
+noise and appearance code are identical; only the date changes. Frames are consistent across the path (towers, buttresses,
 windows, trees stay in place). Every second frame:
 
 | 2016 | ![2016](figures/nd_apse_2016.jpg) |
@@ -46,10 +46,10 @@ traffic. Neither the Garnier nor the avenue is in training.
 ![inputs](figures/avenue_opera_inputs.jpg)
 
 The model draws 21 new views along a camera path between the three input cameras, one pass per date. All three dates
-share the cameras, the noise and the look code (the first input's), so only the date differs.
-- 2015: traffic (cars, an SUV), colour, the green dome.
+share the cameras, the noise and the appearance code (the first input's), so only the date differs.
+- 2015: traffic (cars, an SUV), color, the green dome.
 - 1930: much less traffic (one small boxy vehicle), pedestrians.
-- 1900: the avenue empty of cars, in black and white. At 1900 the date overrides the colour look.
+- 1900: the avenue empty of cars, in black and white. At 1900 the date overrides the color appearance code.
 
 The views are consistent enough for AnySplat 3D Gaussians at every date (input frames re-rendered at 17–18 dB). Model:
 ms2 (177 training places), step 200,000, seed 1; guidance 3 against a date-free branch. Found by a search over
@@ -65,21 +65,21 @@ Input: three modern photos of the Place de l'Opéra (2008, 2022, 2006), none of 
 ![inputs](figures/garnier_path_inputs.jpg)
 
 21 new views along a camera path between their cameras, one pass per date, same cameras and noise. 2015: the square full
-of people, in colour (green dome, gilded statues). 1890: the square empty, the dome dark; shown with the look code of a
-real 1885 print of the Garnier (date and look are separate inputs; with the 2015 look the 1890 views come out
+of people, in color (green dome, gilded statues). 1890: the square empty, the dome dark; shown with the appearance code of a
+real 1885 print of the Garnier (date and appearance are separate inputs; with the 2015 appearance code the 1890 views come out
 monochrome, `garnier_2015_vs_1890.*`). Date guidance 3 against a date-free branch. On places it never saw, the model
 changes street life and the photograph, not the building itself (contrast with Notre-Dame, which it trained on).
 Videos: `data/experiments/mvgen/multi/ms1/share/garnier/`.
 
-**Traffic comes and goes, with the same look code at both dates (2026-11-29, ms2).** ms2 is ms1 continued with 59 more
+**Traffic comes and goes, with the same appearance code at both dates (2026-11-29, ms2).** ms2 is ms1 continued with 59 more
 places (177 in all); the Garnier is held out of both. Inputs: three 2012 photos of the facade from the Place de l'Opéra,
 one with a bus in front:
 
 ![inputs](figures/garnier_traffic_inputs.jpg)
 
-![Opéra Garnier, 2015 vs 1900, same look](figures/garnier_traffic_2015_vs_1900.gif)
+![Opéra Garnier, 2015 vs 1900, same appearance](figures/garnier_traffic_2015_vs_1900.gif)
 
-The two dates share the cameras, the noise and the look code (the first input's); only the date differs.
+The two dates share the cameras, the noise and the appearance code (the first input's); only the date differs.
 - 2015: buses (a teal Paris bus, a white minibus, a coach), a crowd, French flags on the roof, gilded statues.
 - 1900: the buses, the crowd and the flags are gone, the statues are no longer gilded, and the image is nearly black and
   white.
@@ -91,11 +91,11 @@ The vehicles are consistent enough across the 21 frames for AnySplat to place th
 ## 1c. Back to the future on landmarks the model never saw: old photos in, 2015 out
 
 Three OLD photos of a held-out landmark are the only input; the model draws new views (a short sideways camera move
-around the first input's camera) at the old date and at 2015. The 2015 views get the look code of a real modern photo
-of the place; the old ones the inputs' look. Same cameras and noise for both.
+around the first input's camera) at the old date and at 2015. The 2015 views get the appearance code of a real modern photo
+of the place; the old ones the inputs' appearance. Same cameras and noise for both.
 
 **Opéra Garnier, from three prints of the 1870s and about 1900** (2026-11-29). The camera path runs between the prints'
-cameras. 1876: a sepia print. 2015: colour, a green copper dome, a blue sky and a crowd in front, with the facade laid out
+cameras. 1876: a sepia print. 2015: color, a green copper dome, a blue sky and a crowd in front, with the facade laid out
 as in the prints. This is consistent along the path: AnySplat turns each date's 21 frames into clean 3D Gaussians (input
 frames re-rendered at 20–21 dB).
 
@@ -103,23 +103,23 @@ frames re-rendered at 20–21 dB).
 
 ![Opéra Garnier 1876 vs 2015](figures/garnier_1876_vs_2015.gif)
 
-What the date does and what the look does (same inputs, cameras and noise):
+What the date does and what the appearance does (same inputs, cameras and noise):
 
-![date vs look](figures/garnier_btf_date_vs_look.jpg)
+![date vs appearance](figures/garnier_btf_date_vs_look.jpg)
 
-- Date 1876 with the modern look: still black and white. At this distance in time the date decides "old photograph".
-- Date 2015 with the print's look: the print's border goes and the image lightens, but it stays sepia, with no green dome
+- Date 1876 with the modern appearance: still black and white. At this distance in time the date decides "old photograph".
+- Date 2015 with the print's appearance: the print's border goes and the image lightens, but it stays sepia, with no green dome
   and no crowd.
-- So the colours come with the modern look code; the crowd needs both date 2015 and a modern look.
+- So the colors come with the modern appearance code; the crowd needs both date 2015 and a modern appearance.
 
 **Sydney Harbour Bridge, from three 1930s photos** (1930s, 1931, 1932). 1935: the harbour with ferries and small
-boats, black and white. 2015: clean colour views of the bridge, the old ferries gone.
+boats, black and white. 2015: clean color views of the bridge, the old ferries gone.
 
 ![inputs](figures/sydney_btf_inputs.jpg)
 
 ![Sydney 1935 vs 2015](figures/sydney_1935_vs_2015.gif)
 
-**Vilnius Cathedral, from three prints of 1903 and 1912.** 1912: a monochrome print. 2015: the facade in colour under a
+**Vilnius Cathedral, from three prints of 1903 and 1912.** 1912: a monochrome print. 2015: the facade in color under a
 blue sky.
 
 ![inputs](figures/vilnius_btf_inputs.jpg)
@@ -148,20 +148,20 @@ rebuilt for a pre-fire date at cameras that only exist in after-fire photos:
 
 ### Numbers (held-out Notre-Dame photos: 67 targets in 22 groups of photos taken by the same photographer on the same day)
 
-| | ms1 10k | ms1 30k | ms1 60k | **ms1 100k** | Notre-Dame-only model (10k) | date only, no look code (10k) |
+| | ms1 10k | ms1 30k | ms1 60k | **ms1 100k** | Notre-Dame-only model (10k) | date only, no appearance code (10k) |
 |---|---|---|---|---|---|---|
 | Date flips the fire state (state classifier, logits; higher = stronger) | +0.08 | +0.70 | +2.17 | **+4.11** | +1.81 | +2.13 |
 | Wrong date costs more inside the fire region than outside | +0.14% | +0.95% | +2.8% | **+5.7%** | +2.1% | |
-| Date changes the photo's look (sd; lower = better) | +0.01 | +0.02 | +0.04 | +0.06 | +0.09 | +0.63 |
-| PSNR with the target's own look code | 13.2 dB | 13.8 dB | 14.2 dB | **14.4 dB** | 14.0 dB | |
+| Date changes the photo's appearance (sd; lower = better) | +0.01 | +0.02 | +0.04 | +0.06 | +0.09 | +0.63 |
+| PSNR with the target's own appearance code | 13.2 dB | 13.8 dB | 14.2 dB | **14.4 dB** | 14.0 dB | |
 
-The multi-landmark model beats the model trained on Notre-Dame alone, on Notre-Dame. The look code keeps the date from
-learning the photo's tone (black-and-white, sepia): without it, a date swap shifts the look by +0.63 sd.
+The multi-landmark model beats the model trained on Notre-Dame alone, on Notre-Dame. The appearance code keeps the date from
+learning the photo's tone (black-and-white, sepia): without it, a date swap shifts the appearance by +0.63 sd.
 
 ## 3. Landmarks the model never trained on
 
 Top row: real photos; the first three are the only input, the last five are hidden from the model (it gets their camera,
-date and look code). Bottom row: the model's renders. Step 50,000.
+date and appearance code). Bottom row: the model's renders. Step 50,000.
 
 **Opéra Garnier, 1886–1896 views from photos of 1984–2017**, each in its target's print style:
 
@@ -171,10 +171,10 @@ date and look code). Bottom row: the model's renders. Step 50,000.
 
 ![Sydney Harbour Bridge](figures/sydney.jpg)
 
-The same views with the look code of the leftmost input (2006) instead: the look code controls the photographic look
+The same views with the appearance code of the leftmost input (2006) instead: the appearance code controls the photographic appearance
 independently of the date. It also shows what the date still misses on unseen places: a modern skyline in 1930.
 
-![Sydney, colour look](figures/sydney_donor.jpg)
+![Sydney, color appearance](figures/sydney_donor.jpg)
 
 **Great Sphinx of Giza, 2006–2007 views from photos of 1860–1964**:
 
@@ -208,7 +208,7 @@ period-looking clothes. At 2030 it is full of pedestrians instead of traffic.
 ![Opéra Garnier then and now](figures/garnier_then_now.jpg)
 
 Settings: ms1 step 205,000; date guidance amplified (classifier-free guidance 5 against a date-free unconditional
-branch) with the targets' look code set to "colour". At this strength the date also turns the old views black and white
+branch) with the targets' appearance code set to "color". At this strength the date also turns the old views black and white
 (at normal guidance it barely changes this street), and the model empties the street rather than drawing carriages.
 
 ## 6. The future (dates the model has never seen)
@@ -303,7 +303,7 @@ repeating the last), 576 px, guidance 2. The same three 2017 photos of Notre-Dam
 exposure and zoom; one a close-up of the rose window), the same target cameras and seed: SEVA's views are smeared and
 drift to other buildings, MVGenMaster's are sharp and right (9.8 vs 13.5 dB, mean of 2 seeds). Over 7 Notre-Dame sets
 MVGenMaster averages 12.0 dB and SEVA 11.1: clearly higher on 4 (easy0, easy2, the fire probe, old photos → modern
-targets), tied on 2, lower on 1 (easy3). (`scripts/seva_on_sample.py --frames 21`, `scripts/seva_vs_mvgen_figure.py`;
+targets), tied on 2, lower on 1 (easy3). (`scripts/seva/seva_on_sample.py --frames 21`, `scripts/seva/seva_vs_mvgen_figure.py`;
 renders in `data/experiments/seva/nvs_test21/`.)
 
 ![SEVA vs MVGenMaster](figures/seva_vs_mvgenmaster_easy0.jpg)

@@ -47,7 +47,7 @@ among the inputs (`input_has_duplicate`). If that is common, the sampler is hand
 the model (and plain SEVA) an easy copy-the-input shortcut, which is worth knowing.
 
 This module deliberately does not import torch, so the selection logic can be
-tested anywhere. The script scripts/retrieval_baseline.py does the image loading.
+tested anywhere. The script scripts/seva/retrieval_baseline.py does the image loading.
 """
 from __future__ import annotations
 
@@ -79,7 +79,7 @@ def camera_features(c2ws: np.ndarray) -> tuple[np.ndarray, np.ndarray, float]:
 
     The scale is the median distance of the cameras from their median position.
     COLMAP's units are arbitrary per scene, so we measure distances in "scene
-    widths" instead. (Same idea as `neighbor_rows` in scripts/seva_baseline.py.)
+    widths" instead. (Same idea as `neighbor_rows` in scripts/seva/seva_baseline.py.)
     """
     c2ws = np.asarray(c2ws, dtype=np.float64)
     centers = c2ws[:, :3, 3]
@@ -190,7 +190,7 @@ def run_baselines(dataset, n_samples: int, load_image: Callable[[pd.Series], np.
 
     `dataset` is a DatedViewsDataset (or anything with `.views`, `.dates`, `.c2ws`,
     `.config.n_inputs` and `.indices(i)`). Because sampling is deterministic per
-    (seed, index), using the same dataset settings as scripts/seva_baseline.py
+    (seed, index), using the same dataset settings as scripts/seva/seva_baseline.py
     gives the SAME samples, so the two CSVs line up row for row.
 
     `load_image(row)` returns one view as a (C, H, W) array in [-1, 1]. It is passed
@@ -273,7 +273,7 @@ def compare_with_seva(table: pd.DataFrame, seva: pd.DataFrame) -> dict:
     """Retrieval vs plain SEVA on the targets both scored (matched on sample and view).
 
     Only meaningful if both runs used the same dataset, seed and sampling config.
-    `seva` is the psnr.csv written by scripts/seva_baseline.py. We also match on
+    `seva` is the psnr.csv written by scripts/seva/seva_baseline.py. We also match on
     the target's file, so a run with a different seed or config matches nothing
     instead of silently comparing different targets.
     """

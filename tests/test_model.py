@@ -1,12 +1,12 @@
-"""CPU tests for the date-conditioning modules (real SEVA needs a GPU: see scripts/seva_baseline.py)."""
+"""CPU tests for the date-conditioning modules (real SEVA needs a GPU: see scripts/seva/seva_baseline.py)."""
 import pytest
 import torch
 from torch import nn
 
-seva = pytest.importorskip("seva.model", reason="SEVA not installed (scripts/setup_seva.sh)")
+seva = pytest.importorskip("seva.model", reason="SEVA not installed (scripts/seva/setup_seva.sh)")
 
-from timemachine.model.date_embedding import DateEmbedding  # noqa: E402
-from timemachine.model.dated_seva import DatedSGMWrapper, TimeEmbedWithDate  # noqa: E402
+from timemachine.conditioning.date_embedding import DateEmbedding  # noqa: E402
+from timemachine.seva.model.dated_seva import DatedSGMWrapper, TimeEmbedWithDate  # noqa: E402
 
 
 class TinySeva(nn.Module):
@@ -79,7 +79,7 @@ def test_date_embedding_bound_keeps_zero_init_and_caps_output():
 
 
 def test_padded_indices_repeat_the_last_view_up_to_sevas_frame_count():
-    from timemachine.model.inference import SEVA_FRAMES, padded_indices
+    from timemachine.seva.model.inference import SEVA_FRAMES, padded_indices
     assert SEVA_FRAMES == 21
     assert padded_indices(8, 21) == list(range(8)) + [7] * 13
     assert padded_indices(8, None) == list(range(8)) and padded_indices(21, 21) == list(range(21))

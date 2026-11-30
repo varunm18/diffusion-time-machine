@@ -21,7 +21,7 @@ cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/..}"
 export TIMEMACHINE_HF_HUB=${TIMEMACHINE_HF_HUB:-/fs/nexus-projects/wildnvs/liger/weights/hf/hub}
 export HF_HUB_OFFLINE=1
 export PYTHONDONTWRITEBYTECODE=1
-SCRIPT=${SCRIPT:-scripts/seva_baseline.py}
+SCRIPT=${SCRIPT:-scripts/seva/seva_baseline.py}
 ARGS=${ARGS:-}
 
 echo "[seva] $(date) host=$(hostname) script=$SCRIPT args=$ARGS"

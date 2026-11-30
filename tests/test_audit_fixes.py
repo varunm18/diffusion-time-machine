@@ -133,7 +133,7 @@ def test_capture_on_the_upload_day_is_not_clipped():
 def test_clip_limit_is_off_until_history_then_relative():
     from collections import deque
 
-    from timemachine.training.trainer import Trainer, TrainConfig
+    from timemachine.seva.training.trainer import Trainer, TrainConfig
     t = object.__new__(Trainer)
     t.cfg = TrainConfig(dataset="x", run_dir="x")
     t.grad_norm_history = deque(maxlen=200)
@@ -181,14 +181,14 @@ def test_gap_can_be_limited_to_old_targets():
 
 
 def test_date_encoder_frequency_count():
-    from timemachine.model.date_film import DateEncoder
+    from timemachine.seva.model.date_film import DateEncoder
     enc = DateEncoder(dim=16, n_freqs=4)
     assert enc.unknown.shape == (9,)
     assert enc(torch.tensor([1900.0, 2015.0]), torch.tensor([True, False])).shape == (2, 16)
 
 
 def test_date_views_targets_hides_input_dates():
-    from timemachine.training.loss import LossConfig, shown_dates
+    from timemachine.seva.training.loss import LossConfig, shown_dates
     is_input = torch.tensor([True, True, False, False])
     valid = torch.ones(4, dtype=torch.bool)
     assert shown_dates(valid, is_input, "all").tolist() == [True] * 4

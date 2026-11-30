@@ -75,7 +75,7 @@ from timemachine.mvgen.model import DEFAULT_LORA_TARGETS, DEFAULT_MODEL_DIR, Fin
 from timemachine.mvgen.probes import parse_render_date, read_keys_file, read_rows_file
 from timemachine.mvgen.step import CROSS_DATE_PIXELS, PRECISIONS, LossConfig
 from timemachine.mvgen.trainer import LR_SCHEDULES, TrainConfig, Trainer, checkpoint_to_resume, parse_scale
-from timemachine.training.loss import DATE_VIEWS
+from timemachine.conditioning.date_views import DATE_VIEWS
 
 REPO = Path(__file__).resolve().parents[2]
 

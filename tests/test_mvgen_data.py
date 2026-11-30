@@ -800,7 +800,7 @@ OLD_VIEWS = REPO / "data/datasets/25512_model0/views.parquet"
 @pytest.mark.skipif(not (EXPORTED.exists() and COLMAP_CACHE.exists() and OLD_VIEWS.exists()),
                     reason="needs the exported view set and the audit's COLMAP cache (under data/, not in git)")
 def test_sparse_depth_points_reproduce_the_exported_view_set():
-    """Same points as ``scripts/export_nvs_samples.py`` wrote for the view set the first MVGenMaster tests used."""
+    """Same points as ``scripts/seva/export_nvs_samples.py`` wrote for the view set the first MVGenMaster tests used."""
     meta = json.loads((EXPORTED / "sample.json").read_text())
     file_keys = pd.read_parquet(OLD_VIEWS, columns=["file_key"])["file_key"].to_numpy()
     with np.load(COLMAP_CACHE) as archive:
@@ -913,12 +913,14 @@ def test_prepare_depth_skips_views_that_cannot_be_loaded(bare_folder, prepare_de
 
 
 @pytest.mark.parametrize("hole", [float("nan"), float("inf"), 0.0, -1.0])
-def test_a_depth_map_that_is_not_finite_and_positive_stops_the_run(bare_folder, prepare_depth, hole):
+def test_a_depth_map_that_is_not_finite_and_positive_is_skipped(bare_folder, prepare_depth, hole, capsys):
+    """Such a view (e.g. a fit with a negative scale: panoramas, drawings) gets no map and is not ok; the run goes on."""
     folder = bare_folder
-    with pytest.raises(ValueError, match=r"view 4 \(view_04.png\) is not finite and positive"):
-        prepare_depth.prepare(folder.dir, FakeDepthPro(holes={4: hole}), torch.from_numpy, size=S)
-    assert not depth_path(folder.dir, 4).exists() and depth_path(folder.dir, 3).exists()
-    assert pd.read_parquet(folder.dir / "depth_stats.parquet")["row"].tolist() == [0, 1, 2, 3]   # the finished views
+    stats = prepare_depth.prepare(folder.dir, FakeDepthPro(holes={4: hole}), torch.from_numpy, size=S)
+    assert "view 4 (view_04.png) is not finite and positive" in capsys.readouterr().out
+    assert not depth_path(folder.dir, 4).exists() and depth_path(folder.dir, 3).exists() and depth_path(folder.dir, 5).exists()
+    assert stats["row"].tolist() == list(range(N))                          # every view has its stats row
+    assert not bool(stats.set_index("row").loc[4, "ok"])
 
 
 def test_stored_depth_is_float16_finite_and_positive(prepare_depth, tmp_path):
