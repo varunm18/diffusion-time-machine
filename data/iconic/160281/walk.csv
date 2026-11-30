@@ -1,0 +1,77 @@
+source,category,depth,parent,files,subcats,status,listed_before
+category:Hiroshima Peace Memorial (Genbaku Dome),Hiroshima Peace Memorial (Genbaku Dome),0.0,,387.0,10.0,harvested,False
+category:Hiroshima Peace Memorial (Genbaku Dome),Memorial Tower to the Mobilized Students,1.0,Hiroshima Peace Memorial (Genbaku Dome),,,skipped (place: Memorial Tower to the Mobilized),
+category:Hiroshima Peace Memorial (Genbaku Dome),Monument for staffers of the Chugoku & Shikoku Civil Engineering Branch Office who died on Duty,1.0,Hiroshima Peace Memorial (Genbaku Dome),,,skipped (place: Monument for staffers),
+category:Hiroshima Peace Memorial (Genbaku Dome),Monument to Tamiki Hara,1.0,Hiroshima Peace Memorial (Genbaku Dome),,,skipped (place: Monument to Tamiki Hara),
+category:Hiroshima Peace Memorial (Genbaku Dome),Hiroshima Prefectural Industrial Promotion Hall,1.0,Hiroshima Peace Memorial (Genbaku Dome),43.0,0.0,harvested,False
+category:Hiroshima Peace Memorial (Genbaku Dome),Black and white photographs of Hiroshima Peace Memorial,1.0,Hiroshima Peace Memorial (Genbaku Dome),28.0,1.0,harvested,False
+category:Hiroshima Peace Memorial (Genbaku Dome),Close-up photographs of Hiroshima Peace Memorial,1.0,Hiroshima Peace Memorial (Genbaku Dome),61.0,0.0,harvested,False
+category:Hiroshima Peace Memorial (Genbaku Dome),Hiroshima Peace Memorial at night,1.0,Hiroshima Peace Memorial (Genbaku Dome),44.0,0.0,harvested,False
+category:Hiroshima Peace Memorial (Genbaku Dome),Hiroshima Peace Memorial by viewpoint,1.0,Hiroshima Peace Memorial (Genbaku Dome),0.0,2.0,harvested,False
+category:Hiroshima Peace Memorial (Genbaku Dome),Panoramics of Hiroshima Peace Memorial,1.0,Hiroshima Peace Memorial (Genbaku Dome),6.0,0.0,harvested,False
+category:Hiroshima Peace Memorial (Genbaku Dome),Restoration of Hiroshima Peace Memorial (Genbaku Dome),1.0,Hiroshima Peace Memorial (Genbaku Dome),13.0,0.0,harvested,False
+category:Hiroshima Peace Memorial (Genbaku Dome),Hiroshima Peace Memorial from Aioi Bridge,2.0,Hiroshima Peace Memorial by viewpoint,50.0,0.0,harvested,False
+category:Hiroshima Peace Memorial (Genbaku Dome),Hiroshima Peace Memorial from Motoyasu Bridge,2.0,Hiroshima Peace Memorial by viewpoint,24.0,0.0,harvested,False
+category:Hiroshima Prefectural Industrial Promotion Hall,Hiroshima Prefectural Industrial Promotion Hall,0.0,,43.0,0.0,harvested,True
+category:Black and white photographs of Hiroshima Peace Memorial,Black and white photographs of Hiroshima Peace Memorial,0.0,,28.0,1.0,harvested,True
+category:Black and white photographs of Hiroshima Peace Memorial,Hiroshima Prefectural Industrial Promotion Hall,1.0,Black and white photographs of Hiroshima Peace Memorial,43.0,0.0,harvested,True
+category:Restoration of Hiroshima Peace Memorial (Genbaku Dome),Restoration of Hiroshima Peace Memorial (Genbaku Dome),0.0,,13.0,0.0,harvested,True
+category:Hiroshima in ruins,Hiroshima in ruins,0.0,,117.0,13.0,harvested,False
+category:Photographs of Hiroshima in 1955 by Chugoku Bureau of Telecommunications,Photographs of Hiroshima in 1955 by Chugoku Bureau of Telecommunications,0.0,,48.0,0.0,harvested,False
+category:Aioi Bridge,Aioi Bridge,0.0,,98.0,1.0,harvested,False
+category:Aioi Bridge,Views from Aioi Bridge,1.0,Aioi Bridge,6.0,1.0,harvested,False
+category:Atomic bombing of Hiroshima,Atomic bombing of Hiroshima,0.0,,41.0,18.0,harvested,False
+"category:US National Archives series: Photographs of Atomic Bomb Damage to Hiroshima and Nagasaki, compiled 08/1945 - 08/1945","US National Archives series: Photographs of Atomic Bomb Damage to Hiroshima and Nagasaki, compiled 08/1945 - 08/1945",0.0,,11.0,0.0,harvested,False
+category:Hiroshima by decade,Hiroshima by decade,0.0,,0.0,13.0,harvested,False
+category:Hiroshima by decade,Hiroshima in the 1990s,1.0,Hiroshima by decade,,,skipped (not in 'only'),
+category:Hiroshima by decade,Hiroshima in the 2000s,1.0,Hiroshima by decade,,,skipped (not in 'only'),
+category:Hiroshima by decade,Hiroshima in the 2010s,1.0,Hiroshima by decade,,,skipped (not in 'only'),
+category:Hiroshima by decade,Hiroshima in the 2020s,1.0,Hiroshima by decade,,,skipped (not in 'only'),
+category:Hiroshima by decade,Hiroshima in the 1640s,1.0,Hiroshima by decade,2.0,0.0,harvested,False
+category:Hiroshima by decade,Hiroshima in the 1890s,1.0,Hiroshima by decade,0.0,1.0,harvested,False
+category:Hiroshima by decade,Imperial General Headquarters in Hiroshima,2.0,Hiroshima in the 1890s,,,skipped (not in 'only'),
+category:Hiroshima by decade,Hiroshima in the 1900s,1.0,Hiroshima by decade,2.0,2.0,harvested,False
+category:Hiroshima by decade,Hiroshima in the 1920s,1.0,Hiroshima by decade,0.0,2.0,harvested,False
+category:Hiroshima by decade,Hiroshima in the 1940s,1.0,Hiroshima by decade,1.0,5.0,harvested,False
+category:Hiroshima by decade,Hiroshima in the 1950s,1.0,Hiroshima by decade,1.0,4.0,harvested,False
+category:Hiroshima by decade,Hiroshima in the 1960s,1.0,Hiroshima by decade,0.0,7.0,harvested,False
+category:Hiroshima by decade,Hiroshima in the 1970s,1.0,Hiroshima by decade,0.0,4.0,harvested,False
+category:Hiroshima by decade,Hiroshima in the 1980s,1.0,Hiroshima by decade,0.0,6.0,harvested,False
+category:Hiroshima by decade,1904 in Hiroshima,2.0,Hiroshima in the 1900s,2.0,0.0,harvested,False
+category:Hiroshima by decade,1905 in Hiroshima,2.0,Hiroshima in the 1900s,2.0,0.0,harvested,False
+category:Hiroshima by decade,1925 in Hiroshima,2.0,Hiroshima in the 1920s,0.0,1.0,harvested,False
+category:Hiroshima by decade,1926 in Hiroshima,2.0,Hiroshima in the 1920s,0.0,1.0,harvested,False
+category:Hiroshima by decade,1940 in Hiroshima,2.0,Hiroshima in the 1940s,0.0,1.0,harvested,False
+category:Hiroshima by decade,1943 in Hiroshima,2.0,Hiroshima in the 1940s,0.0,1.0,harvested,False
+category:Hiroshima by decade,1945 in Hiroshima,2.0,Hiroshima in the 1940s,6.0,2.0,harvested,False
+category:Hiroshima by decade,1946 in Hiroshima,2.0,Hiroshima in the 1940s,0.0,1.0,harvested,False
+category:Hiroshima by decade,1947 in Hiroshima,2.0,Hiroshima in the 1940s,1.0,0.0,harvested,False
+category:Hiroshima by decade,1951 in Hiroshima,2.0,Hiroshima in the 1950s,0.0,1.0,harvested,False
+category:Hiroshima by decade,1952 in Hiroshima,2.0,Hiroshima in the 1950s,1.0,0.0,harvested,False
+category:Hiroshima by decade,1955 in Hiroshima,2.0,Hiroshima in the 1950s,2.0,2.0,harvested,False
+category:Hiroshima by decade,1959 in Hiroshima,2.0,Hiroshima in the 1950s,1.0,0.0,harvested,False
+category:Hiroshima by decade,1960 in Hiroshima,2.0,Hiroshima in the 1960s,2.0,0.0,harvested,False
+category:Hiroshima by decade,1961 in Hiroshima,2.0,Hiroshima in the 1960s,0.0,1.0,harvested,False
+category:Hiroshima by decade,1962 in Hiroshima,2.0,Hiroshima in the 1960s,2.0,0.0,harvested,False
+category:Hiroshima by decade,1963 in Hiroshima,2.0,Hiroshima in the 1960s,0.0,2.0,harvested,False
+category:Hiroshima by decade,1964 in Hiroshima,2.0,Hiroshima in the 1960s,0.0,1.0,harvested,False
+category:Hiroshima by decade,1965 in Hiroshima,2.0,Hiroshima in the 1960s,1.0,2.0,harvested,False
+category:Hiroshima by decade,1966 in Hiroshima,2.0,Hiroshima in the 1960s,1.0,1.0,harvested,False
+category:Hiroshima by decade,1971 in Hiroshima,2.0,Hiroshima in the 1970s,7.0,1.0,harvested,False
+category:Hiroshima by decade,1974 in Hiroshima,2.0,Hiroshima in the 1970s,4.0,0.0,harvested,False
+category:Hiroshima by decade,1976 in Hiroshima,2.0,Hiroshima in the 1970s,1.0,0.0,harvested,False
+category:Hiroshima by decade,1977 in Hiroshima,2.0,Hiroshima in the 1970s,0.0,1.0,harvested,False
+category:Hiroshima by decade,1981 in Hiroshima,2.0,Hiroshima in the 1980s,1.0,0.0,harvested,False
+category:Hiroshima by decade,1982 in Hiroshima,2.0,Hiroshima in the 1980s,0.0,1.0,harvested,False
+category:Hiroshima by decade,1984 in Hiroshima,2.0,Hiroshima in the 1980s,13.0,0.0,harvested,False
+category:Hiroshima by decade,1985 in Hiroshima,2.0,Hiroshima in the 1980s,1.0,0.0,harvested,False
+category:Hiroshima by decade,1986 in Hiroshima,2.0,Hiroshima in the 1980s,0.0,4.0,harvested,False
+category:Hiroshima by decade,1988 in Hiroshima,2.0,Hiroshima in the 1980s,6.0,2.0,harvested,False
+"search:""Genbaku"" filetype:bitmap",,,,782.0,,searched,
+search:原爆ドーム filetype:bitmap,,,,1226.0,,searched,
+"search:""Atomic Bomb Dome"" filetype:bitmap",,,,593.0,,searched,
+"search:""A-Bomb Dome"" filetype:bitmap",,,,579.0,,searched,
+"search:""Industrial Promotion Hall"" filetype:bitmap",,,,64.0,,searched,
+search:産業奨励館 filetype:bitmap,,,,583.0,,searched,
+search:物産陳列館 filetype:bitmap,,,,57.0,,searched,
+search:商品陳列所 filetype:bitmap,,,,66.0,,searched,

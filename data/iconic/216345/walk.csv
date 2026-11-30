@@ -1,0 +1,34 @@
+source,category,depth,parent,files,subcats,status,listed_before
+category:Taksim Square,Taksim Square,0.0,,45.0,16.0,harvested,False
+category:Taksim Square,Armenian Genocide memorial (Istanbul),1.0,Taksim Square,,,skipped (source: Armenian),
+category:Taksim Square,Ceylan Apartment,1.0,Taksim Square,,,skipped (source: Ceylan),
+category:Taksim Square,"Hagia Triada Greek Orthodox Church, Beyoğlu",1.0,Taksim Square,,,skipped (source: Hagia Triada),
+category:Taksim Square,Taksim (M2) Station,1.0,Taksim Square,,,skipped (source: M2),
+category:Taksim Square,Taksim Mosque,1.0,Taksim Square,,,skipped (source: Taksim Mosque),
+category:Taksim Square,Taksim Square (Miniatürk),1.0,Taksim Square,,,skipped (source: Miniatürk),
+category:Taksim Square,The Marmara Taksim Oteli,1.0,Taksim Square,,,skipped (source: Marmara),
+category:Taksim Square,Taksim Square by decade,1.0,Taksim Square,0.0,6.0,harvested,False
+category:Taksim Square,"Atatürk Cultural Center, Istanbul",1.0,Taksim Square,8.0,4.0,harvested,False
+category:Taksim Square,History of Taksim Square,1.0,Taksim Square,17.0,0.0,harvested,False
+category:Taksim Square,"Monument of the Republic, Istanbul",1.0,Taksim Square,127.0,0.0,harvested,False
+category:Taksim Square,"Museum of the Republic, Istanbul",1.0,Taksim Square,9.0,0.0,harvested,False
+category:Taksim Square,Taksim Gezi Park,1.0,Taksim Square,41.0,4.0,harvested,False
+category:Taksim Square,Taksim Maksemi,1.0,Taksim Square,6.0,2.0,harvested,False
+category:Taksim Square,Taksim Square at night,1.0,Taksim Square,55.0,0.0,harvested,False
+category:Taksim Square,Taksim Square on postcards,1.0,Taksim Square,5.0,0.0,harvested,False
+category:Taksim Square by decade,Taksim Square by decade,0.0,,0.0,6.0,harvested,True
+category:Taksim Square by decade,Taksim Square in the 2000s,1.0,Taksim Square by decade,,,skipped (not in 'only'),
+category:Taksim Square by decade,Taksim Square in the 2010s,1.0,Taksim Square by decade,,,skipped (not in 'only'),
+category:Taksim Square by decade,Taksim Square in the 2020s,1.0,Taksim Square by decade,,,skipped (not in 'only'),
+category:Taksim Square by decade,Taksim Square in the 1930s,1.0,Taksim Square by decade,4.0,0.0,harvested,False
+category:Taksim Square by decade,Taksim Square in the 1950s,1.0,Taksim Square by decade,1.0,0.0,harvested,False
+category:Taksim Square by decade,Taksim Square in the 1960s,1.0,Taksim Square by decade,1.0,0.0,harvested,False
+category:History of Taksim Square,History of Taksim Square,0.0,,17.0,0.0,harvested,True
+category:Taksim Square on postcards,Taksim Square on postcards,0.0,,5.0,0.0,harvested,True
+"category:Monument of the Republic, Istanbul","Monument of the Republic, Istanbul",0.0,,127.0,0.0,harvested,True
+category:Taksim Military Barracks,Taksim Military Barracks,0.0,,15.0,0.0,harvested,False
+category:Taksim Maksemi,Taksim Maksemi,0.0,,6.0,2.0,harvested,True
+category:Taksim Maksemi,Taksim Maksemi Fountain 1,1.0,Taksim Maksemi,3.0,0.0,harvested,False
+category:Taksim Maksemi,Taksim Maksemi Fountain 2,1.0,Taksim Maksemi,6.0,0.0,harvested,False
+category:Taksim Gezi Park,Taksim Gezi Park,0.0,,41.0,4.0,harvested,True
+"search:""Taksim"" filetype:bitmap",,,,2234.0,,searched,

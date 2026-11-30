@@ -1,0 +1,17 @@
+source,category,depth,parent,files,subcats,status,listed_before
+category:Checkpoint Charlie,Checkpoint Charlie,0.0,,105.0,9.0,harvested,False
+category:Checkpoint Charlie,Friedrichstraße 207–208 (Berlin-Kreuzberg),1.0,Checkpoint Charlie,,,skipped (source: Friedrichstraße 207),
+category:Checkpoint Charlie,Checkpoint Charlie memorial,1.0,Checkpoint Charlie,,,skipped (source: memorial),
+category:Checkpoint Charlie,PRISM protest at Checkpoint Charlie,1.0,Checkpoint Charlie,,,skipped (source: PRISM),
+category:Checkpoint Charlie,U-Bahnhof Kochstraße (Berlin),1.0,Checkpoint Charlie,,,skipped (source: U-Bahnhof),
+category:Checkpoint Charlie,You are leaving the American Sector sign at Checkpoint Charlie,1.0,Checkpoint Charlie,,,skipped (global: sign),
+category:Checkpoint Charlie,You-are-entering-the-American-Sector sign at Checkpoint Charlie,1.0,Checkpoint Charlie,,,skipped (global: sign),
+category:Checkpoint Charlie,Checkpoint Charlie between 1961 and 1989,1.0,Checkpoint Charlie,101.0,1.0,harvested,False
+category:Checkpoint Charlie,Fall and demolition of the Berlin Wall at Checkpoint Charlie,1.0,Checkpoint Charlie,48.0,0.0,harvested,False
+category:Checkpoint Charlie,Haus am Checkpoint Charlie,1.0,Checkpoint Charlie,22.0,1.0,harvested,False
+category:Checkpoint Charlie,Border incident at the Checkpoint Charlie (1961),2.0,Checkpoint Charlie between 1961 and 1989,37.0,0.0,harvested,False
+category:Checkpoint Charlie,Mauermuseum (Checkpoint Charlie),2.0,Haus am Checkpoint Charlie,50.0,0.0,harvested,False
+category:Friedrichstraße (Berlin-Kreuzberg),Friedrichstraße (Berlin-Kreuzberg),0.0,,48.0,32.0,harvested,False
+"search:""Checkpoint Charlie"" filetype:bitmap",,,,881.0,,searched,
+"search:""Friedrichstraße"" Zimmerstraße filetype:bitmap",,,,82.0,,searched,
+"search:""Friedrichstrasse"" Zimmerstrasse filetype:bitmap",,,,82.0,,searched,

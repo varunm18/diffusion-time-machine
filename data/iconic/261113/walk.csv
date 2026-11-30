@@ -1,0 +1,74 @@
+source,category,depth,parent,files,subcats,status,listed_before
+category:Piccadilly Circus,Piccadilly Circus,0.0,,189.0,18.0,harvested,False
+category:Piccadilly Circus,Criterion Restaurant,1.0,Piccadilly Circus,,,skipped (global: Restaurant),
+category:Piccadilly Circus,Criterion Theatre,1.0,Piccadilly Circus,,,skipped (source: Criterion),
+category:Piccadilly Circus,The Horses of Helios,1.0,Piccadilly Circus,,,skipped (source: Horses of Helios),
+category:Piccadilly Circus,"Lillywhites, Piccadilly Circus",1.0,Piccadilly Circus,,,skipped (source: Lillywhites),
+category:Piccadilly Circus,Piccadilly Circus maps,1.0,Piccadilly Circus,,,skipped (global: maps),
+category:Piccadilly Circus,Piccadilly Circus at night,1.0,Piccadilly Circus,,,skipped (source: at night),
+category:Piccadilly Circus,People at Piccadilly Circus,1.0,Piccadilly Circus,,,skipped (global: People),
+category:Piccadilly Circus,Piccadilly Circus in snow,1.0,Piccadilly Circus,,,skipped (source: in snow),
+category:Piccadilly Circus,The Three Graces by Rudy Weller,1.0,Piccadilly Circus,,,skipped (source: Three Graces),
+category:Piccadilly Circus,Piccadilly Circus tube station,1.0,Piccadilly Circus,,,skipped (source: tube station),
+category:Piccadilly Circus,Piccadilly Circus by decade,1.0,Piccadilly Circus,0.0,10.0,harvested,False
+category:Piccadilly Circus,Piccadilly Circus by year,1.0,Piccadilly Circus,0.0,32.0,harvested,False
+category:Piccadilly Circus,Piccadilly Circus before 1940,1.0,Piccadilly Circus,23.0,0.0,harvested,False
+category:Piccadilly Circus,Buses in Piccadilly Circus,1.0,Piccadilly Circus,68.0,0.0,harvested,False
+category:Piccadilly Circus,County Fire Office,1.0,Piccadilly Circus,33.0,0.0,harvested,False
+category:Piccadilly Circus,London Pavilion,1.0,Piccadilly Circus,59.0,1.0,harvested,False
+category:Piccadilly Circus,Panoramics of Piccadilly Circus,1.0,Piccadilly Circus,8.0,0.0,harvested,False
+category:Piccadilly Circus,"Shaftesbury Memorial Fountain (""Eros""), Piccadilly Circus",1.0,Piccadilly Circus,217.0,0.0,harvested,False
+category:Piccadilly Circus by decade,Piccadilly Circus by decade,0.0,,0.0,10.0,harvested,True
+category:Piccadilly Circus by decade,Piccadilly Circus in the 1990s,1.0,Piccadilly Circus by decade,,,skipped (not in 'only'),
+category:Piccadilly Circus by decade,Piccadilly Circus in the 2000s,1.0,Piccadilly Circus by decade,,,skipped (not in 'only'),
+category:Piccadilly Circus by decade,Piccadilly Circus in the 2010s,1.0,Piccadilly Circus by decade,,,skipped (not in 'only'),
+category:Piccadilly Circus by decade,Piccadilly Circus in the 2020s,1.0,Piccadilly Circus by decade,,,skipped (not in 'only'),
+category:Piccadilly Circus by decade,Piccadilly Circus in the 1930s,1.0,Piccadilly Circus by decade,1.0,0.0,harvested,False
+category:Piccadilly Circus by decade,Piccadilly Circus in the 1940s,1.0,Piccadilly Circus by decade,8.0,3.0,harvested,False
+category:Piccadilly Circus by decade,Piccadilly Circus in the 1950s,1.0,Piccadilly Circus by decade,5.0,0.0,harvested,False
+category:Piccadilly Circus by decade,Piccadilly Circus in the 1960s,1.0,Piccadilly Circus by decade,16.0,0.0,harvested,False
+category:Piccadilly Circus by decade,Piccadilly Circus in the 1970s,1.0,Piccadilly Circus by decade,25.0,1.0,harvested,False
+category:Piccadilly Circus by decade,Piccadilly Circus in the 1980s,1.0,Piccadilly Circus by decade,13.0,1.0,harvested,False
+category:Piccadilly Circus by decade,Piccadilly Circus in 1942,2.0,Piccadilly Circus in the 1940s,5.0,0.0,harvested,False
+category:Piccadilly Circus by decade,Piccadilly Circus in 1945,2.0,Piccadilly Circus in the 1940s,3.0,0.0,harvested,False
+category:Piccadilly Circus by decade,Piccadilly Circus in 1947,2.0,Piccadilly Circus in the 1940s,2.0,0.0,harvested,False
+category:Piccadilly Circus by decade,Piccadilly Circus in 1975,2.0,Piccadilly Circus in the 1970s,2.0,0.0,harvested,False
+category:Piccadilly Circus by decade,Piccadilly Circus in 1989,2.0,Piccadilly Circus in the 1980s,5.0,0.0,harvested,False
+category:Piccadilly Circus by year,Piccadilly Circus by year,0.0,,0.0,32.0,harvested,True
+category:Piccadilly Circus by year,Piccadilly Circus in 2000,1.0,Piccadilly Circus by year,,,skipped (not in 'only'),
+category:Piccadilly Circus by year,Piccadilly Circus in 2001,1.0,Piccadilly Circus by year,,,skipped (not in 'only'),
+category:Piccadilly Circus by year,Piccadilly Circus in 2002,1.0,Piccadilly Circus by year,,,skipped (not in 'only'),
+category:Piccadilly Circus by year,Piccadilly Circus in 2003,1.0,Piccadilly Circus by year,,,skipped (not in 'only'),
+category:Piccadilly Circus by year,Piccadilly Circus in 2004,1.0,Piccadilly Circus by year,,,skipped (not in 'only'),
+category:Piccadilly Circus by year,Piccadilly Circus in 2005,1.0,Piccadilly Circus by year,,,skipped (not in 'only'),
+category:Piccadilly Circus by year,Piccadilly Circus in 2006,1.0,Piccadilly Circus by year,,,skipped (not in 'only'),
+category:Piccadilly Circus by year,Piccadilly Circus in 2007,1.0,Piccadilly Circus by year,,,skipped (not in 'only'),
+category:Piccadilly Circus by year,Piccadilly Circus in 2008,1.0,Piccadilly Circus by year,,,skipped (not in 'only'),
+category:Piccadilly Circus by year,Piccadilly Circus in 2009,1.0,Piccadilly Circus by year,,,skipped (not in 'only'),
+category:Piccadilly Circus by year,Piccadilly Circus in 2010,1.0,Piccadilly Circus by year,,,skipped (not in 'only'),
+category:Piccadilly Circus by year,Piccadilly Circus in 2011,1.0,Piccadilly Circus by year,,,skipped (not in 'only'),
+category:Piccadilly Circus by year,Piccadilly Circus in 2012,1.0,Piccadilly Circus by year,,,skipped (not in 'only'),
+category:Piccadilly Circus by year,Piccadilly Circus in 2013,1.0,Piccadilly Circus by year,,,skipped (not in 'only'),
+category:Piccadilly Circus by year,Piccadilly Circus in 2014,1.0,Piccadilly Circus by year,,,skipped (not in 'only'),
+category:Piccadilly Circus by year,Piccadilly Circus in 2015,1.0,Piccadilly Circus by year,,,skipped (not in 'only'),
+category:Piccadilly Circus by year,Piccadilly Circus in 2016,1.0,Piccadilly Circus by year,,,skipped (not in 'only'),
+category:Piccadilly Circus by year,Piccadilly Circus in 2017,1.0,Piccadilly Circus by year,,,skipped (not in 'only'),
+category:Piccadilly Circus by year,Piccadilly Circus in 2018,1.0,Piccadilly Circus by year,,,skipped (not in 'only'),
+category:Piccadilly Circus by year,Piccadilly Circus in 2019,1.0,Piccadilly Circus by year,,,skipped (not in 'only'),
+category:Piccadilly Circus by year,Piccadilly Circus in 2020,1.0,Piccadilly Circus by year,,,skipped (not in 'only'),
+category:Piccadilly Circus by year,Piccadilly Circus in 2021,1.0,Piccadilly Circus by year,,,skipped (not in 'only'),
+category:Piccadilly Circus by year,Piccadilly Circus in 2022,1.0,Piccadilly Circus by year,,,skipped (not in 'only'),
+category:Piccadilly Circus by year,Piccadilly Circus in 2023,1.0,Piccadilly Circus by year,,,skipped (not in 'only'),
+category:Piccadilly Circus by year,Piccadilly Circus in 2024,1.0,Piccadilly Circus by year,,,skipped (not in 'only'),
+category:Piccadilly Circus by year,Piccadilly Circus in 2025,1.0,Piccadilly Circus by year,,,skipped (not in 'only'),
+category:Piccadilly Circus by year,Piccadilly Circus in 2026,1.0,Piccadilly Circus by year,,,skipped (not in 'only'),
+category:Piccadilly Circus by year,Piccadilly Circus in 1896,1.0,Piccadilly Circus by year,0.0,1.0,harvested,False
+category:Piccadilly Circus by year,"Londres, Piccadilly Circus",2.0,Piccadilly Circus in 1896,,,skipped (not in 'only'),
+category:Piccadilly Circus by year,Piccadilly Circus in 1970,1.0,Piccadilly Circus by year,1.0,0.0,harvested,False
+category:Piccadilly Circus by year,Piccadilly Circus in 1972,1.0,Piccadilly Circus by year,1.0,0.0,harvested,False
+category:Piccadilly Circus by year,Piccadilly Circus in 1975,1.0,Piccadilly Circus by year,2.0,0.0,harvested,True
+category:Piccadilly Circus by year,Piccadilly Circus in 1989,1.0,Piccadilly Circus by year,5.0,0.0,harvested,True
+category:Piccadilly Circus before 1940,Piccadilly Circus before 1940,0.0,,23.0,0.0,harvested,True
+category:London Pavilion,London Pavilion,0.0,,59.0,1.0,harvested,True
+category:County Fire Office,County Fire Office,0.0,,33.0,0.0,harvested,True
+"search:""Piccadilly Circus"" filetype:bitmap",,,,1922.0,,searched,

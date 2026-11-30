@@ -1,0 +1,47 @@
+source,category,depth,parent,files,subcats,status,listed_before
+category:Coventry Cathedral,Coventry Cathedral,0.0,,161.0,9.0,harvested,False
+category:Coventry Cathedral,Coventry Cathedral Great West Window (Screen of Saints and Angels),1.0,Coventry Cathedral,,,skipped (source: Great West Window),
+category:Coventry Cathedral,Crosses of Nails from Coventry Cathedral,1.0,Coventry Cathedral,,,skipped (source: Crosses of Nails),
+category:Coventry Cathedral,Interior of Coventry Cathedral,1.0,Coventry Cathedral,,,skipped (global: Interior),
+category:Coventry Cathedral,Knife Angel in Coventry,1.0,Coventry Cathedral,,,skipped (source: Knife Angel),
+category:Coventry Cathedral,St Michaels Victory over the Devil (Sir Jacob Epstein),1.0,Coventry Cathedral,,,skipped (source: Epstein),
+category:Coventry Cathedral,Black and white photographs of Coventry Cathedral,1.0,Coventry Cathedral,36.0,0.0,harvested,False
+category:Coventry Cathedral,Coventry Cathedral (before 14 November 1940),1.0,Coventry Cathedral,8.0,1.0,harvested,False
+category:Coventry Cathedral,Coventry Cathedral Ruins,1.0,Coventry Cathedral,282.0,5.0,harvested,False
+category:Coventry Cathedral,Spire of Coventry Cathedral,1.0,Coventry Cathedral,28.0,0.0,harvested,False
+category:Coventry Cathedral (before 14 November 1940),Coventry Cathedral (before 14 November 1940),0.0,,8.0,1.0,harvested,True
+category:Coventry Cathedral (before 14 November 1940),"The Monumental Inscriptions in the Parish Church of S. Michael, Coventry",1.0,Coventry Cathedral (before 14 November 1940),3.0,0.0,harvested,False
+category:Black and white photographs of Coventry Cathedral,Black and white photographs of Coventry Cathedral,0.0,,36.0,0.0,harvested,True
+category:Coventry Cathedral Ruins,Coventry Cathedral Ruins,0.0,,282.0,5.0,harvested,True
+category:Spire of Coventry Cathedral,Spire of Coventry Cathedral,0.0,,28.0,0.0,harvested,True
+category:Coventry Blitz,Coventry Blitz,0.0,,26.0,3.0,harvested,False
+category:Coventry Blitz,"Commemorative Medal for the Anniversary of the Battle of Britain, Coventry, 1966",1.0,Coventry Blitz,4.0,0.0,harvested,False
+category:Coventry Blitz,Coventry Cathedral Ruins,1.0,Coventry Blitz,282.0,5.0,harvested,True
+category:Coventry Blitz,Blitz Experience at the Coventry Transport Museum,1.0,Coventry Blitz,3.0,0.0,harvested,False
+category:Coventry by decade,Coventry by decade,0.0,,0.0,14.0,harvested,False
+category:Coventry by decade,Coventry in the 1990s,1.0,Coventry by decade,,,skipped (not in 'only'),
+category:Coventry by decade,Coventry in the 2000s,1.0,Coventry by decade,,,skipped (not in 'only'),
+category:Coventry by decade,Coventry in the 2010s,1.0,Coventry by decade,,,skipped (not in 'only'),
+category:Coventry by decade,Coventry in the 2020s,1.0,Coventry by decade,,,skipped (not in 'only'),
+category:Coventry by decade,Coventry in the 1810s,1.0,Coventry by decade,0.0,1.0,harvested,False
+category:Coventry by decade,Coventry in the 1880s,1.0,Coventry by decade,1.0,0.0,harvested,False
+category:Coventry by decade,Coventry in the 1910s,1.0,Coventry by decade,20.0,0.0,harvested,False
+category:Coventry by decade,Coventry in the 1920s,1.0,Coventry by decade,0.0,1.0,harvested,False
+category:Coventry by decade,Coventry in the 1930s,1.0,Coventry by decade,0.0,1.0,harvested,False
+category:Coventry by decade,Coventry in the 1940s,1.0,Coventry by decade,1.0,5.0,harvested,False
+category:Coventry by decade,Coventry in the 1950s,1.0,Coventry by decade,3.0,0.0,harvested,False
+category:Coventry by decade,Coventry in the 1960s,1.0,Coventry by decade,53.0,0.0,harvested,False
+category:Coventry by decade,Coventry in the 1970s,1.0,Coventry by decade,0.0,1.0,harvested,False
+category:Coventry by decade,Coventry in the 1980s,1.0,Coventry by decade,0.0,1.0,harvested,False
+category:Coventry by decade,1819 in Coventry,2.0,Coventry in the 1810s,0.0,1.0,harvested,False
+category:Coventry by decade,1928 in Coventry,2.0,Coventry in the 1920s,8.0,0.0,harvested,False
+category:Coventry by decade,1932 in Coventry,2.0,Coventry in the 1930s,8.0,0.0,harvested,False
+category:Coventry by decade,1940 in Coventry,2.0,Coventry in the 1940s,0.0,1.0,harvested,False
+category:Coventry by decade,1941 in Coventry,2.0,Coventry in the 1940s,2.0,0.0,harvested,False
+category:Coventry by decade,1942 in Coventry,2.0,Coventry in the 1940s,1.0,0.0,harvested,False
+category:Coventry by decade,1944 in Coventry,2.0,Coventry in the 1940s,3.0,0.0,harvested,False
+category:Coventry by decade,1945 in Coventry,2.0,Coventry in the 1940s,2.0,0.0,harvested,False
+category:Coventry by decade,1970 in Coventry,2.0,Coventry in the 1970s,3.0,0.0,harvested,False
+category:Coventry by decade,1984 in Coventry,2.0,Coventry in the 1980s,1.0,0.0,harvested,False
+"search:""Coventry Cathedral"" filetype:bitmap",,,,960.0,,searched,
+"search:""Coventry"" blitz filetype:bitmap",,,,105.0,,searched,
