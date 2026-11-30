@@ -5,7 +5,8 @@ Rows: the inputs (with capture years), the real targets, SEVA (``scripts/seva_on
 (``scripts/mvgen/nvs_test.py``, class label 0), same seed; row labels on the left, as in ``benchmark_grids.py``.
 Optional ``--targets`` picks and orders the targets shown (indices 3-7 of the sample).
 
-    .venv/bin/python scripts/seva_vs_mvgen_figure.py --set easy0 --out data/experiments/seva/figures/easy0.jpg
+    .venv/bin/python scripts/seva_vs_mvgen_figure.py --set old_from_modern --seva-dir data/experiments/seva/nvs_test21 \
+        --mvgen-dir data/experiments/mvgen/nvs_test_mixed --out data/experiments/seva/figures/old_from_modern.jpg
 """
 from __future__ import annotations
 
@@ -27,6 +28,8 @@ def main() -> None:
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--targets", type=int, nargs="+", default=[3, 4, 5, 6, 7])
     p.add_argument("--thumb", type=int, default=300)
+    p.add_argument("--seva-dir", type=Path, default=SEVA, help="seva_on_sample.py outputs (e.g. the 21-frame ones)")
+    p.add_argument("--mvgen-dir", type=Path, default=MVGEN, help="nvs_test.py outputs")
     p.add_argument("--out", type=Path, required=True)
     args = p.parse_args()
     meta = json.loads((SAMPLES / args.set / "sample.json").read_text())["views"]
@@ -37,8 +40,8 @@ def main() -> None:
     font = ImageFont.truetype(FONT, round(13 * z))
     rows = [("Inputs", [SAMPLES / args.set / f"view_{i}.png" for i in range(n_in)], True),
             ("Ground truth", [SAMPLES / args.set / f"view_{j}.png" for j in args.targets], True),
-            ("SEVA", [SEVA / args.set / f"seed{args.seed}_view{j}.png" for j in args.targets], False),
-            ("MVGenMaster", [MVGEN / args.set / f"label0_seed{args.seed}_view{j}.png" for j in args.targets], False)]
+            ("SEVA", [args.seva_dir / args.set / f"seed{args.seed}_view{j}.png" for j in args.targets], False),
+            ("MVGenMaster", [args.mvgen_dir / args.set / f"label0_seed{args.seed}_view{j}.png" for j in args.targets], False)]
     years = [[round(meta[i]["year"]) for i in range(n_in)], [round(meta[j]["year"]) for j in args.targets]]
     n_cols = max(len(files) for _, files, _ in rows)
     sheet = Image.new("RGB", (L + n_cols * (T + gap), round(6 * z) + len(rows) * (T + cap)), "white")

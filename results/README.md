@@ -297,13 +297,21 @@ Images and notes: `data/experiments/mvgen/multi/ms1/share/appearance_edit_notre_
 
 ## 9. For the slides
 
-**Why MVGenMaster and not SEVA.** Neither model fine-tuned; the same three 2017 photos of Notre-Dame's west front
-(different light, exposure and zoom; one a close-up of the rose window), the same target cameras and seed. SEVA draws
-unrelated buildings and abstract fragments; MVGenMaster stays on the facade. This is the clearest of the 5 sets tested
-(on the others SEVA mostly holds together); MVGenMaster scores higher on all five, 12.4 vs 9.7 dB on average.
-(`scripts/seva_on_sample.py`, `scripts/seva_vs_mvgen_figure.py`; renders in `data/experiments/seva/nvs_test/`.)
+**Why MVGenMaster and not SEVA.** Neither model fine-tuned (every SEVA fine-tune we have predates the 2026-11-19
+precision fix, so it shows our bug, not SEVA). SEVA runs as its authors run it: 21 frames (the 8 views padded by
+repeating the last), 576 px, guidance 2. The same three 2017 photos of Notre-Dame's west front (different light,
+exposure and zoom; one a close-up of the rose window), the same target cameras and seed: SEVA's views are smeared and
+drift to other buildings, MVGenMaster's are sharp and right (9.8 vs 13.5 dB, mean of 2 seeds). Over 7 Notre-Dame sets
+MVGenMaster averages 12.0 dB and SEVA 11.1: clearly higher on 4 (easy0, easy2, the fire probe, old photos → modern
+targets), tied on 2, lower on 1 (easy3). (`scripts/seva_on_sample.py --frames 21`, `scripts/seva_vs_mvgen_figure.py`;
+renders in `data/experiments/seva/nvs_test21/`.)
 
 ![SEVA vs MVGenMaster](figures/seva_vs_mvgenmaster_easy0.jpg)
+
+Mixed eras (modern close-ups of the portal statues in, 1876–1896 prints of the whole portal as targets; ill-posed for
+both, since no input shows the portal): SEVA's stone melts into streaks, MVGenMaster draws a crisp, wrong portal.
+
+![SEVA vs MVGenMaster, modern inputs, old targets](figures/seva_vs_mvgenmaster_modern_to_old.jpg)
 
 **The quantitative result**: `paper/figures/pdf/results_table.pdf` (section 7, right half, grouped by whether the
 method gets the target's appearance).
