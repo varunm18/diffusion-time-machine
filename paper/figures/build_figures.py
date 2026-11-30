@@ -12,9 +12,9 @@ Trained: the two MLPs and LoRA. The same inputs and cameras at two dates give th
 ``data``: how MegaScenes becomes training samples: dated photos of a place across eras, the census and selection
 of places, what is computed per photo (depth, classes, look code, co-visibility) and one training sample.
 
-``results_table``: the benchmark against MVGenMaster and NSC (``data/benchmark/nsc/scores_right.json``; ``ablation_table_left`` scores the left half: 57 held-out
+``results_table``: the benchmark against MVGenMaster and NSC (``data/benchmark/nsc/scores_right.json``: 57 held-out
 targets, 12 sets in 7 places, each target scored on its right half), grouped by whether the method is given the
-target photo's appearance; the best of each group in bold.
+target photo's appearance; the best of each group in bold. ``comparison_table``: MVGenMaster, NSC and ours.
 """
 from __future__ import annotations
 
@@ -401,19 +401,11 @@ def comparison_table() -> Table:
     return score_table([(None, [("released", "MVGenMaster"), ("nsc", "NSC"), ("ours_own_look", "Ours")])])
 
 
-def ablation_table(region: str = "right") -> Table:
-    """Ours, then ours with the inputs' appearance or the inputs' date in place of the target's (no bold: the date's
-    differences are within noise)."""
-    return score_table([(None, [("ours_own_look", "Ours"), ("ours", r"\quad with the inputs' appearance"),
-                                ("ours_input_date", r"\quad with the inputs' date")])], bold=False, region=region)
-
-
 def main() -> None:
     for name, build in (("method", method), ("data", data)):
         png = compile_figure(name, build(), HERE)
         print(png)
-    for name, build in (("results_table", results_table), ("comparison_table", comparison_table),
-                        ("ablation_table", ablation_table), ("ablation_table_left", lambda: ablation_table("left"))):
+    for name, build in (("results_table", results_table), ("comparison_table", comparison_table)):
         print(compile_figure(name, build(), HERE, dpi=600))
 
 

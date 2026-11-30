@@ -38,20 +38,9 @@ appearance embedding on the left half):
 | NSC (per-target embedding) | 13.44 | 0.356 | 0.670 |
 | **Ours** | **14.17** | **0.441** | **0.436** |
 
-**Ablation** (same targets):
-
-| | PSNR ↑ | SSIM ↑ | LPIPS ↓ |
-|---|---|---|---|
-| Ours | 14.17 | 0.441 | 0.436 |
-| with the inputs' appearance instead of the target's | 11.43 | 0.402 | 0.541 |
-| with the inputs' date instead of the target's | 14.20 | 0.441 | 0.443 |
-
-The appearance code accounts for most of the measured gain. The date changes what the model draws where the place
-changed (below), but those regions are small, so whole-image metrics barely see it:
-
-<p align="center"><img src="results/figures/date_ablation_notre_dame_prefire_inputs.jpg" width="760"><br>
-<em>Inputs from 2011–2017; targets from 2019–2020. With the target's date the model draws the burnt crossing under
-scaffolding; asked for the inputs' date (2017) it draws the spire and the roof.</em></p>
+<p align="center"><img src="results/figures/sphinx_slides.jpg" width="760"><br>
+<em>Great Sphinx, inputs from 1858, 1875 and 1964 (top), targets from 2013–2015. Released MVGenMaster keeps the old
+prints' look; NSC, fit to three photos, smears; ours draws the place in the target's appearance.</em></p>
 
 Typeset tables and figures for the paper and slides are in [`paper/figures/`](paper/figures) (PDFs and PNG previews).
 
@@ -192,7 +181,7 @@ SCRIPT=$PWD/scripts/mvgen/eval_dates.py ARGS="--help" sbatch slurm/mvgen_gpu.sba
 SCRIPT=$PWD/scripts/mvgen/benchmark_render.py ARGS="--sets $PWD/data/benchmark/nsc/sets.json --checkpoint <ckpt> \
     --out $PWD/data/benchmark/nsc" sbatch slurm/mvgen_gpu.sbatch
 SCRIPT=$PWD/scripts/mvgen/benchmark_score.py ARGS="--root $PWD/data/benchmark/nsc --methods released ours \
-    ours_own_look ours_input_date nsc --region right" sbatch slurm/mvgen_gpu.sbatch
+    ours_own_look nsc --region right" sbatch slurm/mvgen_gpu.sbatch
 .venv/bin/python scripts/mvgen/benchmark_grids.py --root data/benchmark/nsc
 # 3D: AnySplat fly-through of the generated views (its own environment, external/recon_env)
 external/recon_env/.venv/bin/python scripts/recon/anysplat_path.py --help

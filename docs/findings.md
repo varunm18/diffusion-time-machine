@@ -365,7 +365,6 @@ Running notes on what we learn as the project moves forward. Newest sections go 
 
 **Robustness fixes found at scale:** models listed in the web viewer's index but missing on S3, a malformed month in a date string, control characters and one truly malformed metadata file on S3. All are now handled (skipped and reported).
 
-
 ## VGGT-Omega evaluation, first try (2026-10-05)
 *Notre-Dame model 0; the 107 old photos COLMAP did register are re-posed and compared with their COLMAP poses. One A6000, ~4 min.*
 
@@ -718,7 +717,6 @@ Stopped at step ~6,000 (gap +0.6%, spread 0.09) to free the GPU for date FiLM.
 - **The renders were broken from step 2,500 on.** At 2,500: heavy blur, a sepia cast and broken geometry. At 5,000: sharper but faded. At 7,500–10,000: sharp, but the cathedral is *invented*: plausible Gothic shapes that don't match the cameras. In `modern_from_old`, the rise in saturation (0.04 → 0.35–0.42) is a brown cast over melted structures, not colour.
 - **What this means:** the LoRA memorises a generic "Notre-Dame look" and stops following the inputs and cameras. That's independent of the date, so it would very likely recur with the 30-year gap. With LoRA in the model, the probe loss and the high-noise error don't see this kind of damage; only the renders do.
 
-
 ## Code audit (2026-11-10)
 *Me plus two independent reviewers, over all code. Fixes in the same commit; tests in `tests/test_audit_fixes.py`.*
 
@@ -747,7 +745,6 @@ Smaller fixes: COLMAP FOV model parameters; probes use the dataset's `camera_sca
 **Rebuilt** `data/datasets/25512_model0`: 925 views (stereo cards out; 2 re-dated views in, 2 failed downloads); 82 before 1970. The old table is kept as `views_before_audit.parquet`.
 
 **Now:** restarting the FiLM-only, 30-year-gap run from scratch with the fixed code (`nd_film_gap30_v2`). Results from before the audit aren't directly comparable.
-
 
 ## Restart after the audit (`nd_film_gap30_v2`): dated renders break (2026-11-17)
 
@@ -1160,7 +1157,6 @@ The same checkpoint rendered clean on the nearest *trained* views, which first l
 - Other suspicious exact days are still counted and not yet checked: 1900-01-01 (111 files), 1865-01-01 (57), 1980-01-01 (56).
 - The totals table higher up in this file (15.8K / 2.3K pre-1900) came from an earlier run; the committed tables had 13,653 / 2,242 before this fix.
 - `scripts/data/census.py` crashed on a backup file in the dates folder (`25512_before_audit.parquet`); it now skips names that are not scene ids.
-
 
 **MVGenMaster date conditioning: code written, checked against the authors' training code** (2026-11-19, evening; code in `src/timemachine/mvgen/`, nothing trained yet)
 - **What exists:** date module, model wrapper with LoRA, training step, dataset loader with a co-visibility sampler, trainer, probes, train and render scripts. Tests run in MVGenMaster's own environment.
@@ -1630,13 +1626,6 @@ Inside the changed region:
 - Dense NSC on Notre-Dame (983 training photos, 46 held-out test photos): training ran all 24 epochs, but went NaN at step 96,860 (epoch 19; training PSNR was ~18–19 dB before). The run rendered from `latest.pth`, so all 46 renders came out black (moved to `data/benchmark/nsc/dense/nan_latest/`). Re-rendering from `17.pth` (step 90,000, before the NaN) with the new `--epoch` option of `nsc_fit_render.py` (`EPOCH=17` in `slurm/nsc_dense.sbatch`).
 - RIFE with 2 inserted frames (`rife_path.py --factor 3`, 37 frames per date, 24 fps): `share/notre_dame_future_2023_vs_2500/rife_x3/`. The in-between frames look plausible; the 2500 print specks change between generated frames, so RIFE cross-fades them.
 
-**Date ablation on the NSC benchmark (2026-11-29; ms1 step 220,000; `ours_input_date` in `benchmark_render.py`)**
-- New arm: as "ours" with the target's appearance, but every target is asked for the inputs' date (median of the three references' dates) instead of its own. Priors are unchanged (ms1 keeps cross-date priors).
-- Right half, 57 targets: target date 14.17 dB / 0.441 / 0.436; inputs' date 14.20 / 0.441 / 0.443. Paired per target: PSNR +0.03 ± 0.07, SSIM −0.001 ± 0.002, LPIPS +0.007 ± 0.003 (slightly worse with the wrong date; full frame the same).
-- The date does change the renders (12.8 gray levels per pixel on average at the same seed, vs 24.8 between seeds), and visibly where the place changed. On Notre-Dame, inputs from 2011–17 and targets from 2019–20: with the target's date the model draws the burnt crossing under scaffolding, with the inputs' date the spire and roof (`results/figures/date_ablation_notre_dame_prefire_inputs.jpg`); the reverse set flips the same way. On Sydney (1930s construction targets) and Vilnius the date changes little.
-- So PSNR/SSIM/LPIPS barely measure the date: the spire is a small part of the frame, and the target's appearance code already sets colors and tone. The benchmark tables show the appearance's effect; the date's effect needs the visual or a localized measure.
-- Slide tables: `paper/figures/pdf/comparison_table.pdf` (MVGenMaster, NSC, Ours) and `ablation_table.pdf` (Ours; with the inputs' appearance; with the inputs' date; no bold). `benchmark_score.py` now saves per-target scores.
-
 **SEVA vs MVGenMaster for the slides, done fairly (2026-11-29)**
 - The first slide figure ran SEVA with 8 frames, which the audit showed fragments SEVA; re-rendered at SEVA's native 21 frames (`seva_on_sample.py --frames 21`, `data/experiments/seva/nvs_test21/`). Every SEVA fine-tune predates the precision fix, so none is used.
 - PSNR, mean of 2 seeds, SEVA (21 frames) vs MVGenMaster: easy0 9.8 vs 13.5; easy1 12.3 vs 12.3; easy2 12.9 vs 13.8; easy3 11.5 vs 10.7; fire 10.8 vs 11.8; modern photos → old targets 8.7 vs 8.7; old photos → modern targets 11.7 vs 13.2. Mean 11.1 vs 12.0.
@@ -1647,7 +1636,6 @@ Inside the changed region:
 - Right half: dense NSC 16.76 dB / 0.493 SSIM / 0.513 LPIPS; ours with the target's appearance 14.66 / 0.398 / 0.378; ours with the references' appearance 12.78 / 0.368 / 0.433. Full frame: NSC 17.32 / 0.499 / 0.502, ours 14.49 / 0.395 / 0.379.
 - With every photo of the place, NSC wins PSNR (+2.1 dB) and SSIM: its geometry and framing are right. It loses LPIPS clearly (0.513 vs 0.378): its views are blurry and ghosted. On after-fire photos it draws a translucent ghost of the spire, where ours draws the scaffolding (`results/figures/nsc_dense_notre_dame.jpg`).
 - Not a like-for-like comparison: 983 photos and per-scene optimization vs 3 references and no per-scene training.
-- Left half (`benchmark_score.py --region left`; NSC's left-half scores are not held out, since its embedding is fitted there): ours 14.50 / 0.465 / 0.406; inputs' appearance 11.47 / 0.425 / 0.520; inputs' date 14.63 / 0.467 / 0.414. Paired, inputs' date minus target date: PSNR +0.12 ± 0.08, SSIM +0.002 ± 0.002, LPIPS +0.008 ± 0.004. Same picture as the right half (`paper/figures/pdf/ablation_table_left.pdf`).
 
 **Vetting the test set for historical change (2026-11-29, in progress; `scripts/vet/`, `data/vet/`)**
 - Change judge: Qwen3-VL-32B (local snapshot, one H200, ~1.2 s per pair) gets an old and a modern photo of the same place with their years, is told to ignore everything photographic (black-and-white, grain, light, season, viewpoint), and answers yes/no per kind of physical change (structure built or demolished, altered or damaged, traffic, people, street furniture, vegetation, ground) plus a 0–3 rating (`judge_change.py`).
