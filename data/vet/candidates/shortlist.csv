@@ -1,0 +1,273 @@
+scene_id,old_photos,old_pre1920,old_posed,old_posed_big,modern_posed_big,decades,scene,n_files,heldout,shared_with_training,qid,classes,inception,dissolved,opening,events,place
+25824,1018,926,0,0,132,10,Reims_Cathedral,2152,False,0.0,Q206823,Catholic cathedral_Q56242215,1201.0,,1275.0,,Reims Cathedral
+261095,529,403,46,41,731,11,Yosemite_National_Park,4946,True,0.0,Q180402,National Park of the United States_Q34918903|tourist attraction_Q570116|national park_Q46169,1890.0,,,,Yosemite National Park
+207359,470,346,0,0,111,9,Prambanan,1008,True,0.0,Q47721,Hindu temple_Q842402|candi_Q2736554,850.0,,,,Prambanan
+3813,445,0,1,0,171,3,"Story_Bridge,_Brisbane",1131,False,0.0,Q914048,cantilever bridge_Q1429218|road bridge_Q537127,1940.0,,1940.0,,"Story Bridge, Brisbane"
+177839,354,346,0,0,68,11,Palais_des_Tuileries,2399,False,0.096,Q234364,palace_Q16560|destroyed building or structure_Q19860854,1564.0,1883.0,,1564:construction|1871:conflagration|1883:demolition,Palais des Tuileries
+185932,284,75,2,2,61,11,Palais_Royal,1482,False,0.003,Q329948,royal palace_Q53536964,1628.0,,,,Palais Royal
+186301,282,7,6,6,71,8,"Concertgebouw,_Amsterdam",1062,False,0.0,Q849957,concert hall_Q1060829|theatre_Q24354,1886.0,,1888.0,,"Concertgebouw, Amsterdam"
+160280,249,31,44,18,445,5,Lincoln_Memorial,2552,False,0.165,Q213559,National Memorial of the United States_Q1967454|tourist attraction_Q570116|memorial_Q5003624,1922.0,,,,Lincoln Memorial
+25840,209,54,0,0,182,9,Cathédrale_Notre-Dame_de_Rouen,1089,False,0.002,Q476516,Catholic cathedral_Q56242215,1030.0,,1876.0,,Cathédrale Notre-Dame de Rouen
+1752,208,2,36,36,313,5,Sydney_Harbour_Bridge,1928,True,0.0,Q54495,through arch bridge_Q5592057|steel bridge_Q12042110|road–rail bridge_Q6636777|toll bridge_Q7814330|historical cultural heritage site_Q38048707,1932.0,,1932.0,,Sydney Harbour Bridge
+25825,185,185,5,5,75,6,Cathédrale_Saint-Étienne_de_Bourges,414,False,0.0,Q207985,Catholic cathedral_Q56242215,1195.0,,,2013:UNESCO World Heritage Site record modification,Cathédrale Saint-Étienne de Bourges
+112521,175,109,1,1,141,8,Thomas_Jefferson_Building,1219,False,0.009,Q2615945,library building_Q856584|government building_Q16831714,1897.0,,1897.0,1889:start of construction|1897:end of construction,Thomas Jefferson Building
+24906,171,96,54,49,269,8,Vilnius_Cathedral,894,True,0.0,Q1281237,cathedral_Q2977|minor basilica_Q120560,1387.0,,1783.0,,Vilnius Cathedral
+87343,155,22,0,0,91,11,S,10284,False,0.002,,,,,,,S
+195324,146,137,45,42,316,10,Opéra_Garnier,1164,True,0.002,,,,,,,Opéra Garnier
+28698,136,93,1,1,73,8,Church_of_St._Francis_of_Assisi_in_Vilnius,419,False,0.0,Q2453455,church building_Q16970|Catholic church building_Q1088552,,,,,Church of St. Francis of Assisi in Vilnius
+117441,131,130,4,4,248,6,Trajan's_Column,1000,False,0.01,Q192784,victory column_Q1930585|archaeological site_Q839954,113.0,,,,Trajan's Column
+171554,117,0,4,3,93,3,Jefferson_Memorial,817,False,0.099,Q326183,National Memorial of the United States_Q1967454,1943.0,,,,Jefferson Memorial
+197716,113,32,23,21,106,9,Stortingsbygningen,562,False,0.025,Q6515317,cultural property_Q2065736|parliament building_Q7138926,,,1866.0,,Stortingsbygningen
+25851,110,110,7,2,134,4,Cathédrale_Saint-Gatien_de_Tours,582,False,0.0,Q547013,Catholic cathedral_Q56242215,1170.0,,,,Cathédrale Saint-Gatien de Tours
+68526,108,4,0,0,114,4,Leipzig_Hauptbahnhof,1685,False,0.002,Q703916,dead-end railway station_Q55485|Fernbahnhof_Q1406904|S-Bahn station_Q1793804|central station_Q18543139|technical monument_Q1516537|through station_Q55490|shopping center_Q11315|Bahnhof (station)_Q27996466,1902.0,,1915.0,,Leipzig Hauptbahnhof
+216337,107,16,10,10,76,11,Lustgarten_(Berlin),345,False,0.13,Q702512,square_Q174782|park_Q22698,1646.0,,,,Lustgarten (Berlin)
+189603,107,4,26,26,97,6,Neues_Rathaus_(Leipzig),613,False,0.049,Q676338,rathaus_Q543654,,,,,Neues Rathaus (Leipzig)
+177788,102,3,82,82,195,6,Potala_Palace,694,False,0.0,Q71229,palace_Q16560|tourist attraction_Q570116|dzong in Tibet_Q3042249,637.0,,,2000:UNESCO World Heritage Site record modification|2001:UNESCO World Heritage Site record modification,Potala Palace
+25039,101,30,16,16,127,10,Church_of_the_Holy_Sepulchre_(Jerusalem),1270,False,0.023,Q187702,minor basilica_Q120560|patriarchal basilica_Q15487029|cathedral_Q2977,335.0,,,:fire,Church of the Holy Sepulchre (Jerusalem)
+177704,100,98,14,14,130,6,Iolani_Palace,1064,False,0.0,Q423525,palace_Q16560,1879.0,,,,Iolani Palace
+25795,97,66,3,0,327,5,Cathedral_of_Barcelona,1894,False,0.003,Q17155,Catholic cathedral_Q56242215,1298.0,,,"1887:construction|1339:consecration|1234:construction|1906:construction|1896:construction|1867:Decretum ""De titulo Basilicae Minoris""|2026:Visit by Pope Leo XIV to Catalonia",Cathedral of Barcelona
+131955,96,72,45,45,370,13,Great_Sphinx_of_Giza,883,True,0.0,Q130958,sphinx_Q12223988|tourist attraction_Q570116|archaeological site_Q839954,-2559.0,,,,Great Sphinx of Giza
+260907,93,20,5,0,614,9,Chichén_Itzá,2974,False,0.0,Q5859,ancient city_Q15661340|archaeological site_Q839954|tourist attraction_Q570116,455.0,1178.0,,,Chichén Itzá
+293976,92,78,0,0,63,6,Église_Saint-Séverin_(Paris),452,False,0.009,Q1710376,church building_Q16970,,,,,Église Saint-Séverin (Paris)
+277792,87,49,35,35,64,11,Zuiderkerk_(Amsterdam),316,False,0.0,Q228629,church building_Q16970,1603.0,,,,Zuiderkerk (Amsterdam)
+216304,86,24,1,1,73,8,Museumplein,648,False,0.0,Q639321,square_Q174782|park_Q22698,1903.0,,,,Museumplein
+101137,86,0,26,26,108,2,Capernaum_byzantine_synagogue,416,False,0.0,Q2916829,synagogue ruin_Q96377522|national park_Q46169,,,,,Capernaum byzantine synagogue
+25616,83,46,0,0,161,7,Cathedral_of_Tarragona,846,False,0.0,Q974716,Catholic cathedral_Q56242215|monument_Q4989906|minor basilica_Q120560,1170.0,,,"1894:Decretum ""De titulo Basilicae Minoris""",Cathedral of Tarragona
+261097,81,55,7,7,893,12,Montmartre,4805,False,0.017,Q186115,district_Q149621|tourist attraction_Q570116,,,,,Montmartre
+31080,80,57,28,28,114,7,Church_of_St._Anne_in_Vilnius,316,False,0.0,Q937290,church building_Q16970|Catholic church building_Q1088552,1495.0,,,,Church of St. Anne in Vilnius
+174769,77,12,2,2,119,9,Temple_Mount,1038,False,0.134,Q193163,hill_Q54050|sacred mountain_Q1595289|compound_Q5156823|mosque_Q32815|neighborhood_Q123705,,,,,Temple Mount
+2628,77,16,0,0,111,7,Sint-Servaasbrug_(Maastricht),363,False,0.0,Q604785,deck arch bridge_Q14276458|footbridge_Q1068842,1280.0,,,,Sint-Servaasbrug (Maastricht)
+96115,76,0,7,7,648,3,Empire_State_Building,3077,False,0.114,Q9188,office building_Q1021645|skyscraper_Q11303|tourist attraction_Q570116,1931.0,,1931.0,1931:opening ceremony|1930:construction|1930:groundbreaking ceremony|1945:aviation accident,Empire State Building
+77132,75,63,0,0,65,4,Pike_Place_Market,1319,False,0.0,Q1373418,historic district_Q15243209|marketplace_Q330284|farmers' market_Q1522620|tourist attraction_Q570116,1907.0,,,,Pike Place Market
+177717,75,63,9,7,349,5,Grand_Palais,2043,False,0.067,Q457318,palace_Q16560|event venue_Q18674739|convention center_Q1378975,1900.0,,1900.0,:Salon d'Automne,Grand Palais
+123421,74,65,7,5,127,8,Nikkō_Tōshō-gū,736,False,0.0,Q696641,Tōshō-gū_Q1190456|Tokugawa mausoleum_Q5358797,1617.0,,,:Nikkō Shasan|2007:renovation|1980:renovation,Nikkō Tōshō-gū
+195896,71,58,8,0,159,9,Palais_de_justice_de_Paris,680,False,0.047,Q143080,courthouse_Q1137809,1868.0,,,1871:conflagration,Palais de justice de Paris
+171565,64,61,42,0,67,5,Federal_Hall,393,False,0.0,Q858689,National Memorial of the United States_Q1967454,1842.0,,,,Federal Hall
+303367,61,1,4,4,65,4,Thomaskirche_(Leipzig),469,False,0.055,Q170402,church building_Q16970,1401.0,,,,Thomaskirche (Leipzig)
+13370,61,58,0,0,238,10,Pont_Neuf,759,False,0.036,Q335277,stone bridge_Q3397526|arch bridge_Q158438|tourist attraction_Q570116,1578.0,,1607.0,,Pont Neuf
+189352,61,13,0,0,78,3,Arlington_Memorial_Amphitheater,791,False,0.032,Q4792362,open-air theatre_Q11183017|chapel_Q108325|amphitheatre_Q54831,,,1920.0,,Arlington Memorial Amphitheater
+3531,58,49,8,8,188,6,Forth_Bridge,893,True,0.0,Q275,cantilever bridge_Q1429218|steel bridge_Q12042110|truss bridge_Q158218|railway bridge_Q1210334,1890.0,,1890.0,,Forth Bridge
+455142,57,16,8,7,60,6,Oude_Kerk_(Delft),697,False,0.0,Q612065,church building_Q16970,1301.0,,,,Oude Kerk (Delft)
+261224,57,56,0,0,66,5,Ani,884,False,0.0,Q546010,city_Q515|archaeological site_Q839954|tourist attraction_Q570116,,1319.0,,1319:earthquake,Ani
+345191,55,55,2,0,138,6,Église_Saint-Pierre_(Caen),453,False,0.0,Q2080602,parish church_Q317557,,,,,Église Saint-Pierre (Caen)
+190039,55,33,16,16,64,6,Stadhuis_Middelburg,380,False,0.0,Q2325982,rathaus_Q543654,1452.0,,,,Stadhuis Middelburg
+28624,55,20,1,1,85,4,"Church_of_Saints_Simon_and_Helena,_Minsk",232,False,0.0,Q1742825,church building_Q16970|Catholic church building_Q1088552,1905.0,,,,"Church of Saints Simon and Helena, Minsk"
+178075,53,25,0,0,147,6,Het_Loo_Palace,1368,False,0.0,Q692381,palace_Q16560,1686.0,,,,Het Loo Palace
+365057,51,51,2,2,67,2,Église_Saint-Michel_de_Dijon,456,False,0.0,Q3583191,church building_Q16970,1497.0,,,,Église Saint-Michel de Dijon
+230365,50,48,0,0,91,8,Tsarskoe_Selo,1706,False,0.0,Q1621200,palace complex_Q4156067|Museums_Q33506|protected area of Russia_Q1959314|tourist attraction_Q570116,,,,,Tsarskoe Selo
+27783,47,25,28,27,62,9,Oslo_Domkirke,366,False,0.0,Q1063209,Lutheran cathedral_Q56242235|cultural property_Q2065736,1697.0,,,,Oslo Domkirke
+25689,47,46,13,5,121,7,Cathédrale_Notre-Dame_de_Bayeux,889,False,0.0,Q1636244,Catholic cathedral_Q56242215,1001.0,,,,Cathédrale Notre-Dame de Bayeux
+117438,46,17,4,4,221,7,Berlin_Victory_Column,857,False,0.039,Q154987,victory column_Q1930585,1873.0,,,1873:opening ceremony|1938:reconstruction|1864:Q1345741,Berlin Victory Column
+177689,46,36,5,5,399,9,Luxembourg_Palace,971,False,0.153,Q329852,palace_Q16560,1620.0,,,1615:start of construction,Luxembourg Palace
+112600,46,25,1,1,127,4,New_York_Public_Library_Main_Branch,393,False,0.003,Q7013887,library building_Q856584|main library_Q12317349|public library_Q28564|library branch_Q11396180|research library_Q1438040,1897.0,,,,New York Public Library Main Branch
+27840,46,27,3,0,126,4,Cathedral_of_la_Seu_d'Urgell,644,False,0.0,Q951104,Catholic cathedral_Q56242215|minor basilica_Q120560,1200.0,,,"1905:Decretum ""De titulo Basilicae Minoris""",Cathedral of la Seu d'Urgell
+25845,46,44,5,5,75,7,Cathédrale_Saint-Pierre_de_Beauvais,447,False,0.002,Q513300,Catholic cathedral_Q56242215,1225.0,,,,Cathédrale Saint-Pierre de Beauvais
+264482,45,34,1,0,153,7,Egyptian_Museum_(Cairo),2910,False,0.0,Q201219,national museum_Q17431399|museum building_Q24699794|history museum_Q16735822,1902.0,,1902.0,,Egyptian Museum (Cairo)
+194264,45,42,0,0,130,9,Arènes_de_Nîmes,490,False,0.0,Q179656,Roman amphitheatre_Q7362268|archaeological site_Q839954|ancient Roman structure_Q14752696|bullring_Q1193438|sports venue_Q1076486,90.0,,,,Arènes de Nîmes
+177770,44,41,7,2,426,6,Neuschwanstein_Castle,1271,False,0.0,,,,,,,Neuschwanstein Castle
+185954,43,21,0,0,118,11,"Royal_Palace,_Stockholm",1065,False,0.02,Q750444,royal palace_Q53536964|architectural ensemble_Q1497375|cultural property_Q2065736|tourist attraction_Q570116|Museums_Q33506,1760.0,,,,"Royal Palace, Stockholm"
+177816,43,34,1,0,326,10,Royal_Palace_of_Madrid,1575,False,0.0,Q171517,royal palace_Q53536964|Monument (Spain)_Q907116|tourist attraction_Q570116|palace_Q16560|official residence_Q481289,1735.0,,,1735:start of construction,Royal Palace of Madrid
+117785,43,35,0,0,176,9,Castillo_de_San_Marcos_National_Monument,683,False,0.0,Q387656,National Monument of the United States_Q893775|National Park System unit_Q30304302|history museum_Q16735822|national monument_Q893745,1924.0,,,,Castillo de San Marcos National Monument
+15905,42,42,2,2,63,7,Pont_au_Change,234,False,0.064,Q1327827,road bridge_Q537127,1860.0,,,,Pont au Change
+25879,42,32,7,7,256,6,Cathedral_of_Burgos,1647,False,0.0,Q744420,Catholic cathedral_Q56242215,1221.0,,,,Cathedral of Burgos
+95714,41,32,4,4,666,9,Harmandir_Sahib,1133,False,0.0,Q180422,architectural structure_Q811979|historic site_Q1081138|pilgrimage site_Q15135589|gurdwara_Q337986,1589.0,,,,Harmandir Sahib
+239945,41,0,0,0,95,1,Euromast,462,False,0.0,Q969215,observation tower_Q1440300|tourist attraction_Q570116,1958.0,,1960.0,1958:construction|:Floriade 1960,Euromast
+229989,41,19,0,0,572,8,Festung_Hohensalzburg,1413,False,0.0,Q679292,Museums_Q33506|fortress_Q57831|castle_Q23413,1077.0,,,,Festung Hohensalzburg
+297369,41,32,3,3,114,11,Frauenkirche_(Nürnberg),441,False,0.0,Q695069,parish church_Q317557|church building_Q16970,1352.0,,,,Frauenkirche (Nürnberg)
+91614,40,5,3,3,92,5,Neptunbrunnen_(Berlin),461,False,0.117,Q650657,Fountains_Q483453,1880.0,,,1969:reconstruction|1951:storing|1891:opening,Neptunbrunnen (Berlin)
+28032,40,10,5,1,117,7,Church_of_the_Nativity_(Bethlehem),694,False,0.0,Q194504,minor basilica_Q120560|basilica_Q163687|UNESCO World Heritage Site_Q9259,327.0,,,:Siege of the Church of the Nativity in Bethlehem|:Samaritan Revolts|:1834 Jerusalem earthquake|2012:list of World Heritage in Danger|:Galilee earthquake of 1837,Church of the Nativity (Bethlehem)
+177833,40,26,0,0,151,9,Golestan_Palace,1525,False,0.0,Q210610,palace_Q16560|cultural property_Q2065736,,,,,Golestan Palace
+113223,39,32,4,4,555,10,Castel_Sant'Angelo_(Rome),1647,False,0.047,Q486382,Museums_Q33506|quadrangular castle_Q92107|roman mausoleum_Q3822604|mausoleum_Q162875,139.0,,1906.0,123:start of construction,Castel Sant'Angelo (Rome)
+189109,39,8,1,1,417,5,Stockholm_City_Hall,996,False,0.005,Q648483,rathaus_Q543654|building_Q41176|tourist attraction_Q570116,1923.0,,1923.0,1986:funeral of Olof Palme,Stockholm City Hall
+25676,39,39,5,2,140,4,Cathédrale_Saint-Étienne_d'Auxerre,721,False,0.0,Q1518999,Catholic cathedral_Q56242215,1215.0,,,,Cathédrale Saint-Étienne d'Auxerre
+265412,39,38,12,12,159,7,Tour_Saint-Jacques,467,False,0.075,Q1431547,tower_Q12518|bell chamber_Q3664270,1523.0,,,,Tour Saint-Jacques
+333311,37,37,3,3,98,4,Monestir_de_Sant_Pere_de_Rodes,384,False,0.0,Q798606,church building_Q16970|benedictine abbey_Q817056,,,,1022:consecration,Monestir de Sant Pere de Rodes
+233239,37,33,6,6,149,6,Petit_Palais,723,False,0.021,Q820892,museum building_Q24699794|event venue_Q18674739|art museum_Q207694,1902.0,,1900.0,,Petit Palais
+102344,37,14,2,2,149,10,Umayyad_Mosque,926,False,0.0,Q183562,mosque_Q32815|architectural landmark_Q2319498,706.0,,,:fire,Umayyad Mosque
+203616,36,31,0,0,263,4,Ajanta_Caves,1887,False,0.0,Q184427,grotto_Q1131329|artificial cave_Q88778578|temple_Q44539,-200.0,,,,Ajanta Caves
+261187,36,24,7,0,299,11,Canal_Grande_(Venice),2206,False,0.044,Q309243,canal_Q12284|tourist attraction_Q570116,,,,,Canal Grande (Venice)
+277959,36,24,7,7,61,8,Grote_of_Onze-Lieve-Vrouwekerk_(Dordrecht),1061,False,0.0,Q2024749,church building_Q16970,,,,,Grote of Onze-Lieve-Vrouwekerk (Dordrecht)
+188395,36,0,19,19,60,2,"Rathaus,_Stralsund",325,False,0.0,Q315605,rathaus_Q543654,,,,,"Rathaus, Stralsund"
+211579,35,34,8,3,204,7,Edfu_Temple,1665,False,0.0,Q613037,Egyptian temple_Q855747|temple_Q44539|ruins_Q109607|archaeological site_Q839954,,,,-236:construction,Edfu Temple
+25511,35,34,4,4,210,6,Cathédrale_Saint-Jean_de_Lyon,440,False,0.0,Q1521,Catholic cathedral_Q56242215|episcopal see_Q866196,1175.0,,1480.0,,Cathédrale Saint-Jean de Lyon
+195913,35,2,6,6,112,5,Peace_Palace,554,False,0.0,Q834448,courthouse_Q1137809,1905.0,,1913.0,,Peace Palace
+190443,35,28,1,1,61,5,Stadhuis_Maastricht,298,False,0.0,Q1923527,rathaus_Q543654,1684.0,,1664.0,,Stadhuis Maastricht
+177820,34,27,1,0,349,9,Winter_Palace,1278,False,0.0,Q182147,château_Q751876|palace_Q16560|museum building_Q24699794,1754.0,,1762.0,,Winter Palace
+127509,34,17,5,5,133,7,Palais_Longchamp,248,False,0.0,Q1619084,Water_towers_Q274153|monument_Q4989906,1869.0,,,,Palais Longchamp
+174836,34,27,9,9,564,9,Muhammad_Ali_Mosque,1379,False,0.0,Q652046,mosque_Q32815,1848.0,,,1830:construction,Muhammad Ali Mosque
+177800,34,32,0,0,248,7,Palais_des_Papes_d'Avignon,655,False,0.0,Q143463,palace_Q16560|art museum_Q207694|tourist attraction_Q570116|palace of the Popes_Q83400038,,,,,Palais des Papes d'Avignon
+25864,34,21,5,5,227,6,St._Patrick's_Cathedral_(Manhattan),556,False,0.014,Q624556,Catholic cathedral_Q56242215,1858.0,,1879.0,1879:dedication|1910:dedication,St. Patrick's Cathedral (Manhattan)
+199116,34,34,0,0,60,4,Town_hall_of_Arras,180,False,0.0,Q17347075,town hall_Q25550691,,,,,Town hall of Arras
+25855,33,33,1,1,150,6,Cathédrale_Notre-Dame_de_Laon,650,False,0.002,Q585947,Catholic cathedral_Q56242215,701.0,,,,Cathédrale Notre-Dame de Laon
+250248,33,0,0,0,185,3,HMS_Belfast_(C35),926,False,0.175,Q757178,light cruiser_Q778129|national museum_Q17431399|museum ship_Q575727,,,,1939:ship commissioning|1938:ship launching|1936:order|1963:ship decommissioning|1936:keel laying|1939:ship completed,HMS Belfast (C35)
+2139,33,14,1,1,70,10,London_Bridge,1526,False,0.031,Q130206,road bridge_Q537127|prestressed concrete bridge_Q3397519|arch bridge_Q158438|box girder bridge_Q1735471|Roman bridge_Q1223230,1973.0,,1973.0,:2019 London Bridge stabbing|:June 2017 London attack,London Bridge
+126792,33,29,1,1,119,3,Monestir_de_Santes_Creus,1063,False,0.0,Q159615,Cistercian monastery_Q91315817|secularized monastery_Q96371629|monument_Q4989906,1150.0,,,,Monestir de Santes Creus
+25792,32,21,11,9,602,11,"St._Stephen's_Cathedral,_Vienna",2214,False,0.0,Q5943,Catholic cathedral_Q56242215|art museum_Q207694|Catholic parish church_Q55876909|minor basilica_Q120560|domus_Q16966|tourist attraction_Q570116,1137.0,,,1945:conflagration,"St. Stephen's Cathedral, Vienna"
+185955,32,5,4,4,251,7,"Royal_Castle,_Warsaw",1539,False,0.003,Q756098,royal palace_Q53536964|castle_Q23413|Museums_Q33506|tourist attraction_Q570116,1598.0,,,1944:building implosion,"Royal Castle, Warsaw"
+229619,32,7,0,0,272,6,Nymphenburg_Palace,1456,False,0.0,Q131631,summer residence_Q1686006|cultural heritage ensemble_Q1516079|Museums_Q33506|château_Q751876,1664.0,,,,Nymphenburg Palace
+28086,31,12,1,0,223,4,Santa_Maria_del_Mar,776,False,0.001,Q908802,Catholic parish church_Q55876909|Monument (Spain)_Q907116|minor basilica_Q120560,1329.0,,1383.0,"1923:Decretum ""De titulo Basilicae Minoris""",Santa Maria del Mar
+185950,31,30,0,0,82,5,Münchner_Residenz,1154,False,0.0,Q686548,château_Q751876|royal palace_Q53536964,1385.0,,,,Münchner Residenz
+112476,31,31,5,2,252,4,Monastery_of_San_Lorenzo_de_El_Escorial,1256,False,0.0,Q28471,monastery_Q44613|royal palace_Q53536964|library building_Q856584|museum building_Q24699794|Monument (Spain)_Q907116,1563.0,,,,Monastery of San Lorenzo de El Escorial
+261051,31,28,0,0,60,8,Great_Pyramid_of_Giza,460,False,0.004,Q37200,smooth-sided pyramid_Q4363262|archaeological site_Q839954|Wonder of the Ancient World_Q66108498|tourist attraction_Q570116|Pyramids_of_Egypt_Q175582|tomb_Q381885,-2559.0,,,,Great Pyramid of Giza
+219182,31,18,4,0,192,5,Prešeren_Square,511,False,0.0,Q1889515,square_Q174782,,,,,Prešeren Square
+215840,31,1,6,6,109,4,Hősök_tere_(Zugló),374,False,0.016,Q299973,square_Q174782,1896.0,,,,Hősök tere (Zugló)
+195933,31,6,2,2,69,8,Reichsgericht_Leipzig,316,False,0.032,Q2139484,courthouse_Q1137809|cultural heritage ensemble_Q1516079,1888.0,,,,Reichsgericht Leipzig
+193876,30,0,20,20,63,3,Volksbühne_Berlin,210,False,0.0,Q118144972,theatre_Q24354,1914.0,,1914.0,1943:conflagration|1954:architectural reconstruction|1945:conflagration,Volksbühne Berlin
+25843,30,30,4,4,60,3,Cathédrale_Saint-Étienne_de_Sens,402,False,0.0,Q489014,Catholic cathedral_Q56242215,1135.0,,,,Cathédrale Saint-Étienne de Sens
+356309,29,24,1,1,67,9,St._Sebald_(Nürnberg),486,False,0.0,Q368576,church building_Q16970,1225.0,,,,St. Sebald (Nürnberg)
+20979,29,25,1,1,126,9,Pont_des_Arts,871,False,0.055,Q1329141,footbridge_Q1068842,1804.0,,,1981:construction,Pont des Arts
+216060,29,23,2,2,204,8,Marienplatz_(Munich),533,False,0.086,Q252648,square_Q174782|pedestrian zone_Q369730,1158.0,,,,Marienplatz (Munich)
+198063,29,7,1,1,91,3,Copenhagen_City_Hall,283,False,0.0,Q2010247,town hall_Q25550691,1905.0,,,,Copenhagen City Hall
+449981,29,1,11,11,78,2,St.-Nikolai-Kirche_(Stralsund),182,False,0.0,Q458410,church building_Q16970,1201.0,1944.0,,,St.-Nikolai-Kirche (Stralsund)
+2236,28,26,0,0,3020,2,Dom_Luis_I_bridge,4171,False,0.0,Q1322447,deck arch bridge_Q14276458|road–rail bridge_Q6636777|truss arch bridge_Q6752690|iron bridge_Q21170235|cultural heritage_Q210272|industrial heritage site_Q1569871|multi-level bridge_Q1243306,1881.0,,1886.0,,Dom Luis I bridge
+216595,28,8,3,3,170,6,Town_Square_(Ljubljana),367,False,0.0,Q5016732,square_Q174782,,,,,Town Square (Ljubljana)
+185852,28,6,1,1,168,4,Amalienborg_Palace,397,False,0.0,Q211053,royal palace_Q53536964|museum building_Q24699794,1760.0,,,,Amalienborg Palace
+190517,28,0,4,4,142,3,Stadhuis_(Gouda),423,False,0.0,Q3527239,rathaus_Q543654|town hall_Q25550691,1459.0,,1450.0,,Stadhuis (Gouda)
+127091,28,13,0,0,149,5,Palau_de_la_Generalitat_de_Catalunya,715,False,0.0,Q599118,government building_Q16831714,1400.0,,1619.0,,Palau de la Generalitat de Catalunya
+216618,27,10,2,2,191,6,Congress_Square,405,False,0.0,Q5160826,square_Q174782,1821.0,,,,Congress Square
+195900,27,21,2,2,140,5,"Old_City_Hall,_Toronto",311,False,0.0,Q439501,courthouse_Q1137809|town hall_Q25550691,1899.0,,,,"Old City Hall, Toronto"
+25839,27,27,1,1,342,2,Sé_de_Lisboa,1488,False,0.004,Q432290,Catholic cathedral_Q56242215|cultural heritage_Q210272,1150.0,,,,Sé de Lisboa
+177987,27,16,0,0,190,9,Christiansborg_Palace,790,False,0.0,Q940733,palace_Q16560|government building_Q16831714,1740.0,,,,Christiansborg Palace
+177984,27,21,9,9,131,11,Palais_Bourbon,779,False,0.022,Q936633,palace_Q16560|parliament building_Q7138926,1722.0,,,,Palais Bourbon
+28020,27,14,7,7,708,8,Basilique_du_Sacré-Cœur_de_Montmartre,1914,False,0.006,Q28785,church building_Q16970|minor basilica_Q120560|tourist attraction_Q570116|religious organization_Q1530022,1875.0,,,"1980:papal visit|1875:start of construction|1919:Decretum ""De titulo Basilicae Minoris""|1875:foundation stone laying ceremony",Basilique du Sacré-Cœur de Montmartre
+27512,27,26,13,5,230,6,Cathedral_of_St._Michael_and_St._Gudula_(Brussels),906,False,0.0,Q269654,co-cathedral_Q2577114,1226.0,,,,Cathedral of St. Michael and St. Gudula (Brussels)
+216720,27,2,0,0,78,3,Hamburger_Rathausmarkt,217,False,0.0,Q880649,square_Q174782,,,,,Hamburger Rathausmarkt
+418535,27,15,3,3,79,8,Église_Saint-Maclou_de_Rouen,227,False,0.0,Q2640697,church building_Q16970,1401.0,,,,Église Saint-Maclou de Rouen
+117443,27,26,6,6,144,9,Colonne_de_Juillet,338,False,0.0,Q269641,victory column_Q1930585,1830.0,,,,Colonne de Juillet
+46510,27,5,0,0,99,5,Festung_Königstein,1199,False,0.003,Q700562,rock castle_Q1404207|fortress_Q57831,,,,,Festung Königstein
+159679,26,5,1,1,65,8,Neue_Wache,276,False,0.004,Q152341,guardhouse_Q2914427|memorial_Q5003624,1818.0,,,1816:proposal|1818:construction|1818:end of construction|1931:building modification,Neue Wache
+160684,26,0,17,17,300,4,Abraham_Lincoln_seated_at_the_Lincoln_Memorial,602,False,0.003,Q4669005,statue_Q179700|tourist attraction_Q570116|tourist destination_Q1200957|memorial_Q5003624,1920.0,,,,Abraham Lincoln seated at the Lincoln Memorial
+417888,26,19,6,6,77,8,Church_of_St._Casimir_in_Vilnius,220,False,0.0,Q1539380,church building_Q16970,1604.0,,,,Church of St. Casimir in Vilnius
+255805,26,11,0,0,63,3,Abdijkerk_Thorn,308,False,0.0,,,,,,,Abdijkerk Thorn
+87567,26,21,10,10,623,8,Saint_Isaac's_Cathedral,2162,False,0.0,Q215423,Eastern Orthodox church building_Q2031836|Museums_Q33506,1818.0,,1858.0,,Saint Isaac's Cathedral
+27793,26,12,4,4,71,5,Lunds_domkyrka,1417,False,0.0,Q1236689,Lutheran cathedral_Q56242235,1200.0,,,1234:church fire,Lunds domkyrka
+195309,26,5,0,0,69,7,Teatro_alla_Scala,501,False,0.0,Q5471,opera house_Q153562|Italian theater_Q18225059|tourist attraction_Q570116|theatre_Q24354|architectural ensemble_Q1497375,1778.0,,1778.0,1943:conflagration|2000:architectural reconstruction|:season premiere at La Scala,Teatro alla Scala
+126767,25,20,0,0,521,8,Stonehenge,1307,False,0.0,Q39671,tourist attraction_Q570116|cromlech_Q935773|stone circle_Q1935728|monument_Q4989906|archaeological site_Q839954|history museum_Q16735822|henge_Q1035294,-3000.0,-1399.0,,:Guinness World Records,Stonehenge
+113677,25,22,2,2,199,5,Alcázar_of_Seville,2158,False,0.0,Q498261,alcázar_Q613611|palace_Q16560|hydraulic structure_Q2466889|grave_Q173387|monument_Q4989906|alcázar_Q613611,1364.0,,,,Alcázar of Seville
+261113,25,12,5,5,474,6,Piccadilly_Circus,989,False,0.0,Q215255,road junction_Q1788454|tourist attraction_Q570116,1819.0,,,,Piccadilly Circus
+207002,25,23,0,0,92,7,Temple_of_Hephaestus_in_Athens,518,False,0.015,Q756824,ancient Greek temple_Q267596|archaeological site_Q839954,-500.0,,,-448:construction,Temple of Hephaestus in Athens
+216675,25,15,0,0,70,7,Piazza_del_Popolo_(Rome),441,False,0.016,Q824997,square_Q174782,1818.0,,,,Piazza del Popolo (Rome)
+195328,25,22,10,10,230,8,Vienna_State_Opera,687,False,0.0,Q209937,opera house_Q153562,1869.0,,1869.0,1990:architectural reconstruction|1945:conflagration|1950:architectural reconstruction,Vienna State Opera
+177777,25,22,1,1,266,9,Windsor_Castle,1080,False,0.001,Q42646,royal palace_Q53536964|English country house_Q1343246|castle_Q23413|palace_Q16560|tourist attraction_Q570116|house museum_Q2087181,1070.0,,,1070:construction|1992:conflagration,Windsor Castle
+85353,24,14,0,0,164,7,Moulin_Rouge,365,False,0.0,Q151030,cabaret_Q131183|music venue_Q8719053|tourist attraction_Q570116,1889.0,,1889.0,,Moulin Rouge
+231183,24,24,0,0,123,6,Minnesota_State_Capitol,753,False,0.0,Q1789816,capitol building_Q3284499|Museums_Q33506,1905.0,,,,Minnesota State Capitol
+103647,24,15,0,0,136,7,Imam_Reza_Shrine,1543,False,0.0,Q1791841,Imamzadehs_Q136868|mausoleum_Q162875|architectural ensemble_Q1497375|cultural property_Q2065736|architectural landmark_Q2319498,1418.0,,,,Imam Reza Shrine
+25871,24,24,2,2,108,5,Mainz_Cathedral,511,False,0.0,Q666960,Catholic cathedral_Q56242215|Imperial Cathedral_Q678552,901.0,,,,Mainz Cathedral
+218652,24,18,0,0,81,10,Kongens_Nytorv,471,False,0.0,Q1589941,square_Q174782|street_Q79007,,,,,Kongens Nytorv
+28191,23,20,0,0,98,6,Basilique_Saint-Nazaire_de_Carcassonne,409,False,0.0,Q1841842,church building_Q16970|minor basilica_Q120560,1100.0,,,,Basilique Saint-Nazaire de Carcassonne
+177810,23,23,2,2,95,3,Schloss_Linderhof,193,False,0.0,Q162052,palace_Q16560|Museums_Q33506,1870.0,,,,Schloss Linderhof
+216020,23,14,2,2,133,6,Herald_Square,683,False,0.003,Q109982,square_Q174782,,,,,Herald Square
+189082,23,4,0,0,127,5,Altes_Rathaus_(Munich),311,False,0.016,Q439458,rathaus_Q543654,1480.0,,,1470:start of construction|1953:reconstruction,Altes Rathaus (Munich)
+24884,23,17,0,0,200,6,Ljubljana_Cathedral,712,False,0.0,Q1236564,cathedral_Q2977,1706.0,,,,Ljubljana Cathedral
+25666,23,23,5,5,108,2,Cathédrale_Saint-Pierre_de_Nantes,865,False,0.0,Q1423005,Catholic cathedral_Q56242215,1434.0,,,2020:2020 fire at St. Peter and St. Paul of Nantes|1972:conflagration,Cathédrale Saint-Pierre de Nantes
+293656,23,0,2,2,127,2,St._Nikolaikirche_(Potsdam),439,False,0.0,Q573737,church building_Q16970,1900.0,1945.0,,,St. Nikolaikirche (Potsdam)
+119606,23,12,4,4,119,3,Kyffhäuserdenkmal,474,False,0.0,Q573639,sculpture_Q860861|monument_Q4989906|Kaiser William monuments_Q1721546,1890.0,,,,Kyffhäuserdenkmal
+212154,22,22,0,0,68,5,Zōjō-ji,357,False,0.0,Q249139,Buddhist temple_Q5393308,1393.0,,,:conflagration|1598:relocation|1909:conflagration|1873:conflagration,Zōjō-ji
+217247,22,12,0,0,95,6,Praça_dos_Restauradores,185,False,0.0,Q959567,square_Q174782|building_Q41176,,,,,Praça dos Restauradores
+186246,22,19,2,2,217,8,Arena_(Verona),538,False,0.0,Q641556,opera house_Q153562|Roman amphitheatre_Q7362268|archaeological site_Q839954|theatre_Q24354|tourist attraction_Q570116|ancient Roman structure_Q14752696|archaeological artifact museum_Q112132548|historical civil building museum_Q112132522,30.0,,,,Arena (Verona)
+178084,22,15,0,0,105,1,Niasviž_Castle_Complex,1039,False,0.0,Q719422,palace_Q16560|castle_Q23413|fortress_Q57831,1583.0,,,,Niasviž Castle Complex
+407553,22,4,0,0,86,6,Nikolaikirche_(Leipzig),350,False,0.043,Q694286,simultaneum_Q1639354|church building_Q16970,1513.0,,,,Nikolaikirche (Leipzig)
+128971,22,0,12,12,66,2,Neues_Bachdenkmal,149,False,0.114,Q1980313,monument_Q4989906,1908.0,,,,Neues Bachdenkmal
+126569,22,15,16,9,107,9,The_Bronze_Horseman_(Saint_Petersburg),330,False,0.0,Q672444,monumental sculpture_Q3476533,1768.0,,,,The Bronze Horseman (Saint Petersburg)
+208,22,15,6,6,523,8,Arch_of_Constantine_(Rome),844,False,0.007,Q5786,triumphal arch_Q143912|archaeological site_Q839954|real property_Q684740,,,315.0,312:start of construction,Arch of Constantine (Rome)
+2515,22,9,3,3,272,6,Kapellbrücke,493,False,0.0,Q25225,wooden bridge_Q428759|footbridge_Q1068842|covered bridge_Q1825472,,,1360.0,:Lucerne Kapellbrücke fire,Kapellbrücke
+25053,22,21,0,0,267,8,York_Minster,2571,False,0.0,Q252575,church building_Q16970|cathedral_Q2977,1220.0,,,,York Minster
+264852,22,18,2,2,74,8,Château_de_Chillon,250,False,0.012,Q372647,water castle_Q615810|château_Q751876,1160.0,,,2013:architectural reconstruction|1896:architectural reconstruction,Château de Chillon
+25828,22,7,2,0,310,6,Salzburger_Dom,1211,False,0.0,Q258908,Catholic cathedral_Q56242215|Catholic parish church_Q55876909|historic site_Q1081138,701.0,,,,Salzburger Dom
+261043,22,5,0,0,84,4,Busan,3514,False,0.0,Q16520,port settlement_Q2264924|metropolitan city of South Korea_Q482821|million city_Q1637706|Q50330360_Q50330360|city_Q515|tourist attraction_Q570116|metropolis_Q200250,,,,1592:Battle of Dadaejin,Busan
+211496,22,20,0,0,86,7,Temple_of_Hercules_(Rome),182,False,0.0,Q576929,Roman temple_Q867143|ancient Roman structure_Q14752696|temple_Q44539,,,,,Temple of Hercules (Rome)
+25893,22,20,0,0,84,5,Cathédrale_Saint-Front_de_Périgueux,375,False,0.0,Q1736213,Catholic cathedral_Q56242215,,,,,Cathédrale Saint-Front de Périgueux
+229392,21,17,0,0,809,6,Edinburgh_Castle,2929,False,0.001,Q212065,castle_Q23413|Museums_Q33506|archaeological site_Q839954|tourist attraction_Q570116,1200.0,,,,Edinburgh Castle
+194576,21,16,17,17,317,7,Brussels_town_hall,646,False,0.0,Q1255327,former town hall_Q65177565,,,,1706:architectural reconstruction|1695:damage|1401:construction|1840:restoration|1444:expansion,Brussels town hall
+174756,21,12,0,0,280,7,Sultan_Ahmed_I_Mosque,1398,False,0.062,Q80541,mosque_Q32815|tourist attraction_Q570116,1609.0,,1616.0,,Sultan Ahmed I Mosque
+128040,21,18,6,6,278,7,Scott_Monument,608,False,0.0,Q2502213,monument_Q4989906,1840.0,,,,Scott Monument
+29,21,20,0,0,69,6,Porte_de_Mars,178,False,0.0,Q1243526,triumphal arch_Q143912,,,,,Porte de Mars
+206984,21,16,0,0,94,6,Temple_of_Athena_Nike_(Athens),245,False,0.078,Q384813,ancient Greek temple_Q267596|archaeological site_Q839954|temple_Q44539,-425.0,,,,Temple of Athena Nike (Athens)
+177784,21,16,2,0,83,7,Uffizi,973,False,0.0,Q51252,palace_Q16560|museum building_Q24699794|art museum_Q207694,1560.0,,1581.0,1560:start of construction,Uffizi
+25867,21,21,4,2,118,4,Cathédrale_Saint-André_de_Bordeaux,778,False,0.0,Q656738,Catholic cathedral_Q56242215,1001.0,,,,Cathédrale Saint-André de Bordeaux
+192092,21,11,8,8,61,6,Town_hall_in_Wernigerode,132,False,0.0,Q25388869,rathaus_Q543654,,,,,Town hall in Wernigerode
+174817,20,20,0,0,85,2,Hassan_Tower,193,False,0.0,Q579331,mosque_Q32815|minaret_Q48356,1190.0,,,,Hassan Tower
+185007,20,14,0,0,121,11,Quirinal_Palace,1295,False,0.0,Q223079,palazzo_Q2651004|city palace_Q15848826,1574.0,,,,Quirinal Palace
+260596,20,18,0,0,116,7,The_Alamo,351,False,0.011,Q2636724,mission station_Q1564373|fortification_Q57821|tourist attraction_Q570116|building_Q41176,1718.0,,,,The Alamo
+2643,20,19,7,7,465,7,Ponte_Sant'Angelo_(Rome),828,False,0.048,Q870476,deck arch bridge_Q14276458|footbridge_Q1068842|stone bridge_Q3397526|road bridge_Q537127|Roman bridge_Q1223230,,,,,Ponte Sant'Angelo (Rome)
+35696,20,2,0,0,92,2,Rock_of_Cashel,652,False,0.0,,,,,,,Rock of Cashel
+128018,20,6,0,0,366,3,Palau_Nacional_(Barcelona),660,False,0.009,Q2341107,palace_Q16560,1926.0,,,,Palau Nacional (Barcelona)
+126805,20,12,3,3,714,3,Parc_Güell,2477,False,0.024,Q212867,sculpture garden_Q1759852|park_Q22698|tourist destination_Q1200957|monument_Q4989906,,,1926.0,1900:construction,Parc Güell
+117544,20,16,4,4,330,5,Column_of_Alexander_I,504,False,0.0,Q907366,victory column_Q1930585|tourist attraction_Q570116,1834.0,,,1834:opening,Column of Alexander I
+126565,20,0,5,5,168,2,Soviet_War_Memorial_(Treptower_Park),716,False,0.0,Q48441,memorial_Q5003624|military cemetery_Q1241568|monumental sculpture_Q3476533|Soviet war cemeteries in Germany_Q2305029,1949.0,,,,Soviet War Memorial (Treptower Park)
+177786,20,19,0,0,77,3,"Royal_Pavilion,_Brighton",465,False,0.0,Q62364,palace_Q16560|house museum_Q2087181|English country house_Q1343246|local authority museum_Q115154345,1787.0,,,1787:construction,"Royal Pavilion, Brighton"
+247291,20,18,1,1,87,8,Camposanto_(Pisa),788,False,0.001,Q1031614,cemetery_Q39614|Museums_Q33506|religious museum_Q92755865,1277.0,,,,Camposanto (Pisa)
+261181,19,18,1,1,238,5,Caernarfon_Castle,520,False,0.0,Q275128,castle_Q23413|archaeological site_Q839954|tourist attraction_Q570116,1283.0,,,,Caernarfon Castle
+261111,19,12,0,0,152,5,Table_Mountain,1711,False,0.0,Q213360,mountain_Q8502|tourist attraction_Q570116,,,,1503:first ascent,Table Mountain
+25298,19,11,6,2,371,8,Cathedral_(Pisa),1241,False,0.071,Q1754247,cathedral_Q2977|church building_Q16970|Museums_Q33506|religious museum_Q92755865,1064.0,,,,Cathedral (Pisa)
+195312,19,9,8,8,97,7,Hungarian_State_Opera_House,291,False,0.003,Q36833,opera house_Q153562,1884.0,,1884.0,1964:architectural reconstruction|1984:architectural reconstruction|1895:architectural reconstruction|1912:architectural reconstruction,Hungarian State Opera House
+25240,19,19,8,8,92,5,Cathedral_(Palermo),213,False,0.0,Q1478407,cathedral_Q2977,1185.0,,,,Cathedral (Palermo)
+217311,19,3,1,1,269,5,Castle_square_in_Warsaw,538,False,0.0,Q1092468,square_Q174782,,,,,Castle square in Warsaw
+31078,19,12,4,4,91,9,Cluj-Napoca_Saint_Michael_Church,211,False,0.0,Q923595,Catholic church building_Q1088552,1487.0,,,,Cluj-Napoca Saint Michael Church
+58389,19,15,5,3,282,8,Baptistry_(Pisa),736,False,0.004,,,,,,,Baptistry (Pisa)
+407535,19,15,1,1,195,7,Fraumünster,793,False,0.0,Q690944,church building_Q16970,853.0,1524.0,,,Fraumünster
+230663,19,5,1,1,98,7,Schloss_Weimar,424,False,0.0,Q878253,château_Q751876|art museum_Q207694|Museums_Q33506,,,,,Schloss Weimar
+216330,19,19,0,0,96,6,"Graben,_Vienna",586,False,0.0,Q699937,square_Q174782|street_Q79007,,,,,"Graben, Vienna"
+212127,18,12,0,0,101,7,Mahabodhi_Temple,616,False,0.0,Q4513,Buddhist temple_Q5393308,,,,,Mahabodhi Temple
+216732,18,7,0,0,75,4,Deák_Ferenc_tér,472,False,0.0,Q904825,square_Q174782,,,,,Deák Ferenc tér
+186279,18,17,0,0,135,7,Ancient_Greek-Roman_theatre_(Taormina),410,False,0.0,Q747484,Greek theatre_Q2860319|theatre_Q24354|archaeological park_Q3363945|museum for an artifact of industrial archaeology_Q112132573|historical civil building museum_Q112132522,,,301.0,,Ancient Greek-Roman theatre (Taormina)
+25832,18,18,2,2,278,5,Cathedral_(Siena),2384,False,0.0,Q282554,domus_Q16966|Catholic cathedral_Q56242215|unfinished building_Q1570262,1196.0,,,,Cathedral (Siena)
+275250,18,10,0,0,69,9,Isartor,257,False,0.004,Q260660,gate tower_Q685204,1337.0,,,1833:restoration,Isartor
+263056,18,18,0,0,132,3,Rievaulx_Abbey,452,False,0.0,Q1247496,abbey_Q160742|history museum_Q16735822,1132.0,1538.0,,,Rievaulx Abbey
+91688,18,6,0,0,110,4,Villa_d'Este_(Tivoli),981,False,0.001,Q746063,Giardino all'italiana_Q12781|villa_Q3950|Fountains_Q483453|palazzo museum_Q112132542|historical park museum_Q112132527|Italian national museum_Q3867560|religious museum_Q92755865,,,,,Villa d'Este (Tivoli)
+207003,18,13,3,3,353,10,Temple_of_Zeus_in_Athens,613,False,0.046,Q1123019,ancient Greek temple_Q267596|temple_Q44539|archaeological site_Q839954|ruins_Q109607,,,,,Temple of Zeus in Athens
+565,18,18,0,0,73,4,Pont-Neuf_de_Toulouse,243,False,0.0,Q1460090,deck arch bridge_Q14276458|stone bridge_Q3397526|road bridge_Q537127|bridge_Q12280,1632.0,,1659.0,,Pont-Neuf de Toulouse
+126907,18,14,0,0,71,3,Monestir_de_Pedralbes,404,False,0.0,Q1321526,monastery_Q44613,1326.0,,,,Monestir de Pedralbes
+142240,18,17,6,6,110,6,Tomb_of_Napoleon,165,False,0.048,Q59210966,tomb_Q381885,,,,,Tomb of Napoleon
+261208,18,17,0,0,247,4,Nördlingen,3745,False,0.0,Q489902,Greater district town_Q448801|urban municipality in Germany_Q42744322|tourist attraction_Q570116|urban district of Bavaria_Q85631896,,,,,Nördlingen
+27950,18,18,0,0,152,4,Exeter_Cathedral,951,False,0.0,Q1131208,Anglican or Episcopal cathedral_Q56242250,1275.0,,,,Exeter Cathedral
+143198,17,0,0,0,199,2,Soviet_Cenotaph_in_Berlin-Tiergarten,497,False,0.016,Q32660126,cemetery_Q39614|military museum_Q2772772|monument_Q4989906|tourist attraction_Q570116,1945.0,,,1945:opening ceremony,Soviet Cenotaph in Berlin-Tiergarten
+411340,17,11,1,1,248,5,Annunciation_Church_(Ljubljana),485,False,0.0,Q1785618,parish church_Q317557,1660.0,,,,Annunciation Church (Ljubljana)
+27928,17,15,2,2,135,6,Ely_Cathedral,1118,False,0.0,Q579004,Anglican or Episcopal cathedral_Q56242250,1083.0,,,,Ely Cathedral
+178555,17,11,0,0,207,4,Palácio_de_São_Bento,553,False,0.0,Q1464499,palace_Q16560|monastery_Q44613|government building_Q16831714|cultural heritage_Q210272,1938.0,,,1598:start of construction,Palácio de São Bento
+25820,17,15,3,0,136,4,Basilique_Saint-Denis,688,False,0.001,Q184407,minor basilica_Q120560|Catholic cathedral_Q56242215,1101.0,,,,Basilique Saint-Denis
+174943,17,14,0,0,256,4,Zitouna_Mosque,498,False,0.0,Q1291779,mosque_Q32815,698.0,,,:reconstruction,Zitouna Mosque
+229834,17,17,3,3,134,3,Château_des_ducs_de_Bretagne_(Nantes),337,False,0.0,Q1289258,Museums_Q33506|castle_Q23413|château_Q751876,1207.0,,,,Château des ducs de Bretagne (Nantes)
+407594,17,12,4,4,73,7,"Trinity_Church,_Boston",243,False,0.0,Q901259,church building_Q16970,1877.0,,,,"Trinity Church, Boston"
+417128,17,5,3,3,127,4,St._Marienkirche_(Berlin-Mitte),405,False,0.02,Q679101,church building_Q16970,1380.0,,,,St. Marienkirche (Berlin-Mitte)
+216354,17,12,10,2,111,7,Piazza_dei_Miracoli_(Pisa),317,False,0.161,Q750245,square_Q174782,,,,,Piazza dei Miracoli (Pisa)
+218832,17,11,0,0,60,6,Wolności_Square_in_Łódź,204,False,0.0,Q4575342,square_Q174782,,,,,Wolności Square in Łódź
+185010,17,8,2,1,306,7,Palazzo_Vecchio,1571,False,0.027,Q271928,palazzo_Q2651004|art collection_Q7328910|tourist attraction_Q570116|Museums_Q33506|art museum_Q207694|town hall_Q25550691,1299.0,,,1299:construction,Palazzo Vecchio
+189636,17,17,0,0,250,1,San_Francisco_City_Hall,581,False,0.002,Q1093944,rathaus_Q543654,1915.0,,,,San Francisco City Hall
+212159,17,12,0,0,205,7,Kinkaku-ji,780,False,0.0,Q270983,Japanese garden_Q15835|Buddhist temple_Q5393308,1397.0,,,1950:conflagration|1955:architectural reconstruction|1987:renovation|2000:renovation,Kinkaku-ji
+24915,17,15,9,7,214,8,San_Lorenzo_(Genoa),699,False,0.0,Q1306549,cathedral_Q2977,1098.0,,,,San Lorenzo (Genoa)
+13366,16,15,0,0,101,7,Pont_Saint-Bénézet,301,False,0.0,Q284444,arch bridge_Q158438|stone bridge_Q3397526,1177.0,,1185.0,,Pont Saint-Bénézet
+311918,16,10,0,0,358,7,Grossmünster,932,False,0.0,Q684948,architectural structure_Q811979|protestant church building_Q56242063,1201.0,,,,Grossmünster
+30915,16,8,1,1,100,5,Basilica_of_Saint_Paul_Outside_the_Walls,1142,False,0.0,Q231699,major basilica_Q124936|papal basilica_Q2713379|parish church_Q317557|ecclesiastical district_Q1492823|patriarchal basilica_Q15487029|abbey church_Q334383,386.0,,,1823:conflagration|1990:UNESCO World Heritage Site record modification,Basilica of Saint Paul Outside the Walls
+90511,16,16,12,12,69,6,Fontaine_Médicis,137,False,0.109,Q3076041,Fountains_Q483453,,,,,Fontaine Médicis
+25903,16,11,3,0,73,4,Basilique-cathédrale_Notre-Dame_de_Québec,286,False,0.0,Q2002465,Catholic cathedral_Q56242215|minor basilica_Q120560|church building_Q16970,1930.0,,,1744:expansion|1684:expansion|1923:restoration|1647:construction|1768:restoration|2022:Visit by Pope Francis to Canada|1922:conflagration|1843:renovation|1984:papal visit|1759:conflagration,Basilique-cathédrale Notre-Dame de Québec
+263062,16,16,9,9,273,3,Whitby_Abbey,560,False,0.0,Q1469493,abbey_Q160742|history museum_Q16735822,657.0,1538.0,,,Whitby Abbey
+28097,16,13,6,6,172,5,Basilique_Notre-Dame_de_la_Garde,566,False,0.002,Q975925,church building_Q16970|minor basilica_Q120560,1853.0,,1864.0,,Basilique Notre-Dame de la Garde
+113222,16,10,1,0,336,6,Akbar's_Tomb,1258,False,0.0,Q416646,mausoleum_Q162875,1604.0,,,,Akbar's Tomb
+265514,16,11,8,7,335,8,Musamman_Burj_(Agra_Fort),540,False,0.035,Q6940101,tower_Q12518,,,,,Musamman Burj (Agra Fort)
+25659,16,16,4,3,229,5,Cathédrale_Sainte-Croix_d'Orléans,666,False,0.0,Q1366553,Catholic cathedral_Q56242215,1601.0,1568.0,,:World War II,Cathédrale Sainte-Croix d'Orléans
+189628,16,12,11,11,100,7,Town_hall_of_Leuven,193,False,0.0,Q940882,rathaus_Q543654,1439.0,,1469.0,,Town hall of Leuven
+66028,16,8,1,1,400,5,Château_Frontenac,751,False,0.0,Q745964,hotel_Q27686|hotel building_Q63099748,1893.0,,1893.0,,Château Frontenac
+215494,16,2,1,0,372,3,Jasna_Góra,1638,True,0.0,Q573920,monastery_Q44613|sanctuary_Q21850178|architectural ensemble_Q1497375|fortress_Q57831,1382.0,,,,Jasna Góra
+190045,16,8,1,1,2388,8,Old_Town_Hall_(Prague),7444,False,0.049,Q2332231,rathaus_Q543654|Museums_Q33506,,,,,Old Town Hall (Prague)
+229609,16,15,0,0,271,5,Galata_Tower,853,False,0.026,Q91274,tower_Q12518|tourist attraction_Q570116|building_Q41176|Museums_Q33506,1349.0,,,,Galata Tower
+25799,16,15,0,0,466,3,Mosque-Cathedral_of_Córdoba,3024,False,0.0,Q33200,secularized mosque_Q96440023|Catholic cathedral_Q56242215|congregational mosque_Q1454820,786.0,,,1236:consecration,Mosque-Cathedral of Córdoba
+187934,16,16,3,3,70,4,Roman_Theatre_of_Orange,234,False,0.0,Q958961,Roman theatre_Q19757|archaeological site_Q839954,-100.0,,50.0,,Roman Theatre of Orange
+196091,16,16,3,3,68,4,Tribunal_de_Commerce_(Paris),143,False,0.091,Q3538874,courthouse_Q1137809|Tribunal de commerce_Q3538873,1865.0,,,,Tribunal de Commerce (Paris)
+197709,16,8,2,2,202,8,Centre_Block,511,False,0.0,Q5062237,parliament building_Q7138926,1927.0,,,,Centre Block
+175167,16,5,1,1,74,6,Al_Jazar_Mosque,380,False,0.0,Q2855200,mosque_Q32815,1781.0,,1782.0,:conservation and restoration of immovable cultural property,Al Jazar Mosque
+25813,16,7,0,0,136,9,Frauenkirche_(Munich),959,False,0.042,Q167193,Catholic cathedral_Q56242215|parish church_Q317557,1401.0,,1494.0,,Frauenkirche (Munich)
+141135,15,15,2,2,121,3,"Tomb_of_Maximilian_I,_Holy_Roman_Emperor",244,False,0.0,Q18020538,tomb_Q381885,1510.0,,,,"Tomb of Maximilian I, Holy Roman Emperor"
+174764,15,15,1,1,137,5,Süleymaniye_Mosque,605,False,0.007,Q178643,mosque_Q32815|tourist attraction_Q570116,1550.0,,,,Süleymaniye Mosque
+215874,15,13,0,0,72,6,Puerta_del_Sol,736,False,0.0,Q427163,square_Q174782,,,,,Puerta del Sol
+229631,15,9,0,0,139,9,Charlottenburg_Palace,879,False,0.0,Q154996,château_Q751876|summer residence_Q1686006|Museums_Q33506,1791.0,,,1695:start of construction|:post-war reconstruction,Charlottenburg Palace
+25216,15,15,4,4,61,5,Cathédrale_Saint-Étienne_de_Toulouse,290,False,0.0,Q2737833,Catholic cathedral_Q56242215|cathedral_Q2977,,,,,Cathédrale Saint-Étienne de Toulouse
+217330,15,12,4,4,599,5,Palace_Square,872,False,0.0,Q1132624,square_Q174782|architectural ensemble_Q1497375,,,,,Palace Square
+229435,15,2,0,0,65,3,Schloss_Weikersheim,589,False,0.0,Q504517,château_Q751876|residence_Q699405|Museums_Q33506,,,,,Schloss Weikersheim
+174803,15,7,2,2,138,5,Al-Qibli_Chapel,411,False,0.046,Q425281,mosque_Q32815,,,,,Al-Qibli Chapel
+25793,15,12,0,0,571,7,St._Vitus_Cathedral,2351,False,0.056,Q5949,Catholic cathedral_Q56242215|church building_Q16970,1344.0,,1929.0,1929:church consecration|1386:church consecration,St. Vitus Cathedral
+197621,15,7,4,4,322,6,Austrian_Parliament_Building,768,False,0.0,Q702121,parliament building_Q7138926,1883.0,,,2017:redevelopment|1874:start of construction,Austrian Parliament Building
+261100,15,0,0,0,155,2,Downing_Street,1131,False,0.003,Q192687,street_Q79007|tourist attraction_Q570116,1680.0,,,,Downing Street
+27328,15,12,8,8,461,5,Kazan_Cathedral,915,False,0.0,Q404571,Eastern Orthodox cathedral_Q56242225|tourist attraction_Q570116|architectural landmark_Q2319498,1801.0,,1811.0,,Kazan Cathedral
+27961,15,4,0,0,175,4,"St_John's_Cathedral,_Brisbane",962,False,0.0,Q1566208,Anglican or Episcopal cathedral_Q56242250,1901.0,,,,"St John's Cathedral, Brisbane"
+28427,15,15,1,1,126,4,Église_Saint-Germain-l'Auxerrois_de_Paris,585,False,0.005,Q1429394,Catholic church building_Q1088552,1220.0,,,,Église Saint-Germain-l'Auxerrois de Paris

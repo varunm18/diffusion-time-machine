@@ -50,7 +50,10 @@ def main() -> None:
         if not f.stem.isdigit():
             continue
         sid = int(f.stem)
-        dates = pd.read_parquet(f, columns=["file_key", "date_lo", "date_hi", "date_mid", "date_confidence", "medium"])
+        try:
+            dates = pd.read_parquet(f, columns=["file_key", "date_lo", "date_hi", "date_mid", "date_confidence", "medium"])
+        except Exception:               # a scene whose dating failed (empty table without these columns)
+            continue
         pf = paths.tables / "poses" / f"{sid}.parquet"
         poses = pd.read_parquet(pf, columns=["model", "file_key"]) if pf.exists() else pd.DataFrame(columns=["model", "file_key"])
         photos = dates[dates.medium == "photo"]
