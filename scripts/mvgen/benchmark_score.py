@@ -28,7 +28,10 @@ def load(path: Path) -> np.ndarray:
 
 
 def crop(image: np.ndarray, region: str) -> np.ndarray:
-    return image if region == "full" else np.ascontiguousarray(image[:, image.shape[1] // 2:])
+    if region == "full":
+        return image
+    half = image.shape[1] // 2
+    return np.ascontiguousarray(image[:, half:] if region == "right" else image[:, :half])
 
 
 def main() -> None:
@@ -36,8 +39,9 @@ def main() -> None:
     p.add_argument("--root", type=Path, required=True)
     p.add_argument("--sets", type=Path, help="default: <root>/sets.json")
     p.add_argument("--methods", nargs="+", required=True)
-    p.add_argument("--region", choices=("full", "right"), default="full",
-                   help="right: only the right half of every frame (NSC fits a target's embedding on the left half)")
+    p.add_argument("--region", choices=("full", "right", "left"), default="full",
+                   help="right: only the right half of every frame (NSC fits a target's embedding on the left half, "
+                        "so its left-half scores are not held out); left: the left half")
     args = p.parse_args()
     sets = json.loads((args.sets or args.root / "sets.json").read_text())
     device = "cuda" if torch.cuda.is_available() else "cpu"
