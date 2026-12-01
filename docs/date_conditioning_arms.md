@@ -84,7 +84,13 @@ edge (April 2019). With many places, a sharp feature at a year applies to every 
 place-specific; what is shared is slow (photography, dress, vehicles, signage, cities filling in). The learned ms1
 embedding (step 220,000) is jagged: it moves about 4 units per year against a norm of 10.5 (2015 vs 2021: cosine
 0.41), it does not order the eras (1950 vs 2000: 0.60; 2000 vs 2020: 0.12), and the features repeat (2200 reads like
-2000, 2030 like 1830/1930, both seen in our renders). Arm C:
+2000, 2030 like 1830/1930, both seen in our renders). Measured on ms1 step 220,000 (seed 0, each target's own
+appearance, `data/benchmark/date_checks/`, not in git): moving a target's date by 2 years changes the render by 4.4-5.4
+gray levels per pixel on average, about half of what 10 years does (8.5-10.4; two seeds differ by 25-30), so the
+year-scale jitter reaches the renders; and at places other than Notre-Dame the renders change more across April 2019
+(2019.0 vs 2019.6) than across the same half-year at 2017 (+1.1 ± 0.35 gray levels on the NSC benchmark's places,
++1.6 ± 0.3 on the iconic places): Notre-Dame's fire edge leaks, as small changes of detail (no scaffolding appears
+elsewhere). Arm C:
 
 - **era knots:** piecewise-linear ramps at knots every 10 years from 1840 to 2030 (clamped: dates after 2030 hold at
   the last knot, before 1840 at the first), the same MLP after them; thin decades borrow from their neighbors through
