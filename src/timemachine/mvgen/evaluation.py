@@ -1739,7 +1739,8 @@ def compare_look1(this: Mapping, others: Mapping[str, Mapping], arm: str | None 
 # ----------------------------------------------------------------------------
 def date_profile(date_state: Mapping[str, torch.Tensor], date_freqs: int, date_hidden: int, edge: float,
                  within_years: Mapping[str, tuple[float, float]], swap_years: Sequence[float],
-                 span: tuple[float, float] = (2005.0, 2023.0), spacing: float = 0.05) -> dict:
+                 span: tuple[float, float] = (2005.0, 2023.0), spacing: float = 0.05,
+                 finetune_config: Mapping[str, object] | None = None) -> dict:
     """How far the date embedding moves inside a period against across the fire, from a checkpoint's weights.
 
     ``date_state`` is a checkpoint's ``trainable["date"]`` (the ``embedding.`` entries are used). Distances are
@@ -1749,10 +1750,15 @@ def date_profile(date_state: Mapping[str, torch.Tensor], date_freqs: int, date_h
     years of the two periods (``swap_years[1:3]``, the dates of the cross-fire swap); ``within_<period>``: between
     the period's two within-period years (the dates of the within-period swap).
     """
-    from timemachine.mvgen.date import DateEmbedding
+    from timemachine.mvgen.date_arms import ArmSettings
 
     state = {key[len("embedding."):]: value for key, value in date_state.items() if key.startswith("embedding.")}
-    embedding = DateEmbedding(state["mlp.2.weight"].shape[0], date_freqs, date_hidden)
+    # The date encoding is a setting of the run, not of the weights, so it comes from the checkpoint's own
+    # finetune_config; without one (every call before the date arms) it is the Fourier encoding, and
+    # date_freqs and date_hidden are then the arguments as before.
+    settings = (ArmSettings(n_freqs=date_freqs, hidden_dim=date_hidden) if finetune_config is None
+                else ArmSettings.from_finetune_config(finetune_config))
+    embedding = settings.build(out_dim=int(state["mlp.2.weight"].shape[0]))
     embedding.load_state_dict(state)
     embedding.eval()
 

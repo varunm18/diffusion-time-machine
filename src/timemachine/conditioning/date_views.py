@@ -22,6 +22,21 @@ class DateDrawConfig(Protocol):
     date_dropout: float   # share of samples whose dates are all marked unknown
 
 
+def interval_widths(interval: torch.Tensor, cfg: object) -> torch.Tensor | None:
+    """(T,) interval widths in years, for a step that averages the date encoding over the interval.
+
+    ``None`` unless ``cfg`` has ``date_interval == "integrate"`` (MVGenMaster's ``LossConfig``; the SEVA
+    one has no such field), which is what every run before the date arms did and what a run that does
+    not ask for the integrated encoding keeps doing. A view with no date has an interval all the same,
+    and its width is returned like any other: the embedding replaces the features of an unknown date
+    whatever its width, so nothing here needs to know which views are dated.
+    """
+    if getattr(cfg, "date_interval", "draw") != "integrate":
+        return None
+    width = (interval[:, 1] - interval[:, 0]).float()
+    return width.clamp_min(0.0)         # a table with hi == lo is a date known exactly, not an error
+
+
 def shown_dates(valid: torch.Tensor, is_input: torch.Tensor, date_views: str) -> torch.Tensor:
     """Validity after hiding the references' dates when only targets see theirs."""
     return valid & ~is_input if date_views == "targets" else valid

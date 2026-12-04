@@ -198,6 +198,11 @@ ADDED_FIELDS = {"init_from": None, "loss.region_weight": 1.0, "sampling.balance_
                 # experiment look1 (2026-11-24): the look code, the hold-out by component, the probes' new variants
                 "lr_look": 1e-4, "probe_within": False, "within_years": None, "heldout_probe_keys": None,
                 "finetune.look": False, "finetune.look_hidden": 512, "finetune.look_injection": "temb",
+                # the date arms (2026-12-04): the date encoding and what a step does with the interval. The
+                # defaults are what every run so far trained with, so a run saved before them resumes.
+                "finetune.date_encoding": "fourier", "finetune.date_knot_spacing": 10.0,
+                "finetune.date_knot_first": 1840.0, "finetune.date_knot_last": 2030.0,
+                "finetune.date_knot_basis": "hat", "loss.date_interval": "draw",
                 "loss.look_dropout": 0.5, "loss.look_class_unspecified": 0.3, "loss.medium_grey": 0.0,
                 "loss.medium_toned": 0.0, "holdout.by": "view", "holdout.max_unit": 12, "holdout.side_share": 0.05,
                 "holdout.unit_periods": [0]}

@@ -149,8 +149,17 @@ Before the full runs, a gate per arm on one GPU: the zero-initialized model repr
 
 ## Implementation order
 
-1. Arm C's encoding (era knots, integrated over the interval) behind `--date-encoding {fourier,knots}`, with tests:
-   clamping outside 1840-2030, an exact date equals the point encoding, a wide interval smooths it.
+1. ~~Arm C's encoding (era knots, integrated over the interval) behind `--date-encoding {fourier,knots}`, with tests:
+   clamping outside 1840-2030, an exact date equals the point encoding, a wide interval smooths it.~~
+   **Done 2026-12-04** (`docs/date_encoding.md`). Two changes to this plan, both to make the comparison
+   sharper rather than to change the arm: the interval averaging is its own flag (`--date-interval
+   {draw,integrate}`) and not part of the encoding, so a run can tell which of the two factors did the
+   work; and the knot basis is a choice (`--date-knot-basis {hat,ramp}`), because the two bases are one
+   fixed linear map apart and so can compute the same functions, while the gradient geometry they give
+   the MLP is quite different (a tent date reaches 2 knots, a ramp date every knot before it). The arm's
+   starting checkpoint is written by `scripts/mvgen/fork_date_arm.py`, since a new encoding changes the
+   date MLP's input width and cannot be resumed into; measurement 6 below is
+   `scripts/mvgen/date_encoding_report.py`, which also reproduces the ms1 numbers quoted above.
 2. Arm A: the attention-processor patch (view-pair bias via extra channels) and the prior FiLM, behind flags in
    `timemachine.mvgen.model` (`--date-attn-bias`, `--date-prior-film`); tests: zero bias at init, the bias reaches the
    right view pairs, the unknown-date path.

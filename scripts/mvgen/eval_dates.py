@@ -427,12 +427,14 @@ def run_date_profile(run_dir: Path, ckpt: dict, plan, swap_years: Sequence[float
         state = torch.load(path, map_location="cpu", weights_only=False)
         config = state["finetune_config"]
         profile[str(state["step"])] = date_profile(state["trainable"]["date"], config["date_freqs"],
-                                                   config["date_hidden"], edge, plan.within_years, swap_years)
+                                                   config["date_hidden"], edge, plan.within_years, swap_years,
+                                                   finetune_config=config)
     if ckpt:
         config = ckpt["finetune_config"]
         state = ckpt["raw_trainable" if ckpt.get("weights") == "raw" and "raw_trainable" in ckpt else "trainable"]
         profile[f"{ckpt['step']} ({ckpt.get('weights')}, evaluated)"] = date_profile(
-            state["date"], config["date_freqs"], config["date_hidden"], edge, plan.within_years, swap_years)
+            state["date"], config["date_freqs"], config["date_hidden"], edge, plan.within_years, swap_years,
+            finetune_config=config)
     return profile
 
 

@@ -76,6 +76,7 @@ from timemachine.mvgen.probes import parse_render_date, read_keys_file, read_row
 from timemachine.mvgen.step import CROSS_DATE_PIXELS, PRECISIONS, LossConfig
 from timemachine.mvgen.trainer import LR_SCHEDULES, TrainConfig, Trainer, checkpoint_to_resume, parse_scale
 from timemachine.conditioning.date_views import DATE_VIEWS
+from timemachine.conditioning.era_encoding import DATE_ENCODINGS, DATE_INTERVALS, KNOT_BASES
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -120,8 +121,22 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
     adapters = p.add_argument_group("what trains")
     adapters.add_argument("--no-date", action="store_true", help="no date embedding (a LoRA-only control)")
-    adapters.add_argument("--date-freqs", type=int, default=FinetuneConfig.date_freqs)
+    adapters.add_argument("--date-freqs", type=int, default=FinetuneConfig.date_freqs,
+                          help="Fourier octaves of the date (--date-encoding fourier): periods of 200 / 2^k years")
     adapters.add_argument("--date-hidden", type=int, default=FinetuneConfig.date_hidden)
+    adapters.add_argument("--date-encoding", choices=DATE_ENCODINGS, default=FinetuneConfig.date_encoding,
+                          help="how a year reaches the date MLP (docs/date_encoding.md). fourier: the octaves "
+                               "every run so far used; knots: piecewise-linear ramps at era knots, which cannot "
+                               "change faster than their spacing and cannot alias one era onto another")
+    adapters.add_argument("--date-knot-spacing", type=float, default=FinetuneConfig.date_knot_spacing,
+                          help="years between era knots (--date-encoding knots)")
+    adapters.add_argument("--date-knot-first", type=float, default=FinetuneConfig.date_knot_first,
+                          help="first era knot; dates before it hold at it")
+    adapters.add_argument("--date-knot-last", type=float, default=FinetuneConfig.date_knot_last,
+                          help="last era knot; dates after it hold at it")
+    adapters.add_argument("--date-knot-basis", choices=KNOT_BASES, default=FinetuneConfig.date_knot_basis,
+                          help="hat: two knots per date, so a date's gradient is local; ramp: the knots up to "
+                               "the date, so the code is ordered in time. One fixed linear map apart")
     adapters.add_argument("--lora-rank", type=int, default=FinetuneConfig.lora_rank, help="0: the date embedding only")
     adapters.add_argument("--lora-alpha", type=float, default=FinetuneConfig.lora_alpha, help="default: the rank")
     adapters.add_argument("--lora-targets", nargs="+", default=list(DEFAULT_LORA_TARGETS))
@@ -144,6 +159,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     loss.add_argument("--prior-dropout", type=float, default=LossConfig.prior_dropout)
     loss.add_argument("--prior-view-dropout", type=float, default=LossConfig.prior_view_dropout)
     loss.add_argument("--no-date-jitter", action="store_true", help="use the midpoint of each view's date interval")
+    loss.add_argument("--date-interval", choices=DATE_INTERVALS, default=LossConfig.date_interval,
+                      help="draw: a year inside each view's date interval, as every run so far; integrate: the "
+                           "date encoding averaged over the whole interval, so a view dated to a decade arrives "
+                           "coarse and one dated to the day arrives sharp (--no-date-jitter is then not read)")
     loss.add_argument("--date-views", choices=DATE_VIEWS, default=LossConfig.date_views,
                       help="targets: the references' dates are always unknown")
     loss.add_argument("--class-label", type=int, default=LossConfig.class_label,
@@ -286,12 +305,16 @@ def build_config(args: argparse.Namespace) -> TrainConfig:
         loss=LossConfig(
             date_dropout=args.date_dropout, camera_dropout=args.camera_dropout, prior_dropout=args.prior_dropout,
             prior_view_dropout=args.prior_view_dropout, date_jitter=not args.no_date_jitter,
-            date_views=args.date_views, class_label=args.class_label, cross_date_pixels=args.cross_date_pixels,
+            date_views=args.date_views, date_interval=args.date_interval,
+            class_label=args.class_label, cross_date_pixels=args.cross_date_pixels,
             cross_date_gap=args.cross_date_gap, precision=args.precision, region_weight=args.region_weight,
             look_dropout=args.look_dropout, look_class_unspecified=args.look_class_unspecified,
             medium_grey=args.medium_grey, medium_toned=args.medium_toned),
         finetune=FinetuneConfig(
-            date=not args.no_date, date_freqs=args.date_freqs, date_hidden=args.date_hidden, lora_rank=args.lora_rank,
+            date=not args.no_date, date_freqs=args.date_freqs, date_hidden=args.date_hidden,
+            date_encoding=args.date_encoding, date_knot_spacing=args.date_knot_spacing,
+            date_knot_first=args.date_knot_first, date_knot_last=args.date_knot_last,
+            date_knot_basis=args.date_knot_basis, lora_rank=args.lora_rank,
             lora_alpha=args.lora_alpha, lora_targets=tuple(args.lora_targets),
             grad_checkpointing=not args.no_grad_checkpointing, look=args.look, look_hidden=args.look_hidden,
             look_injection=args.look_injection),

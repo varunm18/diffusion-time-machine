@@ -24,8 +24,9 @@ velocity target on the target views only. :func:`training_loss` draws what a tra
 * dropout, by default at the authors' rates, so that classifier-free guidance keeps working: all
   camera rays zeroed (10% of samples), all priors zeroed (10%), otherwise each target's priors
   zeroed (15%);
-* the dates: a year inside each view's interval, all marked unknown for 10% of samples (so that
-  guidance on the date is possible), and the references' dates always unknown with
+* the dates: a year inside each view's interval, or with ``date_interval="integrate"`` the interval
+  itself, which the encoding is then averaged over (docs/date_encoding.md); all marked unknown for 10%
+  of samples (so that guidance on the date is possible), and the references' dates always unknown with
   ``date_views="targets"``;
 * optionally (``cross_date_pixels``) fewer priors for *cross-date* targets: those that no reference
   shows as they looked, because every reference is dated more than ``cross_date_gap`` years away or
@@ -103,7 +104,8 @@ import torch
 
 from src.modules.camera import get_camera_embedding
 from src.modules.position_encoding import get_3d_priors
-from timemachine.conditioning.date_views import DATE_VIEWS, draw_dates, shown_dates
+from timemachine.conditioning.date_views import DATE_VIEWS, draw_dates, interval_widths, shown_dates
+from timemachine.conditioning.era_encoding import DATE_INTERVALS
 
 if TYPE_CHECKING:
     from timemachine.mvgen.model import MVGen
@@ -123,6 +125,11 @@ class LossConfig:
     prior_dropout: float = 0.1         # share of samples whose 3D priors are all zeros
     prior_view_dropout: float = 0.15   # in the other samples: chance per target view that its priors are zeros
     date_jitter: bool = True           # draw years inside each view's interval (else: the midpoint)
+    # What to do with a view's date interval instead of drawing a year in it: "draw" (every run so far) or
+    # "integrate", which gives the date encoding the interval's width and averages it over the interval
+    # (docs/date_encoding.md). With "integrate" the year is the interval's midpoint and date_jitter is
+    # not read: the interval is the input, so there is nothing left to draw.
+    date_interval: str = "draw"        # one of era_encoding.DATE_INTERVALS
     date_views: str = "all"            # one of DATE_VIEWS; "targets": the references' dates are always unknown
     class_label: int = 0               # MVGenMaster's domain label: 0 regular datasets, 1 MegaScenes
     cross_date_pixels: str = "keep"    # one of CROSS_DATE_PIXELS: what cross-date targets lose
@@ -146,6 +153,8 @@ class LossConfig:
                 raise ValueError(f"{name} must be a probability in [0, 1]")
         if self.date_views not in DATE_VIEWS:
             raise ValueError(f"date_views must be one of {DATE_VIEWS}")
+        if self.date_interval not in DATE_INTERVALS:
+            raise ValueError(f"date_interval must be one of {DATE_INTERVALS}")
         if self.class_label < 0:
             raise ValueError("class_label must not be negative")
         if self.cross_date_pixels not in CROSS_DATE_PIXELS:
@@ -351,7 +360,8 @@ def build_inputs(model: MVGen, sample: dict, latents: torch.Tensor, *, drop_came
 
 def predict(model: MVGen, noisy: torch.Tensor, timesteps: torch.Tensor, inputs: Inputs, class_label: int,
             year: torch.Tensor | None, valid: torch.Tensor | None, precision: str, *,
-            look: torch.Tensor | None = None, look_known: torch.Tensor | None = None) -> torch.Tensor:
+            look: torch.Tensor | None = None, look_known: torch.Tensor | None = None,
+            width: torch.Tensor | None = None) -> torch.Tensor:
     """The UNet's output for one sample, run with the views' dates and under ``precision``'s autocast.
 
     Args:
@@ -360,6 +370,9 @@ def predict(model: MVGen, noisy: torch.Tensor, timesteps: torch.Tensor, inputs: 
             no dates at all, which gives the model without date conditioning.
         look, look_known: [F, 24] standardised look codes and [F] which of them are known, for a model with a
             look (``MVGen.dates``; ignored without one). None: every look unknown.
+        width: [F] the width in years of each view's date interval, which makes the date encoding the
+            average over that interval instead of the value at ``year`` (``LossConfig.date_interval``).
+            None: the encoding at the year, as before the date arms.
 
     Returns:
         [1, F, 4, h, w] float32, whatever the precision of the forward pass.
@@ -367,13 +380,16 @@ def predict(model: MVGen, noisy: torch.Tensor, timesteps: torch.Tensor, inputs: 
     batch, f = noisy.shape[:2]
     device = noisy.device
     class_labels = torch.full((batch,), class_label, dtype=torch.long, device=device)
+    # ``width`` is passed on only when there is one, so a step that encodes the year itself (every run
+    # before the date arms, and every probe) calls ``dates`` with exactly the arguments it always did.
+    extra = {} if width is None else {"width": width.to(device)}
     if year is None:
         dates = nullcontext()
     elif look is None and look_known is None:
-        dates = model.dates(year.to(device), None if valid is None else valid.to(device))
+        dates = model.dates(year.to(device), None if valid is None else valid.to(device), **extra)
     else:
         dates = model.dates(year.to(device), None if valid is None else valid.to(device), look=look,
-                            look_known=look_known)
+                            look_known=look_known, **extra)
     with dates, autocast(precision, device.type):
         pred = model.unet(noisy, timesteps, None, add_inputs=inputs.add_inputs, class_labels=class_labels,
                           coords=inputs.coords, return_dict=False)[0]
@@ -382,8 +398,8 @@ def predict(model: MVGen, noisy: torch.Tensor, timesteps: torch.Tensor, inputs: 
 
 def v_prediction_loss(model: MVGen, latents: torch.Tensor, inputs: Inputs, timestep: int, noise: torch.Tensor,
                       year: torch.Tensor | None, valid: torch.Tensor | None, cfg: LossConfig, n_ref: int, *,
-                      look: torch.Tensor | None = None, look_known: torch.Tensor | None = None
-                      ) -> tuple[torch.Tensor, torch.Tensor]:
+                      look: torch.Tensor | None = None, look_known: torch.Tensor | None = None,
+                      width: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor]:
     """The v-prediction loss of one sample at a given timestep and noise.
 
     The targets are noised and the references put back clean, as in ``train.py``. ``year`` and ``valid``
@@ -403,15 +419,15 @@ def v_prediction_loss(model: MVGen, latents: torch.Tensor, inputs: Inputs, times
     noisy = latents * (1 - inputs.latent_masks) + noisy * inputs.latent_masks
     target = scheduler.get_velocity(latents, noise, timesteps)
     pred = predict(model, noisy, timesteps, inputs, cfg.class_label, year, valid, cfg.precision, look=look,
-                   look_known=look_known)
+                   look_known=look_known, width=width)
     per_view = (pred[0, n_ref:] - target[0, n_ref:].float()).pow(2).flatten(1).mean(1)
     return per_view.mean(), per_view
 
 
 def v_prediction_error_map(model: MVGen, latents: torch.Tensor, inputs: Inputs, timestep: int, noise: torch.Tensor,
                            year: torch.Tensor | None, valid: torch.Tensor | None, cfg: LossConfig, n_ref: int, *,
-                           look: torch.Tensor | None = None, look_known: torch.Tensor | None = None
-                           ) -> torch.Tensor:
+                           look: torch.Tensor | None = None, look_known: torch.Tensor | None = None,
+                           width: torch.Tensor | None = None) -> torch.Tensor:
     """Where in the target views the error of :func:`v_prediction_loss` lies: ``[F - n_ref, h, w]``.
 
     One value per latent cell of each target view: the squared error between the UNet's output and
@@ -430,14 +446,14 @@ def v_prediction_error_map(model: MVGen, latents: torch.Tensor, inputs: Inputs, 
     noisy = latents * (1 - inputs.latent_masks) + noisy * inputs.latent_masks
     target = scheduler.get_velocity(latents, noise, timesteps)
     pred = predict(model, noisy, timesteps, inputs, cfg.class_label, year, valid, cfg.precision, look=look,
-                   look_known=look_known)
+                   look_known=look_known, width=width)
     return (pred[0, n_ref:] - target[0, n_ref:].float()).pow(2).mean(dim=1)
 
 
 def v_prediction_loss_and_map(model: MVGen, latents: torch.Tensor, inputs: Inputs, timestep: int, noise: torch.Tensor,
                               year: torch.Tensor | None, valid: torch.Tensor | None, cfg: LossConfig, n_ref: int, *,
-                              look: torch.Tensor | None = None, look_known: torch.Tensor | None = None
-                              ) -> tuple[torch.Tensor, torch.Tensor]:
+                              look: torch.Tensor | None = None, look_known: torch.Tensor | None = None,
+                              width: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor]:
     """The loss of :func:`v_prediction_loss` and the map of :func:`v_prediction_error_map` from ONE forward pass.
 
     For the callers that need the loss and where it lies: a training step with a region weight, and
@@ -461,7 +477,7 @@ def v_prediction_loss_and_map(model: MVGen, latents: torch.Tensor, inputs: Input
     noisy = latents * (1 - inputs.latent_masks) + noisy * inputs.latent_masks
     target = scheduler.get_velocity(latents, noise, timesteps)
     pred = predict(model, noisy, timesteps, inputs, cfg.class_label, year, valid, cfg.precision, look=look,
-                   look_known=look_known)
+                   look_known=look_known, width=width)
     squared = (pred[0, n_ref:] - target[0, n_ref:].float()).pow(2)
     return squared.flatten(1).mean(1).mean(), squared.mean(dim=1)
 
@@ -555,6 +571,10 @@ def training_loss(model: MVGen, sample: dict, cfg: LossConfig, generator: torch.
     drop_priors = bool(torch.rand((), generator=generator) < cfg.prior_dropout)
     prior_views = (torch.rand(f, generator=generator) < cfg.prior_view_dropout) & ~is_ref
     year, valid = draw_dates(sample["date"].cpu(), cfg, generator)      # reads date_jitter and date_dropout
+    width = interval_widths(sample["date"].cpu(), cfg)                  # None unless date_interval="integrate"
+    if width is not None:                       # the interval is the input; its midpoint is the year
+        interval = sample["date"].cpu().float()
+        year = (interval[:, 0] + interval[:, 1]) / 2
     dates_dropped = not bool(valid.any())
     valid = shown_dates(valid, is_ref, cfg.date_views)
     cross_prior_views, pixel_views = cross_date_drops(sample["date_mid"].cpu(), n_ref, cfg, period_edges)
@@ -576,11 +596,12 @@ def training_loss(model: MVGen, sample: dict, cfg: LossConfig, generator: torch.
     region_info = {}
     if cfg.region_weight == 1:
         with phase("forward"):
-            loss, _ = v_prediction_loss(model, latents, inputs, timestep, noise, year, valid, cfg, n_ref, **looks)
+            loss, _ = v_prediction_loss(model, latents, inputs, timestep, noise, year, valid, cfg, n_ref,
+                                        width=width, **looks)
     else:
         with phase("forward"):
             plain, error = v_prediction_loss_and_map(model, latents, inputs, timestep, noise, year, valid, cfg,
-                                                     n_ref, **looks)
+                                                     n_ref, width=width, **looks)
         region = target_region(sample, n_ref, error)
         loss = region_weighted_loss(error, region, cfg.region_weight)
         inside, outside = region_means(error.detach(), region)

@@ -10,6 +10,8 @@ run scripts through ``slurm/mvgen_gpu.sbatch`` and tests from inside the checkou
 Modules:
 
 * :mod:`~timemachine.mvgen.date`     the per-view date embedding and how it enters every ResBlock
+* :mod:`~timemachine.mvgen.date_arms`  reading, measuring and forking a run's date module; needs none of
+  MVGenMaster, so it and ``timemachine.conditioning.era_encoding`` (the encodings themselves) run anywhere
 * :mod:`~timemachine.mvgen.model`    loading the released model, adapters (date, LoRA), checkpoints
 * :mod:`~timemachine.mvgen.step`     one training step: conditioning tensors and the v-prediction loss
 * :mod:`~timemachine.mvgen.data`     dated view sets of a scene, with depth and co-visibility sampling

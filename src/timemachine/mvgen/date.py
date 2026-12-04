@@ -85,7 +85,7 @@ import torch
 from my_diffusers.models.resnet import ResnetBlock2D
 from torch import nn
 
-from timemachine.conditioning.date_embedding import fourier_date_features, octave_freqs
+from timemachine.conditioning.era_encoding import DateFeatureEmbedding
 from timemachine.conditioning.lora import LoRALinear
 from timemachine.mvgen.look import LOOK_DIM
 
@@ -108,32 +108,31 @@ class _Bound(NamedTuple):
     look: torch.Tensor | None = None
 
 
-class DateEmbedding(nn.Module):
+class DateEmbedding(DateFeatureEmbedding):
     """Year -> vector of the timestep embedding's width; exactly zero at initialisation.
 
-    ``t = (year - 1900) / 100`` -> ``sin`` and ``cos`` of ``2^k * pi * t`` for ``k < n_freqs``, plus
-    ``t`` itself -> one hidden layer (SiLU) -> ``out_dim``. A view without a date uses a learned
-    "unknown" feature vector in place of the Fourier features. The last layer's weight and bias
-    start at zero.
+    The module itself is :class:`timemachine.conditioning.era_encoding.DateFeatureEmbedding`, which holds
+    no MVGenMaster code and so can be built and run outside its environment (the diagnostics and the arm
+    forker do, ``timemachine.mvgen.date_arms``). This name is the one the trainer and every saved
+    checkpoint use, and the parameter names are unchanged, so the weights of every run so far load as
+    they always did.
 
-    The default 8 octaves have periods from 200 years down to 1.6 years. The change this project
-    first has to learn, the Notre-Dame fire of April 2019, separates photos a few months apart; with
-    4 octaves (shortest period 25 years) early and late 2019 are almost the same input.
+    Two encodings, chosen by ``encoding`` (``docs/date_encoding.md``):
+
+    * ``"fourier"`` (the default, and every run so far): ``t = (year - 1900) / 100`` -> ``sin`` and
+      ``cos`` of ``2^k * pi * t`` for ``k < n_freqs``, plus ``t`` itself. The default 8 octaves have
+      periods from 200 years down to 1.6 years. The change this project first had to learn, the
+      Notre-Dame fire of April 2019, separates photos a few months apart; with 4 octaves (shortest
+      period 25 years) early and late 2019 are almost the same input.
+    * ``"knots"`` (arm C): piecewise-linear ramps at knots every ``knot_spacing`` years from
+      ``knot_first`` to ``knot_last``, clamped outside. Nothing in it changes faster than the spacing,
+      so the year-scale jitter and the 200-year aliasing of the octaves cannot reach the renders, and
+      one place's sharp edge cannot be a feature every place shares.
+
+    Both encodings can be **averaged over a view's date interval** instead of being read at one year
+    (the ``width`` argument of :meth:`forward`, which ``LossConfig.date_interval`` turns on), so a view
+    dated "circa 1890" arrives coarse and one dated to the day arrives sharp.
     """
-
-    def __init__(self, out_dim: int = 1280, n_freqs: int = 8, hidden_dim: int = 512):
-        super().__init__()
-        self.out_dim = out_dim
-        self.register_buffer("freqs", octave_freqs(n_freqs), persistent=False)
-        feature_dim = 2 * n_freqs + 1
-        self.unknown = nn.Parameter(torch.randn(feature_dim) * 0.02)
-        self.mlp = nn.Sequential(nn.Linear(feature_dim, hidden_dim), nn.SiLU(), nn.Linear(hidden_dim, out_dim))
-        nn.init.zeros_(self.mlp[-1].weight)
-        nn.init.zeros_(self.mlp[-1].bias)
-
-    def forward(self, year: torch.Tensor, valid: torch.Tensor) -> torch.Tensor:
-        """``year`` (N,) decimal years, ``valid`` (N,) bool (False: date unknown) -> (N, out_dim)."""
-        return self.mlp(fourier_date_features(year, valid, self.freqs, self.unknown))
 
 
 class LookEmbedding(nn.Module):
@@ -240,8 +239,9 @@ class DateConditioner(nn.Module):
         self.embedding = embedding
         self.look: LookEmbedding | None = None
         self.last_stats: dict[str, float] | None = None
-        # (year, valid, uncond, look, look_known) inside dates()
-        self._dates: tuple[torch.Tensor, torch.Tensor, str, torch.Tensor | None, torch.Tensor | None] | None = None
+        # (year, valid, uncond, look, look_known, width) inside dates()
+        self._dates: tuple[torch.Tensor, torch.Tensor, str, torch.Tensor | None, torch.Tensor | None,
+                           torch.Tensor | None] | None = None
         self._in_forward = False                    # True while the UNet's forward pass is running
         self._pending: _Bound | None = None         # conditioning of the pass that is running; None: undated
         self._blocks = dated_blocks(unet)
@@ -278,7 +278,8 @@ class DateConditioner(nn.Module):
 
     @contextmanager
     def dates(self, year: torch.Tensor, valid: torch.Tensor | None = None, uncond: str = "same",
-              look: torch.Tensor | None = None, look_known: torch.Tensor | None = None) -> Iterator[None]:
+              look: torch.Tensor | None = None, look_known: torch.Tensor | None = None,
+              width: torch.Tensor | None = None) -> Iterator[None]:
         """Condition the UNet forward passes inside the block on these per-view dates (and looks).
 
         Args:
@@ -295,6 +296,11 @@ class DateConditioner(nn.Module):
                 inference option, never used in training).
             look_known: (N,) bool, False where the look is unknown, or (2N,) with a (2N, 24) look. None: all
                 known (with ``look``).
+            width: (N,) the width in years of each view's date interval, centred on ``year``: the encoding
+                is then averaged over the interval instead of read at the year (:class:`DateEmbedding`),
+                so a view dated to a decade arrives coarse and one dated to the day arrives sharp. None,
+                the default, encodes the years themselves, which is what every run before the date arms
+                did. Repeated like the dates.
 
         Leaving the block clears the dates. ``backward()`` may run later, outside the block: each
         forward pass keeps its own embedding (see the module docstring).
@@ -306,6 +312,13 @@ class DateConditioner(nn.Module):
         if year.ndim != 1 or valid.shape != year.shape:
             raise ValueError(f"year and valid must be 1-D and of equal length, got {tuple(year.shape)} and "
                              f"{tuple(valid.shape)}")
+        if width is not None:
+            width = torch.as_tensor(width, dtype=torch.float32)
+            if width.shape != year.shape:
+                raise ValueError(f"width must have one entry per date, got {tuple(width.shape)} for "
+                                 f"{tuple(year.shape)} dates")
+            if not bool(torch.isfinite(width).all()) or bool((width < 0).any()):
+                raise ValueError("every date interval must be finite and at least zero years wide")
         if (look is not None or look_known is not None) and self.look is None:
             raise ValueError("looks were given, but the conditioner carries no look (attach_look)")
         if look is not None:
@@ -321,7 +334,7 @@ class DateConditioner(nn.Module):
             raise ValueError("look_known marks looks as known, but no look was given")
         if look_known is not None and look_known.shape != (year.shape if look is None else look.shape[:1]):
             raise ValueError(f"look_known must have one entry per look, got {tuple(look_known.shape)}")
-        previous, self._dates = self._dates, (year, valid, uncond, look, look_known)
+        previous, self._dates = self._dates, (year, valid, uncond, look, look_known, width)
         try:
             yield
         finally:
@@ -337,17 +350,19 @@ class DateConditioner(nn.Module):
 
     def _embed(self, rows: int) -> _Bound:
         """The fp32 conditioning of the current dates (and looks), repeated to fill ``rows`` views."""
-        year, valid, uncond, look, look_known = self._dates
+        year, valid, uncond, look, look_known, width = self._dates
         n = year.shape[0]
         if rows % n:
             raise ValueError(f"{n} dates cannot fill the {rows} views of the UNet's batch")
         reps = rows // n
         year, valid = year.repeat(reps), valid.repeat(reps)
+        width = None if width is None else width.repeat(reps)
         if reps == 2 and uncond == "unknown":
             valid[:n] = False
         device = self.embedding.unknown.device
         with torch.autocast(device.type, enabled=False):
-            date = self.embedding(year.to(device), valid.to(device))
+            date = self.embedding(year.to(device), valid.to(device),
+                                  None if width is None else width.to(device))
             if self.look is None:
                 return _Bound(added=date)
             if look is None:                                    # every look unknown

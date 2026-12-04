@@ -69,6 +69,7 @@ class FakeUNet(nn.Module):
         super().__init__()
         self.conv = nn.Conv2d(4, 4, 1)
         self.dates = None                # (year, valid) while FakeMVGen.dates() is open
+        self.date_width = None           # the widths, with LossConfig.date_interval="integrate"
         self.seen = {}
 
     def forward(self, sample, timesteps, encoder_hidden_states, add_inputs=None, class_labels=None, coords=None,
@@ -76,6 +77,7 @@ class FakeUNet(nn.Module):
         out = self.conv(sample.flatten(0, 1))
         self.seen = dict(sample=sample, timesteps=timesteps, encoder_hidden_states=encoder_hidden_states,
                          add_inputs=add_inputs, class_labels=class_labels, coords=coords, dates=self.dates,
+                         date_width=self.date_width,
                          return_dict=return_dict, dtype=out.dtype)
         return (out,)
 
@@ -108,12 +110,14 @@ class FakeMVGen:
         return self.stats
 
     @contextmanager
-    def dates(self, year, valid=None, uncond="same"):
+    def dates(self, year, valid=None, uncond="same", width=None):
         self.unet.dates = (year, valid)
+        self.unet.date_width = width
         try:
             yield
         finally:
             self.unet.dates = None
+            self.unet.date_width = None
 
 
 def fake_camera_embedding(K, w2c, b, f, h, w, config):
@@ -342,6 +346,40 @@ def test_cross_date_drops_names_what_each_setting_takes():
     assert pixel_views is None and torch.equal(prior_views, CROSS_DATE_WITH_EDGE)
     wide = cross_date_drops(DATE_MID, N_REF, LossConfig(cross_date_pixels="drop", cross_date_gap=20.0))[1]
     assert torch.equal(wide, DATE_MID == 1950.0)                                       # the gap is the config's
+
+
+# ---- the date interval: a year drawn inside it, or the encoding averaged over it
+
+def test_a_step_that_draws_a_year_passes_no_interval_width(model):
+    """The default. ``dates()`` is called with the arguments it was called with before the date arms."""
+    training_loss(model, make_sample(), LossConfig(date_dropout=0.0), seeded())
+    assert model.unet.seen["dates"] is not None
+    assert model.unet.seen["date_width"] is None
+
+
+def test_a_step_that_integrates_over_the_interval_passes_the_midpoints_and_the_widths(model):
+    """``date_interval="integrate"``: the year is the interval's midpoint and the width its length.
+
+    ``make_sample`` gives every view an interval a year wide around its date, so the widths are all 1
+    and the years are the midpoints exactly. Nothing is drawn, so ``date_jitter`` is not read and two
+    steps with different generators see the same dates.
+    """
+    cfg = LossConfig(date_dropout=0.0, date_interval="integrate")
+    training_loss(model, make_sample(), cfg, seeded())
+    year, valid = model.unet.seen["dates"]
+    torch.testing.assert_close(year, DATE_MID)
+    torch.testing.assert_close(model.unet.seen["date_width"], torch.ones(N_VIEWS))
+    assert valid.all()
+    training_loss(model, make_sample(), cfg, seeded(7))
+    torch.testing.assert_close(model.unet.seen["dates"][0], DATE_MID)
+
+
+def test_integrating_over_the_interval_still_drops_the_dates_of_some_samples(model):
+    """Date dropout is what makes guidance on the date possible; the interval does not change it."""
+    cfg = LossConfig(date_dropout=1.0, date_interval="integrate")
+    _, info = training_loss(model, make_sample(), cfg, seeded())
+    assert not model.unet.seen["dates"][1].any() and not info["dates_known"]
+    assert model.unet.seen["date_width"] is not None
 
 
 # ---- the UNet call and the loss

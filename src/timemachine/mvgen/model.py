@@ -42,6 +42,9 @@ from omegaconf import OmegaConf
 from src.modules.schedulers import get_diffusion_scheduler
 from torch import nn
 
+from timemachine.conditioning.era_encoding import (
+    DATE_ENCODINGS, KNOT_BASES, KNOT_FIRST, KNOT_LAST, KNOT_SPACING, knot_years,
+)
 from timemachine.conditioning.lora import add_lora, load_lora_state_dict, lora_parameters, lora_state_dict
 from timemachine.mvgen.date import LOOK_INJECTIONS, DateConditioner, DateEmbedding, LookEmbedding, temb_width
 from timemachine.mvgen.look import LOOK_DIM, LookStats
@@ -78,6 +81,13 @@ class FinetuneConfig:
     date: bool = True                   # attach the per-view date embedding
     date_freqs: int = 8                 # Fourier octaves of the date: periods of 200 / 2^k years, k < date_freqs
     date_hidden: int = 512              # width of the date MLP's hidden layer
+    # How the date is encoded before the MLP (docs/date_encoding.md; arm C of docs/date_conditioning_arms.md).
+    # "fourier" is what every run so far trained with, so a run that does not ask changes nothing.
+    date_encoding: str = "fourier"      # one of era_encoding.DATE_ENCODINGS
+    date_knot_spacing: float = KNOT_SPACING   # years between era knots ("knots" only)
+    date_knot_first: float = KNOT_FIRST       # first knot; dates before it hold at it
+    date_knot_last: float = KNOT_LAST         # last knot; dates after it hold at it
+    date_knot_basis: str = "hat"              # one of era_encoding.KNOT_BASES
     lora_rank: int = 0                  # 0: no LoRA
     lora_alpha: float | None = None     # None: alpha = rank (scale 1)
     # Name suffixes of the nn.Linear layers to adapt. TIME_PROJ_TARGET may be added to the default ones.
@@ -94,6 +104,12 @@ class FinetuneConfig:
         object.__setattr__(self, "lora_targets", tuple(self.lora_targets))    # a list after a JSON round trip
         if self.date_freqs < 1 or self.date_hidden < 1:
             raise ValueError("date_freqs and date_hidden must be at least 1")
+        if self.date_encoding not in DATE_ENCODINGS:
+            raise ValueError(f"date_encoding must be one of {DATE_ENCODINGS}")
+        if self.date_knot_basis not in KNOT_BASES:
+            raise ValueError(f"date_knot_basis must be one of {KNOT_BASES}")
+        if self.date_encoding == "knots":       # the grid is checked the way knot_years checks it
+            knot_years(self.date_knot_first, self.date_knot_last, self.date_knot_spacing)
         if self.lora_rank < 0:
             raise ValueError("lora_rank must be 0 (no LoRA) or positive")
         if self.lora_alpha is not None and self.lora_alpha <= 0:
@@ -119,7 +135,15 @@ def adapter_settings(cfg: FinetuneConfig) -> dict:
     """
     settings: dict = {"date": cfg.date, "lora": cfg.lora_rank > 0}
     if cfg.date:
-        settings.update(date_freqs=cfg.date_freqs, date_hidden=cfg.date_hidden)
+        settings.update(date_hidden=cfg.date_hidden)
+        # Only the settings that decide what the date module computes, so that a Fourier run's record is
+        # the one it has always been and a run cannot start from weights of another encoding by accident.
+        if cfg.date_encoding == "fourier":
+            settings.update(date_freqs=cfg.date_freqs)
+        else:
+            settings.update(date_encoding=cfg.date_encoding, date_knot_spacing=cfg.date_knot_spacing,
+                            date_knot_first=cfg.date_knot_first, date_knot_last=cfg.date_knot_last,
+                            date_knot_basis=cfg.date_knot_basis)
     if cfg.lora_rank > 0:
         alpha = cfg.lora_rank if cfg.lora_alpha is None else cfg.lora_alpha         # None: alpha = rank
         settings.update(lora_rank=cfg.lora_rank, lora_alpha=float(alpha), lora_targets=sorted(cfg.lora_targets))
@@ -150,20 +174,22 @@ class MVGen:
         return self.date is not None and self.date.look is not None
 
     def dates(self, year: torch.Tensor, valid: torch.Tensor | None = None, uncond: str = "same",
-              look: torch.Tensor | None = None, look_known: torch.Tensor | None = None
-              ) -> AbstractContextManager[None]:
+              look: torch.Tensor | None = None, look_known: torch.Tensor | None = None,
+              width: torch.Tensor | None = None) -> AbstractContextManager[None]:
         """Context manager: condition the UNet forward passes inside it on these per-view dates (and looks).
 
         See :meth:`DateConditioner.dates`: ``look`` ``[N, 24]`` STANDARDISED codes (``look_stats``), ``look_known``
         ``[N]`` bool; with ``uncond="same"`` (and with ``"unknown"``) both guidance halves get the same looks.
+        ``width`` ``[N]`` averages each view's encoding over its date interval of that width instead of
+        reading it at the year (``LossConfig.date_interval``); None, the default, reads it at the year.
         Does nothing if the model has no date conditioner; a model without a look ignores the looks, so
         that the same call serves runs with and without one.
         """
         if self.date is None:
             return nullcontext()
         if not self.has_look:
-            return self.date.dates(year, valid, uncond)
-        return self.date.dates(year, valid, uncond, look=look, look_known=look_known)
+            return self.date.dates(year, valid, uncond, width=width)
+        return self.date.dates(year, valid, uncond, look=look, look_known=look_known, width=width)
 
     def date_stats(self) -> dict[str, float] | None:
         """Sizes in the most recent UNet forward pass: ``{"date_rms": ..., "temb_rms": ...}``.
@@ -249,7 +275,9 @@ def prepare_for_finetuning(model: MVGen, cfg: FinetuneConfig) -> dict[str, list[
     model.vae.requires_grad_(False)
     groups: dict[str, list[nn.Parameter]] = {"date": [], "lora": [], "look": []}
     if cfg.date:
-        embedding = DateEmbedding(temb_width(model.unet), cfg.date_freqs, cfg.date_hidden).to(model.device)
+        embedding = DateEmbedding(temb_width(model.unet), cfg.date_freqs, cfg.date_hidden,
+                                  cfg.date_encoding, cfg.date_knot_spacing, cfg.date_knot_first,
+                                  cfg.date_knot_last, cfg.date_knot_basis).to(model.device)
         model.date = DateConditioner(model.unet, embedding)
         groups["date"] = list(model.date.parameters())
     if cfg.lora_rank > 0:

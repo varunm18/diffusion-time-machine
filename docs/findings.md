@@ -1675,3 +1675,52 @@ Inside the changed region:
 - Moving a target's date by 2 years changes the render by 4.4-5.4 gray levels per pixel, about half of what 10 years does (8.5-10.4); two seeds differ by 25-30. The year-scale jitter reaches the renders.
 - Notre-Dame's fire edge leaks: at other places the renders change more across April 2019 (2019.0 vs 2019.6) than across the same half-year at 2017: +1.1 ± 0.35 gray levels (NSC benchmark places), +1.6 ± 0.3 (iconic places). By eye these are small changes of detail (a crane, objects in a ruin, a dome's color), no scaffolding.
 - Hence arm C of `docs/date_conditioning_arms.md`: smooth era knots with the encoding averaged over each date's interval.
+
+**Arm C built: era knots and the date's interval, and what the Fourier encoding does on its own (2026-12-04)**
+*Code: `src/timemachine/conditioning/era_encoding.py`, `src/timemachine/mvgen/date_arms.py`,
+`scripts/mvgen/date_encoding_report.py`, `scripts/mvgen/fork_date_arm.py`. How to launch it and what would
+make us drop it: `docs/date_encoding.md`. Plan: `docs/date_conditioning_arms.md`, arm C and measurement 6.*
+
+Measured on the encodings alone, with no training and no GPU (`date_encoding_report.py`), which bounds
+what the learned embedding can do:
+
+| | Fourier (8 octaves) | era knots, tents | era knots, ramps |
+|---|---|---|---|
+| a 2-year move over a 10-year move | 0.79 | 0.27 | 0.24 |
+| closest two years 150+ years apart ever point the same way | 0.53 | 0.00 | 0.45 |
+| 2200 against 2000 | 0.89 | 0.00 | — |
+| random triples of years whose distances are ordered | 0.67 | 0.60 | 1.00 |
+| variation held by 6 principal directions | 0.43 | 0.48 | 0.95 |
+
+- **The 200-year aliasing is exact, not approximate.** The 16 periodic columns of the Fourier features are
+  identical for years 200 apart: the difference is under 1e-4 against a feature norm of 2.83. Only the
+  17th column, `t` itself, tells 2200 from 2000 - one number out of seventeen. That is the whole of why
+  2200 renders like 2000 and 2030 like 1830.
+- **The year-scale jitter is in the features, before any weights.** A 2-year move already covers 0.79 of
+  what a 10-year move does; ms1's renders moved about half as much for 2 years as for 10. Inside a decade
+  the knots move exactly in proportion to the gap (2 years is 0.4 of 5 years, to 1e-4).
+- **Notre-Dame's fire edge does not have to be learned to leak.** No encoding reads April 2019, so the
+  encoding-level ratio is exactly 1 for both. Put the same measurement through an MLP with random weights
+  and the Fourier encoding gives 1.3-1.8 while the knots give 0.96-1.01 (three seeds each): the features
+  move further across the fire's half-year than across the same half-year at 2017, and any weights above
+  them inherit it. This is the leak measured at the NSC and iconic places (+1.1 to +1.6 grey levels).
+- **The two knot bases can compute the same functions.** The ramp basis is the reverse cumulative sum of
+  the tents, a fixed linear map, and the MLP's first layer is linear. What differs is the gradient's
+  geometry: a tent date reaches 2 knots, a ramp date reaches every knot before it (so a signal shared by
+  all later years is cheap, a single year's accident dear). Both are offered; the 2,000-step gate decides.
+- **The interval is a separate factor from the encoding** (`--date-interval integrate`), not part of arm C
+  as the plan had it, so a comparison can tell which of the two did the work. Each feature is averaged
+  over the view's date interval in closed form (the Mip-NeRF trick): Fourier by `sinc(w d)`, which leaves
+  the 200-year octave at 0.995 and erases the 1.6-year one at 0.045 for a 10-year interval; tents by their
+  piecewise-quadratic antiderivative. Both reduce to the point encoding at width 0, bit for bit, and are
+  checked against quadrature (1e-5 in float32, 2e-14 in float64). Inside one knot gap the tent is affine,
+  so the interval average *is* the midpoint value - exact, and the one place float32 would lose the answer
+  to cancellation (a day is 0.0027 years), hence float64 there.
+- **An arm cannot be resumed into, so it is forked.** A new encoding changes the date MLP's input width.
+  `fork_date_arm.py` writes the arm's first checkpoint: LoRA and appearance weights copied, date module
+  new and therefore exactly zero (so the arm equals ms1 at its first step), appearance statistics, step
+  and dataset record kept, optimiser state deliberately dropped. The trainer refuses a launch whose date
+  settings are not the fork's.
+- Defaults unchanged: `--date-encoding fourier`, `--date-interval draw`. A checkpoint saved before these
+  settings resumes as holding their defaults (`ADDED_FIELDS`), and a Fourier run's adapter record is byte
+  for byte what it has always been, so ms1 and ms2 resume and can still be started from.

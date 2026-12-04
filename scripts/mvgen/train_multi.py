@@ -46,6 +46,9 @@ import torch
 import torch.distributed as dist
 from torch.utils.data import DataLoader, Dataset
 
+from timemachine.conditioning.era_encoding import (
+    DATE_ENCODINGS, DATE_INTERVALS, KNOT_BASES, KNOT_FIRST, KNOT_LAST, KNOT_SPACING,
+)
 from timemachine.mvgen.data import ViewSamplingConfig
 from timemachine.mvgen.model import (
     DEFAULT_MODEL_DIR, FinetuneConfig, assert_exact_matmul, load_mvgen, load_trainable_state_dict,
@@ -93,6 +96,19 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--old-anchor-share", type=float, default=None,
                    help="draw anchors from before the first period edge at least this often (default: off)")
     p.add_argument("--lora-rank", type=int, default=32)
+    p.add_argument("--date-encoding", choices=DATE_ENCODINGS, default="fourier",
+                   help="how a year reaches the date MLP (docs/date_encoding.md); knots is arm C")
+    p.add_argument("--date-knot-spacing", type=float, default=KNOT_SPACING, help="years between era knots")
+    p.add_argument("--date-knot-first", type=float, default=KNOT_FIRST)
+    p.add_argument("--date-knot-last", type=float, default=KNOT_LAST)
+    p.add_argument("--date-knot-basis", choices=KNOT_BASES, default="hat")
+    p.add_argument("--date-interval", choices=DATE_INTERVALS, default="draw",
+                   help="draw: a year inside each view's date interval; integrate: the encoding averaged "
+                        "over the interval")
+    p.add_argument("--init-from", type=Path, default=None,
+                   help="start at step 0 from another run's trainable weights (a fresh optimiser, schedule and "
+                        "EMA, as scripts/mvgen/train.py's --init-from). For an arm that changes the date "
+                        "module, give the checkpoint scripts/mvgen/fork_date_arm.py wrote")
     p.add_argument("--num-workers", type=int, default=4)
     p.add_argument("--log-every", type=int, default=25)
     p.add_argument("--probe-every", type=int, default=2000)
@@ -146,8 +162,12 @@ def main() -> None:
     say(f"[multi] {len(mixture.scenes)} scenes, {sum(int(s.target_ok.sum()) for s in mixture.scenes)} training views; "
         f"{world} GPU(s)\n{mixture.summary()}")
 
-    finetune = FinetuneConfig(lora_rank=args.lora_rank, lora_targets=LORA_TARGETS, look=args.look)
+    finetune = FinetuneConfig(lora_rank=args.lora_rank, lora_targets=LORA_TARGETS, look=args.look,
+                              date_encoding=args.date_encoding, date_knot_spacing=args.date_knot_spacing,
+                              date_knot_first=args.date_knot_first, date_knot_last=args.date_knot_last,
+                              date_knot_basis=args.date_knot_basis)
     loss_cfg = LossConfig(precision="bf16", look_dropout=0.5, look_class_unspecified=0.3,
+                          date_interval=args.date_interval,
                           medium_grey=args.medium_grey if args.look else 0.0,
                           medium_toned=args.medium_toned if args.look else 0.0)
     torch.manual_seed(args.seed)                    # the same initial adapters on every rank
@@ -162,6 +182,27 @@ def main() -> None:
     step, norms = 0, deque(maxlen=200)
 
     run_dir, latest = args.run_dir, args.run_dir / "checkpoints" / "latest.pt"
+    if args.init_from is not None and not (args.resume and latest.exists()):
+        # A new run that starts from another run's weights: the adapters must be this launch's, which is
+        # what fork_date_arm.py writes for an arm whose date module is new, and everything else starts
+        # anew (optimiser, schedule, EMA, step 0), so that the arms are comparable with one another.
+        source = torch.load(args.init_from, map_location="cpu", weights_only=False)
+        theirs = adapter_settings(FinetuneConfig(**source["finetune_config"]))
+        ours = adapter_settings(finetune)
+        differing = [f"{name}: {theirs.get(name)!r} -> {ours.get(name)!r}"
+                     for name in sorted(set(theirs) | set(ours)) if theirs.get(name) != ours.get(name)]
+        if differing:
+            raise SystemExit(
+                f"[multi] {args.init_from} cannot start this run: its adapters are not this launch's "
+                f"(the checkpoint's setting -> this launch's: {'; '.join(differing)}). For an arm that "
+                f"changes the date module, fork the checkpoint first (scripts/mvgen/fork_date_arm.py) and "
+                f"launch with the same date settings.")
+        state = source.get("raw_trainable", source["trainable"])
+        load_trainable_state_dict(model, state)
+        if ema is not None:
+            ema.reset()
+        say(f"[multi] starting at step 0 from {args.init_from} (step {source.get('step')} of its run, "
+            f"{'raw' if 'raw_trainable' in source else source.get('weights', 'not recorded')} weights)")
     if args.resume and latest.exists():
         ckpt = torch.load(latest, map_location="cpu", weights_only=False)
         load_trainable_state_dict(model, ckpt["trainable"])
