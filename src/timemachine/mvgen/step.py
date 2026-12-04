@@ -107,6 +107,7 @@ from timemachine.conditioning.date_views import DATE_VIEWS, draw_dates, shown_da
 
 if TYPE_CHECKING:
     from timemachine.mvgen.model import MVGen
+from timemachine.mvgen.profiling import phase
 
 PRECISIONS = ("bf16", "fp32")
 # What a cross-date target (cross_date_views) is given: all its priors, no warped pixels, or no priors at all.
@@ -546,7 +547,8 @@ def training_loss(model: MVGen, sample: dict, cfg: LossConfig, generator: torch.
     """
     f, n_ref = _view_counts(sample)
     is_ref = torch.arange(f) < n_ref
-    latents = encode_images(model, sample["images"], generator=generator)
+    with phase("vae_encode"):
+        latents = encode_images(model, sample["images"], generator=generator)
     timestep = int(torch.randint(model.scheduler.config.num_train_timesteps, (), generator=generator))
     noise = torch.randn(latents.shape, generator=generator)
     drop_camera = bool(torch.rand((), generator=generator) < cfg.camera_dropout)
@@ -568,14 +570,17 @@ def training_loss(model: MVGen, sample: dict, cfg: LossConfig, generator: torch.
         known = not (dates_dropped and bool(sample["look_drop"]))
         looks = {"look": sample["look"], "look_known": torch.full((f,), known, dtype=torch.bool)}
 
-    inputs = build_inputs(model, sample, latents, drop_camera=drop_camera, drop_priors=drop_priors,
-                          dropped_prior_views=prior_views, dropped_pixel_views=pixel_views)
+    with phase("priors"):
+        inputs = build_inputs(model, sample, latents, drop_camera=drop_camera, drop_priors=drop_priors,
+                              dropped_prior_views=prior_views, dropped_pixel_views=pixel_views)
     region_info = {}
     if cfg.region_weight == 1:
-        loss, _ = v_prediction_loss(model, latents, inputs, timestep, noise, year, valid, cfg, n_ref, **looks)
+        with phase("forward"):
+            loss, _ = v_prediction_loss(model, latents, inputs, timestep, noise, year, valid, cfg, n_ref, **looks)
     else:
-        plain, error = v_prediction_loss_and_map(model, latents, inputs, timestep, noise, year, valid, cfg, n_ref,
-                                                 **looks)
+        with phase("forward"):
+            plain, error = v_prediction_loss_and_map(model, latents, inputs, timestep, noise, year, valid, cfg,
+                                                     n_ref, **looks)
         region = target_region(sample, n_ref, error)
         loss = region_weighted_loss(error, region, cfg.region_weight)
         inside, outside = region_means(error.detach(), region)

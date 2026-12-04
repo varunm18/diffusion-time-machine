@@ -179,6 +179,7 @@ from timemachine.mvgen.probes import (
     DEFAULT_TIMESTEPS, DateLossProbe, RenderProbe, check_view_sets, default_looks, describe_views, heldout_view_sets,
     parse_render_date, read_keys_file, region_gap_line, representative_years, scene_view_sets, within_years,
 )
+from timemachine.mvgen.profiling import phase, profiled_step
 from timemachine.mvgen.step import LossConfig, training_loss
 
 LR_SCHEDULES = ("constant", "cosine")
@@ -1039,23 +1040,31 @@ class Trainer:
         samples = self._samples(self.step * cfg.grad_accum)
         window, norms, clipped, last_log = [], [], [], time.time()
         while self.step < cfg.steps:
-            self.optimizer.zero_grad(set_to_none=True)
-            for _ in range(cfg.grad_accum):
-                loss, info = training_loss(self.model, next(samples), cfg.loss, self.generator,
-                                           cfg.sampling.period_edges)
-                (loss / cfg.grad_accum).backward()
-                window.append(info)
-            limit = self.clip_limit()
-            grad_norm = float(torch.nn.utils.clip_grad_norm_(self.params, limit))
-            if math.isfinite(grad_norm):
-                self.grad_norm_history.append(grad_norm)
-                norms.append(grad_norm)
-                clipped.append(grad_norm > limit)
-                self.optimizer.step()
-                if self.ema is not None:
-                    self.ema.update()
-            else:
-                print(f"[train] step {self.step + 1}: the gradient is not finite, update skipped", flush=True)
+            # profiled_step and phase do nothing unless a profiler is attached to the
+            # context (scripts/mvgen/profile_step.py), so this costs a real run nothing.
+            with profiled_step():
+                self.optimizer.zero_grad(set_to_none=True)
+                for _ in range(cfg.grad_accum):
+                    with phase("sample_wait"):          # the dataloader worker, if it is behind
+                        sample = next(samples)
+                    loss, info = training_loss(self.model, sample, cfg.loss, self.generator,
+                                               cfg.sampling.period_edges)
+                    with phase("backward"):
+                        (loss / cfg.grad_accum).backward()
+                    window.append(info)
+                with phase("optimizer"):
+                    limit = self.clip_limit()
+                    grad_norm = float(torch.nn.utils.clip_grad_norm_(self.params, limit))
+                    if math.isfinite(grad_norm):
+                        self.grad_norm_history.append(grad_norm)
+                        norms.append(grad_norm)
+                        clipped.append(grad_norm > limit)
+                        self.optimizer.step()
+                        if self.ema is not None:
+                            self.ema.update()
+                    else:
+                        print(f"[train] step {self.step + 1}: the gradient is not finite, update skipped",
+                              flush=True)
             rates = {f"lr_{group['name']}": group["lr"] for group in self.optimizer.param_groups}     # of this step
             self.lr_scheduler.step()
             self.step += 1
