@@ -37,22 +37,26 @@ def along_path(c2w: np.ndarray, n: int, overshoot: float, sway: float, lift: flo
     raised by ``lift`` of it; ``t_end`` < 1 stops the path early (a fraction of it)."""
     from scipy.spatial.transform import Rotation, Slerp
     s = np.linspace(0, 1, len(c2w))
-    slerp = Slerp(s, Rotation.from_matrix(c2w[:, :3, :3]))
+    slerp = Slerp(s, Rotation.from_matrix(c2w[:, :3, :3])) if len(c2w) > 1 else None
     centres = c2w[:, :3, 3]
+    # Average OpenCV camera -Y axis as world "up"; fall back if degenerate.
     up = -c2w[:, :3, 1].mean(0)
-    up /= np.linalg.norm(up)
+    up_norm = np.linalg.norm(up)
+    up = up / up_norm if up_norm > 1e-8 else np.array([0.0, -1.0, 0.0], dtype=c2w.dtype)
     length = np.linalg.norm(np.diff(centres, axis=0), axis=1).sum()
+    denom = max(n - 1, 1)
     out = []
     for k, t in enumerate(np.linspace(-overshoot, t_end + (overshoot if t_end >= 1 else 0.0), n)):
-        if t < 0:
+        # Linearly extrapolate past path endpoints when overshoot > 0.
+        if t < 0 and len(c2w) > 1:
             eye = centres[0] + t / s[1] * (centres[1] - centres[0])
-        elif t > 1:
+        elif t > 1 and len(c2w) > 1:
             eye = centres[-1] + (t - 1) / (1 - s[-2]) * (centres[-1] - centres[-2])
         else:
             eye = np.array([np.interp(t, s, centres[:, i]) for i in range(3)])
         pose = np.eye(4)
-        pose[:3, :3] = slerp([min(max(t, 0.0), 1.0)]).as_matrix()[0]
-        pose[:3, 3] = eye + sway * length * np.sin(2 * np.pi * k / (n - 1)) * up + lift * length * up
+        pose[:3, :3] = slerp([min(max(t, 0.0), 1.0)]).as_matrix()[0] if slerp is not None else c2w[0, :3, :3]
+        pose[:3, 3] = eye + sway * length * np.sin(2 * np.pi * k / denom) * up + lift * length * up
         out.append(pose)
     return np.stack(out)
 
@@ -103,8 +107,10 @@ def main() -> None:
         psnr = (-10 * torch.log10(((back.color[0].clamp(0, 1) - target) ** 2).mean(dim=(1, 2, 3)))).tolist()
         try:
             from src.model.ply_export import export_ply
+            # Convert AnySplat [0, 1] probability opacities to logits for standard 3DGS viewers
+            opacities_logit = torch.logit(gaussians.opacities[0].clamp(1e-4, 1.0 - 1e-4))
             export_ply(gaussians.means[0], gaussians.scales[0], gaussians.rotations[0], gaussians.harmonics[0],
-                       gaussians.opacities[0], out / "gaussians.ply")
+                       opacities_logit, out / "gaussians.ply")
         except Exception as error:          # the PLY is a bonus; the video is the point
             print(f"{date}: no PLY ({error})")
         c2w = ext[0].double().cpu().numpy()

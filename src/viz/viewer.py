@@ -1,9 +1,17 @@
 """
-Interactive 3D Gaussian Splatting and Scene Visualizer using Rerun.
+Interactive 3D/4D Gaussian Splatting and Scene Visualizer using Rerun.
 
 Renders 3D Gaussian Splats (with native EWA splatting), sparse/dense point clouds,
 camera frustums, intrinsics, and aligned input images in a unified coordinate frame,
-with optional multi-year timeline scrubbing.
+with optional multi-year timeline scrubbing and 3D temporal change (--show_diff) layers.
+
+Example CLI usage:
+    python -m src.viz.viewer workspace/riverview --opacity_mult 3.0
+    python -m src.viz.viewer --timeline 2016:ws_2016 2021:ws_2021 --show_diff --save_rrd out.rrd
+
+Example Python usage:
+    from src.viz.viewer import visualize_timeline
+    visualize_timeline([(2016, "ws_2016"), (2021, "ws_2021")], show_diff=True)
 """
 
 import argparse

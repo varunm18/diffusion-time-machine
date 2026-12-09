@@ -152,6 +152,39 @@ def test_gsplat_train(mock_gsplat, tmp_path: Path):
     assert mock_gsplat.export_splats.call_count == 2
 
 
+@patch("src.viz.splat.gsplat")
+def test_gsplat_train_flips_opengl_poses(mock_gsplat, tmp_path: Path):
+    """Verify GSplat.train converts OPENGL-tagged poses back to OpenCV RDF."""
+    workspace = tmp_path / "ws_gsplat_gl"
+    workspace.mkdir()
+    img_dir = workspace / "images"
+    img_dir.mkdir()
+    from PIL import Image
+    Image.new("RGB", (16, 16), color="blue").save(img_dir / "f.jpg")
+
+    (workspace / "transforms.json").write_text(json.dumps({
+        "camera_convention": "OPENGL",
+        "frames": [{
+            "file_path": "images/f.jpg",
+            "fl_x": 20.0, "fl_y": 20.0, "cx": 8.0, "cy": 8.0,
+            "w": 16, "h": 16,
+            "transform_matrix": np.eye(4).tolist(),
+        }],
+    }))
+
+    mock_strategy = MagicMock()
+    mock_strategy.initialize_state.return_value = {}
+    mock_gsplat.DefaultStrategy.return_value = mock_strategy
+    fake_render = torch.zeros(1, 16, 16, 3, requires_grad=True)
+    mock_gsplat.rasterization.return_value = (fake_render, None, {"means2d": fake_render})
+
+    GSplat(iterations=1, device="cpu").train(workspace_dir=workspace, callback_every=10)
+
+    viewmats = mock_gsplat.rasterization.call_args.kwargs["viewmats"][0]
+    expected_w2c = torch.diag(torch.tensor([1.0, -1.0, -1.0, 1.0], dtype=torch.float32))
+    assert torch.allclose(viewmats, expected_w2c, atol=1e-5)
+
+
 def test_msplat_missing_raises_error():
     """Verify informative ImportError when msplat is not available."""
     with patch("src.viz.splat.msplat", None):

@@ -3,11 +3,18 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from unittest.mock import patch
+
 from PIL import Image
 import numpy as np
+from plyfile import PlyData
 
+import scripts.splat_mvgen_year as smy
 from scripts.splat_mvgen_year import (
     _expand_and_fix_dust3r_transforms,
+    _flip_transforms_to_opengl,
+    _subsample_ply,
+    _write_points3d_ply,
     prepare_aligned_year_workspace,
     prepare_workspace,
 )
@@ -115,3 +122,57 @@ def test_expand_and_fix_dust3r_transforms(tmp_path: Path):
     assert (ws / "images" / "frame_01.png").exists()
     mid_c2w = np.array(meta["frames"][1]["transform_matrix"])
     assert np.isclose(mid_c2w[0, 3], 1.0)
+
+
+def test_write_and_subsample_points3d_ply(tmp_path: Path):
+    """Verify _write_points3d_ply writes XYZ+RGB and _subsample_ply caps point count."""
+    ply_path = tmp_path / "points3D.ply"
+    pts = np.arange(300, dtype=np.float32).reshape(100, 3)
+    colors = np.full((100, 3), 128, dtype=np.uint8)
+    _write_points3d_ply(ply_path, pts, colors)
+    assert len(PlyData.read(str(ply_path))["vertex"]) == 100
+
+    _subsample_ply(ply_path, max_points=25, seed=0)
+    assert len(PlyData.read(str(ply_path))["vertex"]) == 25
+
+
+def test_flip_transforms_to_opengl(tmp_path: Path):
+    """Verify _flip_transforms_to_opengl negates Y/Z camera axes and sets OPENGL tag."""
+    tf_path = tmp_path / "transforms.json"
+    tf_path.write_text(json.dumps({
+        "frames": [{"file_path": "images/f.png", "transform_matrix": np.eye(4).tolist()}]
+    }))
+    _flip_transforms_to_opengl(tf_path)
+    meta = json.loads(tf_path.read_text())
+    assert meta["camera_convention"] == "OPENGL"
+    assert np.allclose(meta["frames"][0]["transform_matrix"], np.diag([1.0, -1.0, -1.0, 1.0]))
+
+
+def test_lazy_src_viz_exports():
+    """Verify src.viz lazily resolves symbols and rejects unknown attributes."""
+    import pytest
+    import src.viz as viz
+
+    assert callable(viz.estimate_sim3_from_poses)
+    assert callable(viz.compute_temporal_diff)
+    with pytest.raises(AttributeError):
+        _ = viz.nonexistent_symbol_xyz
+
+
+@patch("scripts.splat_mvgen_year.visualize_timeline")
+@patch("scripts.splat_mvgen_year.MSplat")
+@patch("scripts.splat_mvgen_year.prepare_aligned_year_workspace")
+@patch("scripts.splat_mvgen_year.prepare_workspace")
+def test_main_supports_fractional_year_timeline(mock_prep, mock_align, mock_msplat, mock_viz, tmp_path: Path):
+    """Verify main supports fractional years (e.g. 2019.5) when building 4D timelines."""
+    rrd = tmp_path / "out.rrd"
+    smy.main([
+        "--path_dir", str(tmp_path),
+        "--years", "2016", "2019.5",
+        "--workspace", str(tmp_path / "out_ws"),
+        "--backend", "msplat",
+        "--save_rrd", str(rrd),
+    ])
+    targets = mock_viz.call_args.args[0]
+    assert targets[0][0] == 2016 and isinstance(targets[0][0], int)
+    assert targets[1][0] == 2019.5 and isinstance(targets[1][0], float)

@@ -1,6 +1,18 @@
 """
 Helpers for running feed-forward AnySplat 3DGS inference and exporting
 Sim(3)-aligned multi-year 3DGS workspaces for the 4D Rerun viewer.
+
+Example Python usage (Google Colab / CUDA):
+    from src.viz.anysplat import (
+        export_anysplat_workspace,
+        import_anysplat,
+        install_anysplat_shims,
+        patch_anysplat_for_t4,
+    )
+
+    install_anysplat_shims()
+    patch_anysplat_for_t4("/content/AnySplat")
+    AnySplat, export_ply, process_image = import_anysplat("/content/AnySplat")
 """
 
 from __future__ import annotations

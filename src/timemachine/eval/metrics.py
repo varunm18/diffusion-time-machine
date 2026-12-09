@@ -10,6 +10,10 @@ Metrics provided:
 - color_corrected_psnr(pred, target): PSNR after affine color alignment.
 - color_corrected_ssim(pred, target): SSIM after affine color alignment.
 - compute_metrics(pred, target, aligned=True): Dictionary with all scores.
+
+Example usage:
+    from timemachine.eval.metrics import compute_metrics
+    scores = compute_metrics(pred_img, target_img, aligned=True)
 """
 from __future__ import annotations
 

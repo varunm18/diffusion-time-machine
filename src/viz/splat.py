@@ -2,6 +2,13 @@
 3D Gaussian Splatting Optimization Backends:
 - MSplat: Apple Metal compute acceleration (macOS Apple Silicon)
 - GSplat: CUDA rasterization and adaptive density control (Windows / Linux)
+
+Example CLI usage:
+    python -m src.viz.splat --workspace workspace/riverview --gsplat --iterations 7000
+
+Example Python usage:
+    from src.viz.splat import MSplat, GSplat
+    MSplat(iterations=7000, keep_crs=True).train("workspace/riverview")
 """
 
 import json
@@ -187,12 +194,18 @@ class GSplat:
         with open(workspace / "transforms.json", "r") as f:
             meta = json.load(f)
 
+        is_opengl = meta.get("camera_convention") == "OPENGL"
+        # Convert OpenGL (+Y up, -Z forward) poses back to OpenCV RDF (+Y down, +Z forward) for gsplat
+        flip_gl_to_cv = torch.diag(torch.tensor([1.0, -1.0, -1.0, 1.0], dtype=torch.float32))
+
         cameras = []
         for frame in meta.get("frames", []):
             img_path = workspace / frame["file_path"]
             if not img_path.exists():
                 continue
             c2w = torch.tensor(frame["transform_matrix"], dtype=torch.float32)
+            if is_opengl:
+                c2w = c2w @ flip_gl_to_cv
             fl_x = float(frame.get("fl_x", meta.get("fl_x", 800.0)))
             fl_y = float(frame.get("fl_y", meta.get("fl_y", 800.0)))
             cx = float(frame.get("cx", meta.get("cx", 400.0)))

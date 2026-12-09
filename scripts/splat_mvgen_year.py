@@ -207,6 +207,7 @@ def _expand_and_fix_dust3r_transforms(
 
     key_indices_arr = np.array(key_indices, dtype=float)
     key_pos = np.array([m[:3, 3] for m in key_c2ws])
+    # Fit SLERP across DUSt3R-solved keyframe rotations so intermediate views interpolate smoothly.
     slerp = Slerp(key_indices_arr, Rotation.from_matrix([m[:3, :3] for m in key_c2ws])) if len(key_indices) > 1 else None
 
     target_entries = list(enumerate(all_frames)) if expand_all else [(i, all_frames[i]) for i in key_indices]
@@ -218,6 +219,7 @@ def _expand_and_fix_dust3r_transforms(
             fl_x = float(fr.get("fl_x", key_flx[0]))
             fl_y = float(fr.get("fl_y", key_fly[0]))
         else:
+            # Interpolate position, orientation, and intrinsics for skipped intermediate frames.
             clamped = float(np.clip(idx, key_indices_arr[0], key_indices_arr[-1]))
             c2w = np.eye(4, dtype=np.float64)
             c2w[:3, 3] = [np.interp(clamped, key_indices_arr, key_pos[:, d]) for d in range(3)]
@@ -225,6 +227,7 @@ def _expand_and_fix_dust3r_transforms(
             fl_x = float(np.interp(clamped, key_indices_arr, key_flx))
             fl_y = float(np.interp(clamped, key_indices_arr, key_fly))
 
+        # Restore principal point and canvas size to match the full uncropped render resolution.
         new_frames.append({
             "file_path": f"images/{src_path.name}",
             "fl_x": fl_x,
@@ -347,6 +350,7 @@ def prepare_aligned_year_workspace(
 
 
 def main(argv: list[str] | None = None) -> None:
+    """CLI entrypoint for per-year and aligned 4D MVGenMaster -> 3DGS training and visualization."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--path_dir", type=Path, default=Path("data/experiments/mvgen/multi/ms1"),
                         help="Directory containing cameras.json and year folders")
@@ -431,7 +435,9 @@ def main(argv: list[str] | None = None) -> None:
             else GSplat(iterations=args.iterations, device=args.device)
         )
         splatter.train(workspace_dir=ws, callback_every=500)
-        workspaces.append((int(year), ws))
+        # Preserve integer timeline keys for whole years while supporting fractional years (e.g. 2019.5)
+        y_num = float(year)
+        workspaces.append((int(y_num) if y_num.is_integer() else y_num, ws))
 
     if args.visualize or args.save_rrd is not None:
         if len(workspaces) == 1:

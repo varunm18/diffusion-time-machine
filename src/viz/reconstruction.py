@@ -4,6 +4,13 @@ DUSt3R 3D Reconstruction and Pose Estimation.
 Takes a set of uncalibrated 2D images and estimates camera intrinsics,
 camera extrinsic poses (transforms.json), and a dense 3D point cloud (points3D.ply)
 using mini-DUSt3R.
+
+Example CLI usage:
+    python -m src.viz.reconstruction --image_dir data/sample_images/riverview --workspace workspace/riverview
+
+Example Python usage:
+    from src.viz.reconstruction import DUST3R
+    DUST3R().run("data/sample_images/riverview", "workspace/riverview")
 """
 
 import json
