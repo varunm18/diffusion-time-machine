@@ -1,6 +1,6 @@
 # 3D Visualization & Reconstruction Pipeline
 
-This document summarizes the design, architecture, implementation decisions, and usage of the 3D visualization and reconstruction pipeline developed on the `varun` branch.
+This document summarizes the design, architecture, implementation decisions, and usage of the 3D visualization and reconstruction pipeline in this repository.
 
 ---
 
@@ -102,28 +102,35 @@ The visualization pipeline is structured as follows:
 diffusion-time-machine/
 ├── src/
 │   └── viz/
-│       ├── __init__.py           # Public exports: DUST3R, MSplat, GSplat, visualize
-│       ├── reconstruction.py     # mini-DUSt3R pose estimation & transforms.json generator
-│       ├── splat.py              # MSplat (Metal) and GSplat (CUDA) 3DGS trainers & exporters
-│       └── viewer.py             # Rerun 3D viewer (Gaussian splats, frustums, images)
+│       ├── __init__.py             # Lazy exports (DUST3R, MSplat, GSplat, viewer, anysplat helpers)
+│       ├── reconstruction.py       # mini-DUSt3R pose estimation & transforms.json generator
+│       ├── splat.py                # MSplat (Metal) and GSplat (CUDA) 3DGS trainers & exporters
+│       ├── anysplat.py             # AnySplat shims, T4 FP16/SDPA guard, Sim(3) align & export
+│       └── viewer.py               # Rerun 3D/4D viewer, frustums, streak filter, --show_diff
 ├── scripts/
-│   └── run_3d_pipeline.py        # CLI entry point for full pipeline execution
+│   ├── run_3d_pipeline.py          # End-to-end 3D CLI (DUSt3R -> 3DGS -> Rerun)
+│   └── splat_mvgen_year.py         # Per-year & Sim(3)/pose-aligned 4D MVGenMaster -> 3DGS CLI
 ├── tests/
 │   ├── viz/
-│   │   ├── test_reconstruction.py # Unit tests for DUSt3R reconstruction
-│   │   ├── test_splat.py          # Unit tests for MSplat & GSplat training & exports
-│   │   └── test_viewer.py         # Unit tests for Rerun logging & frustums
+│   │   ├── test_anysplat.py        # Unit tests for Sim(3) alignment, shims, logit export
+│   │   ├── test_reconstruction.py  # Unit tests for DUSt3R reconstruction
+│   │   ├── test_splat.py           # Unit tests for MSplat & GSplat training & exports
+│   │   └── test_viewer.py          # Unit tests for Rerun logging, streak filter & 3D diff
 │   └── scripts/
-│       └── test_run_3d_pipeline.py# Unit tests for CLI argument parsing & workflow
+│       ├── test_run_3d_pipeline.py # Unit tests for 3D CLI orchestration
+│       └── test_splat_mvgen_year.py# Unit tests for MVGenMaster 4D workspace preparation
 └── notebooks/
-    └── struct_splat_test.ipynb   # Interactive exploratory notebook
+    ├── colab_anysplat_test.ipynb   # Google Colab feed-forward AnySplat + 4D RRD export
+    ├── colab_gsplat_test.ipynb     # Google Colab CUDA gsplat test notebook
+    ├── view_notre_dame_apse_path.ipynb # Local/Colab Notre-Dame 4D timeline viewer
+    └── struct_splat_test.ipynb     # Exploratory StructSplat notebook
 ```
 
 ---
 
 ## 5. Usage Guide
 
-### Running the End-to-End CLI
+### Running the End-to-End 3D CLI
 
 Run the full pipeline on a set of images:
 
@@ -136,7 +143,7 @@ python scripts/run_3d_pipeline.py \
   --visualize
 ```
 
-#### CLI Options:
+#### CLI Options (`scripts/run_3d_pipeline.py`):
 | Flag | Description | Default |
 |---|---|---|
 | `--image_dir` | Path to input images directory | `data/sample_images/riverview` |
@@ -144,30 +151,57 @@ python scripts/run_3d_pipeline.py \
 | `--view_reconstruction` | Preview DUSt3R point cloud and poses in Rerun immediately | `False` |
 | `--msplat` | Run Metal 3DGS optimization (macOS Apple Silicon) | `False` |
 | `--gsplat` | Run CUDA 3DGS optimization (Windows / Linux) | `False` |
-| `--splat` | Auto-select 3DGS optimization (`msplat` on Metal, `gsplat` on CUDA) | `False` |
+| `--splat` | Auto-select 3DGS optimization (`msplat` on macOS, `gsplat` on CUDA) | `False` |
+| `--iterations` | Override 3DGS optimization steps | `7000` |
+| `--save_rrd` | Save recording to a `.rrd` file instead of spawning the GUI | `None` |
 | `--visualize` | Launch interactive Rerun viewer after optimization | `False` |
 | `--opacity_mult` | Splat opacity multiplier (boost to make surfaces solid) | `3.0` |
 | `--scale_mult` | Splat radius multiplier | `1.0` |
 | `--device` | Compute device (`mps`, `cuda`, `cpu`, or auto-detect) | Auto |
 
-### Inspecting an Existing Reconstruction
+### Running 4D Aligned MVGenMaster Splatting (`scripts/splat_mvgen_year.py`)
 
-To open the interactive viewer on an already computed workspace or direct `.ply` file:
+Lift generated multi-year camera paths into aligned `scene_3dgs.ply` workspaces using shared DUSt3R poses/seeds (`keep_crs=True`) and export a scrubbable `.rrd`:
+
+```bash
+python scripts/splat_mvgen_year.py \
+  --path_dir data/experiments/mvgen/multi/ms1 \
+  --years 2016 2021 \
+  --use_dust3r \
+  --dust3r_keyframes 21 \
+  --max_points 500000 \
+  --iterations 7000 \
+  --opacity_mult 1.0 \
+  --save_rrd data/workspaces/nd_4d_hq/notre_dame_4d.rrd
+```
+
+### Inspecting an Existing 3D or 4D Reconstruction
+
+Note that `target` is a **positional** argument (not `--target`):
 
 ```bash
 # View an existing workspace folder (reads scene_3dgs.ply + transforms.json + images)
-python -m src.viz.viewer --target data/workspaces/riverview
+python -m src.viz.viewer data/workspaces/riverview
 
-# Or view a specific standalone PLY file with custom opacity boost
-python -m src.viz.viewer --target data/workspaces/riverview/scene_3dgs.ply --opacity_mult 4.0
+# View a specific standalone PLY file with custom opacity boost
+python -m src.viz.viewer data/workspaces/riverview/scene_3dgs.ply --opacity_mult 4.0
+
+# Scrub across multiple aligned years in 4D with 3D structural change highlights (--show_diff)
+python -m src.viz.viewer \
+  --timeline 2016:data/workspaces/nd_4d_hq/mvgen_2016 2021:data/workspaces/nd_4d_hq/mvgen_2021 \
+  --opacity_mult 3.0 \
+  --show_diff \
+  --save_rrd data/workspaces/nd_4d_hq/notre_dame_4d_diff.rrd
 ```
+
+### Feed-Forward AnySplat Pipeline (`src/viz/anysplat.py` & Colab)
+
+For sparse 21-frame trajectories, [`notebooks/colab_anysplat_test.ipynb`](file:///Users/varun/Documents/673/diffusion-time-machine/notebooks/colab_anysplat_test.ipynb) runs `lhjiang/anysplat` per year with Colab-safe pure-PyTorch `xformers`/`torch_scatter` shims and pre-Ampere (T4) FP16 + chunked-SDPA guards, then uses `export_anysplat_workspace(...)` to Sim(3)-align `2021` poses/Gaussians onto `2016`, convert probability opacities to logits, and build a 4D Rerun recording.
 
 ### Python API
 
-Modules can be directly imported in custom training scripts or evaluation loops:
-
 ```python
-from src.viz import DUST3R, MSplat, GSplat, visualize
+from src.viz import DUST3R, MSplat, GSplat, visualize, visualize_timeline
 
 # Step 1: Camera Pose Estimation & Point Cloud
 dust3r = DUST3R(device="mps")
@@ -181,23 +215,24 @@ dust3r.run(
 splatter = MSplat(iterations=7000)   # or GSplat(iterations=7000)
 splatter.train("data/workspaces/riverview")
 
-# Step 3: Interactive Rerun Visualization
+# Step 3: Interactive Rerun Visualization (or 4D timeline with diff layers)
 visualize("data/workspaces/riverview", opacity_mult=3.0)
+# visualize_timeline([(2016, "ws_2016"), (2021, "ws_2021")], show_diff=True)
 ```
 
 ---
 
 ## 6. Verification & Test Suite
 
-All unit tests are isolated and run in seconds using mocks to verify logic without downloading multi-gigabyte models or requiring GPU execution:
+All unit tests are isolated and run in seconds using mocks to verify fine-grained units without downloading multi-gigabyte models or requiring GPU execution:
 
 ```bash
-# Run all tests
-pytest tests/
+# Run visualization, script, data pipeline, and eval metric suites
+.venv/bin/pytest tests/viz/ tests/scripts/ tests/data_pipeline/ tests/test_metrics.py
 
-# Run visualization tests specifically
-pytest tests/viz/ tests/scripts/
+# Or run the full repository suite (SEVA tests auto-skip if seva is not installed)
+.venv/bin/pytest
 ```
 
-- **Current Status:** 102 passing tests across `tests/viz/`, `tests/scripts/`, and `tests/data_pipeline/`.
+- **Current Status:** `57` passing unit tests across `tests/viz/` and `tests/scripts/`, `148` passing across `tests/viz/`, `tests/scripts/`, `tests/data_pipeline/`, and `tests/test_metrics.py`, and `587 passed, 18 skipped` (optional `seva` / `mvgen` environment tests) across the full repository suite.
 

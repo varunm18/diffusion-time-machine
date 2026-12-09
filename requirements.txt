@@ -6,3 +6,8 @@ msplat; sys_platform == 'darwin'
 gsplat
 rerun-sdk>=0.40.0
 plyfile
+numpy
+scipy
+pillow
+opencv-python-headless
+trimesh
