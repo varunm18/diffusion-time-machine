@@ -9,7 +9,17 @@ from unittest.mock import MagicMock, patch
 import numpy as np
 import pytest
 
-from src.viz.viewer import SH_C0, _filter_streak_mask, log_cameras, log_ply_file, visualize, visualize_splats, visualize_timeline
+from src.viz.viewer import (
+    SH_C0,
+    _filter_streak_mask,
+    _parse_timeline_arg,
+    compute_temporal_diff,
+    log_cameras,
+    log_ply_file,
+    visualize,
+    visualize_splats,
+    visualize_timeline,
+)
 
 
 def test_sh_constant():
@@ -234,3 +244,101 @@ def test_filter_streak_mask_drops_oversized_and_needle_splats():
     assert not keep[1]
     assert not keep[2]
     assert keep[3:].all()
+
+
+def test_compute_temporal_diff_detects_added_and_removed():
+    """Verify compute_temporal_diff isolates displaced/added/removed geometry and ignores identical anchors."""
+    shared = np.array([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [1.0, 1.0, 0.0]], dtype=np.float32)
+    spire_2016 = np.array([[0.5, -2.0, 0.5]], dtype=np.float32)
+    scaffold_2021 = np.array([[0.5, 0.2, 2.5], [0.6, 0.2, 2.6]], dtype=np.float32)
+    haze_2016 = np.array([[5.0, 5.0, 5.0]], dtype=np.float32)
+
+    prev_centers = np.vstack([shared, spire_2016, haze_2016])
+    curr_centers = np.vstack([shared, scaffold_2021])
+
+    prev_scene = {
+        "is_3dgs": True,
+        "centers": prev_centers,
+        "scales": np.full_like(prev_centers, 0.01),
+        "quats": np.broadcast_to(np.array([[0.0, 0.0, 0.0, 1.0]], dtype=np.float32), (len(prev_centers), 4)).copy(),
+        "raw_opacity": np.array([0.8, 0.8, 0.8, 0.8, 0.9, 0.01], dtype=np.float32),
+    }
+    curr_scene = {
+        "is_3dgs": True,
+        "centers": curr_centers,
+        "scales": np.full_like(curr_centers, 0.01),
+        "quats": np.broadcast_to(np.array([[0.0, 0.0, 0.0, 1.0]], dtype=np.float32), (len(curr_centers), 4)).copy(),
+        "raw_opacity": np.full(len(curr_centers), 0.8, dtype=np.float32),
+    }
+
+    diff = compute_temporal_diff(prev_scene, curr_scene, diff_threshold=0.25, min_opacity=0.05)
+    assert diff["stats"]["n_prev"] == 5  # low-opacity haze filtered out
+    assert diff["stats"]["n_curr"] == 6
+    assert diff["stats"]["n_removed"] == 1
+    assert diff["stats"]["n_added"] == 2
+    assert np.allclose(diff["removed"]["centers"], spire_2016)
+    assert np.allclose(diff["added"]["centers"], scaffold_2021)
+    assert np.isclose(diff["stats"]["median_chamfer"], 0.0)
+
+
+@patch("src.viz.viewer.rr")
+@patch("src.viz.viewer.log_ply_file")
+def test_visualize_timeline_with_show_diff(mock_log_ply, mock_rr, tmp_path: Path):
+    """Verify show_diff clears world/diff at year 0 and logs removed/added/summary on year 1."""
+    ws_2016 = tmp_path / "ws_2016"
+    ws_2021 = tmp_path / "ws_2021"
+    for ws in (ws_2016, ws_2021):
+        ws.mkdir()
+        (ws / "scene_3dgs.ply").touch()
+
+    s_2016 = {
+        "is_3dgs": False,
+        "centers": np.array([[0.0, 0.0, 0.0], [0.0, 5.0, 0.0]], dtype=np.float32),
+        "scales": np.full((2, 3), 0.01, dtype=np.float32),
+        "quats": np.broadcast_to(np.array([[0.0, 0.0, 0.0, 1.0]], dtype=np.float32), (2, 4)).copy(),
+        "raw_opacity": np.ones(2, dtype=np.float32),
+        "radius": 0.01,
+    }
+    s_2021 = {
+        "is_3dgs": False,
+        "centers": np.array([[0.0, 0.0, 0.0], [5.0, 0.0, 0.0]], dtype=np.float32),
+        "scales": np.full((2, 3), 0.01, dtype=np.float32),
+        "quats": np.broadcast_to(np.array([[0.0, 0.0, 0.0, 1.0]], dtype=np.float32), (2, 4)).copy(),
+        "raw_opacity": np.ones(2, dtype=np.float32),
+        "radius": 0.01,
+    }
+    mock_log_ply.side_effect = [s_2016, s_2021]
+
+    visualize_timeline(
+        [(2016, ws_2016), (2021, ws_2021)],
+        save_rrd=tmp_path / "diff.rrd",
+        show_diff=True,
+        diff_threshold=0.5,
+    )
+
+    logged = [call.args[0] for call in mock_rr.log.call_args_list]
+    assert "world/diff" in logged
+    assert "world/diff/removed" in logged
+    assert "world/diff/added" in logged
+    assert "world/diff/summary" in logged
+
+
+def test_parse_timeline_arg_supports_int_and_float():
+    """Verify timeline parser handles integer and decimal years cleanly."""
+    y_int, p_int = _parse_timeline_arg("2016:ws_2016")
+    y_flt, p_flt = _parse_timeline_arg("2019.5:ws_mid")
+    assert y_int == 2016 and isinstance(y_int, int) and p_int == Path("ws_2016")
+    assert y_flt == 2019.5 and isinstance(y_flt, float) and p_flt == Path("ws_mid")
+
+
+@patch("src.viz.viewer.cv2.imread")
+@patch("src.viz.viewer.rr")
+def test_log_cameras_ignores_empty_file_path(mock_rr, mock_imread, tmp_path: Path):
+    """Verify empty file_path does not pass workspace directory into cv2.imread."""
+    ws = tmp_path / "cam_ws"
+    ws.mkdir()
+    (ws / "transforms.json").write_text(json.dumps({
+        "frames": [{"file_path": "", "transform_matrix": np.eye(4).tolist()}],
+    }))
+    log_cameras(ws)
+    mock_imread.assert_not_called()

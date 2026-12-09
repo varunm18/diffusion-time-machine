@@ -13,12 +13,13 @@ from .anysplat import (
 )
 from .reconstruction import DUST3R
 from .splat import MSplat, GSplat
-from .viewer import visualize, visualize_splats, visualize_timeline
+from .viewer import compute_temporal_diff, visualize, visualize_splats, visualize_timeline
 
 __all__ = [
     "DUST3R",
     "MSplat",
     "GSplat",
+    "compute_temporal_diff",
     "estimate_sim3_from_poses",
     "export_anysplat_workspace",
     "import_anysplat",
