@@ -83,8 +83,8 @@ MegaScenes gives Wikimedia Commons photos of ~425K places with COLMAP reconstruc
    appearance codes ([`scripts/mvgen/build_scene.py`](scripts/mvgen/build_scene.py),
    [`prepare_depth.py`](scripts/mvgen/prepare_depth.py), [`prepare_look.py`](scripts/mvgen/prepare_look.py)).
 
-131 places selected (49 with old photos already posed, 52 whose old photos we posed, 30 modern-only), 13 held out
-entirely; a second run (ms2) adds 59 places.
+131 places selected (49 with old photos already posed, 52 whose old photos we posed, 30 modern-only), 13 of them held
+out entirely (11 could be built; ms1 trains on the other 118); a second run (ms2) adds 59 places (177 in training).
 
 ---
 
