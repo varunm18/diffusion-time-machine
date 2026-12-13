@@ -48,7 +48,7 @@ for k, v in sorted(hits.items()):
 dataset = ds.dataset("data/raw/metadata/images_index.parquet")
 tbl = dataset.to_table(
     columns=["cat", "subcat", "image", "image_name"],
-    filter=pc.match_substring(ds.field("cat"), query),
+    filter=pc.match_substring(ds.field("cat"), query, ignore_case=True),  # same match as the names above
 )
 df = tbl.to_pandas()
 print("\nimages per scene in the index:")

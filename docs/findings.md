@@ -1724,3 +1724,34 @@ what the learned embedding can do:
 - Defaults unchanged: `--date-encoding fourier`, `--date-interval draw`. A checkpoint saved before these
   settings resumes as holding their defaults (`ADDED_FIELDS`), and a Fourier run's adapter record is byte
   for byte what it has always been, so ms1 and ms2 resume and can still be started from.
+
+## Final cleanup and unit tests (2026-12-13)
+
+- **Every file of code now has unit tests.** `tests/UNITS.md` (written by `tests/unit_map.py`) maps all 157 code files to
+  their test files: 2,710 test functions in 129 files. In the final run all 3,756 test cases pass, at 91% line
+  coverage (97.8% for the method, `src/timemachine/mvgen`). `bash tests/run_all.sh` runs them in all three
+  environments in a few minutes on CPU:
+  - the core environment;
+  - MVGenMaster's environment, from its checkout;
+  - a small viz environment, `external/viz_test_env`, built so it can't change the core environment's OpenCV. The
+    3D-viz tests had always been skipped on the cluster; all 57 pass.
+- **Real bugs the tests found and fixed:**
+  - `train_multi.py --init-from` would have crashed: `adapter_settings` was never imported.
+  - Several scripts crashed on empty inputs: `data/images.py`, `scripts/data/census.py`, `iconic/add_posed_views.py`,
+    `iconic/summarize.py` and `nsc/benchmark_to_nsc.py`.
+  - `data_pipeline/find_scene.py` counted images case-sensitively.
+  - Three era-encoding tests had wrong expectations: a hat encoding averaged inside one knot gap *is* the midpoint
+    value. The code was right.
+- **Made testable without changing behaviour:**
+  - `train_multi.py`'s training loop now calls small functions: each rank's sample numbers, its generator, the
+    gradient average over ranks, the clip limit, the weight check across ranks, and the checkpoint record.
+  - `scene_sets.py` split into `keep_only_heldout` and `draw_sets`.
+  - `path_splats.py`'s alignment moved into `aligned_cloud`.
+  - On one GPU, missing gradients are still left as `None`, so the optimiser skips them, exactly as before.
+- **Cleanup:**
+  - Removed 9 empty placeholder files (`src/data/`, `src/model/`, `src/generate.py`, two scripts, one test). The
+    empty `src/model/__init__.py` had shadowed AnySplat's `src.model`.
+  - Added headers to the 4 files without one.
+  - New guides: `scripts/README.md` (every script by stage) and `tests/README.md`.
+  - The final report's sections on project structure, deliverables, and testing and validation are in
+    `docs/report/`.

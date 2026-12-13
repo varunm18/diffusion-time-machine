@@ -1,3 +1,5 @@
+"""Unit tests of ``timemachine.analysis.census``: era assignment from date intervals, era counts and the
+scene gates of the census. Runs in the core environment (``.venv/bin/python -m pytest tests/test_census.py``)."""
 import numpy as np
 import pandas as pd
 

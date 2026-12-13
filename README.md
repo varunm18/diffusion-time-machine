@@ -93,8 +93,10 @@ entirely; a second run (ms2) adds 59 places.
 ```
 src/timemachine/
   mvgen/          THE METHOD: date + appearance conditioning of MVGenMaster: model, training step, data,
-                  trainer, probes, evaluation, appearance codes, changed regions
-  conditioning/   shared by both backbones: Fourier date features + embedding, LoRA, which views see their date
+                  multi-scene mixture, trainer, probes, evaluation, appearance codes, changed regions,
+                  date-encoding arms, step profiling and throughput sweeps
+  conditioning/   shared by both backbones: date encodings (Fourier, era knots) + embedding, LoRA, which views
+                  see their date
   megascenes/     MegaScenes access: S3 bucket, index, Commons metadata, COLMAP models, poses
   dating/         Commons metadata -> date intervals and media (one parser per evidence source)
   analysis/       the census (era counts, posed counts, gates)
@@ -110,7 +112,7 @@ scripts/
   seva/           the SEVA backbone's scripts (baseline, training, probes)
 slurm/            cluster job scripts (A6000 / H200)
 configs/          probe and evaluation view sets, date fixes
-tests/            pytest (fixtures are real Commons pages and small synthetic scenes)
+tests/            unit tests for every unit of code (tests/UNITS.md maps them), run by tests/run_all.sh
 paper/figures/    the method and data figures and the tables (TikZ, built by build_figures.py)
 results/          result write-up with figures and videos
 docs/             proposal, literature review, plans, findings log, census tables, audit
@@ -118,6 +120,10 @@ src/viz/, notebooks/, scripts/run_3d_pipeline.py, scripts/splat_mvgen_year.py
                   3D reconstruction and Gaussian splatting tools, Rerun viewer, Colab notebooks
 data_pipeline/    the first date-parsing prototype
 ```
+
+Guides: [`scripts/README.md`](scripts/README.md) lists every script by stage;
+[`docs/report/project_structure.md`](docs/report/project_structure.md) shows how the pieces connect;
+[`tests/README.md`](tests/README.md) explains the tests.
 
 ---
 
@@ -130,7 +136,7 @@ The cluster scripts assume Slurm and GPUs (A6000 48 GB or H200); paths are relat
 ```bash
 uv venv --python 3.11 .venv
 uv pip install -e ".[dev]"                      # timemachine + pytest
-.venv/bin/python -m pytest tests -q --ignore=tests/viz --ignore=tests/scripts $(ls tests/test_*.py | grep -v test_mvgen)
+bash tests/run_all.sh                           # every unit test, in both environments (CPU, a few minutes)
 
 python scripts/data/fetch_index.py              # MegaScenes index files + scene table (~310 MB, once)
 python scripts/data/process_scenes.py --top 800 # per scene: Commons metadata, COLMAP poses, dates (cached)
@@ -155,10 +161,10 @@ uv pip install --python external/MVGenMaster/.venv -e .        # timemachine, ed
 # Hugging Face mirror sd2-community/stable-diffusion-2-1 (the original repository is gone)
 ```
 
-Tests of the method run in that environment:
+Tests of the method run in that environment, from its checkout (`tests/run_all.sh` does this):
 
 ```bash
-PYTHONPATH=external/MVGenMaster:src external/MVGenMaster/.venv/bin/python -m pytest tests/test_mvgen_*.py -q
+cd external/MVGenMaster && .venv/bin/python -m pytest ../../tests/test_mvgen_*.py ../../tests/scripts/test_mvgen_*.py
 ```
 
 ### 3. Scene folders, training, rendering, evaluation
@@ -258,3 +264,4 @@ setup with `python -m pip install -r requirements.txt`).
   the plans for date-conditioned MVGenMaster and the multi-scene experiment.
 - [`docs/audit_2026-11-19.md`](docs/audit_2026-11-19.md): the pipeline audit that led to the switch.
 - [`docs/data_pipeline.md`](docs/data_pipeline.md): the dating pipeline in detail.
+- [`docs/report/`](docs/report): the final report's project structure, deliverables, and testing and validation.

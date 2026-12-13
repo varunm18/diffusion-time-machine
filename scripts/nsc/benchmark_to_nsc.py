@@ -121,6 +121,7 @@ def main() -> None:
     p.add_argument("--workspace", type=Path, required=True)
     p.add_argument("--iters", type=int, default=20000)
     args = p.parse_args()
+    args.workspace.mkdir(parents=True, exist_ok=True)
     names = [convert(json.loads(f.read_text()), args.root, args.workspace, args.iters)
              for f in sorted((args.root / "cameras").glob("*.json"))]
     (args.workspace / "scenes.txt").write_text("\n".join(names) + "\n")

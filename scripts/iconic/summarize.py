@@ -116,6 +116,9 @@ def markdown_table(df: pd.DataFrame) -> str:
 
 def main() -> None:
     rows = [r for r in map(summarize_place, PLACES) if r is not None]
+    if not rows:
+        print("no place has been matched yet (scripts/iconic/match.py writes matches.parquet)")
+        return
     table = pd.DataFrame(rows)
     review = OUT / "manual_review.csv"
     if review.exists():

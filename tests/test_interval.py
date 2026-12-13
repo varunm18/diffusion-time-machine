@@ -1,3 +1,5 @@
+"""Unit tests of ``timemachine.dating.interval``: ``DateInterval`` (inclusive years as half-open decimal-year
+intervals, widths, string forms) and ``decimal_year``. Runs in the core environment."""
 import pytest
 
 from timemachine.dating.interval import DateInterval, decimal_year

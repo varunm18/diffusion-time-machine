@@ -51,6 +51,28 @@ def similarity(src_c2w: np.ndarray, dst_c2w: np.ndarray) -> tuple[float, np.ndar
     return s, R, t
 
 
+def aligned_cloud(v: dict, path_c2w: np.ndarray, conf_quantile: float, max_points: int, rng: np.random.Generator
+                  ) -> tuple[np.ndarray, np.ndarray, np.ndarray, float, float]:
+    """VGGT's cloud ``v`` (of :func:`vggt_points`) in the path's world: ``(points [P, 3], rgb [P, 3], footprint [P],
+    s, align_err)``. The similarity ``s, R, t`` maps VGGT's cameras onto ``path_c2w``; ``align_err`` is the mean distance
+    of the moved camera centres from the path's, as a share of the path's extent. The least confident
+    ``conf_quantile`` of the pixels is dropped, and at most ``max_points`` of the rest are kept (drawn with ``rng``).
+    ``footprint``: a pixel's size at its depth (depth / focal), in path units."""
+    s, R, t = similarity(v["c2w"], path_c2w)
+    aligned = s * np.einsum("ij,nhwj->nhwi", R, v["points"]) + t
+    moved = s * np.einsum("ij,nj->ni", R, v["c2w"][:, :3, 3]) + t
+    align_err = float(np.linalg.norm(moved - path_c2w[:, :3, 3], axis=1).mean()
+                      / np.linalg.norm(np.ptp(path_c2w[:, :3, 3], 0)))
+    keep = v["conf"] >= np.quantile(v["conf"], conf_quantile)
+    pts, rgb = aligned[keep], v["rgb"][keep]
+    # pixel footprint: depth / focal, in path units
+    foot = (s * v["depth"] / v["K"][:, 0, 0][:, None, None])[keep]
+    if len(pts) > max_points:
+        pick = rng.choice(len(pts), max_points, replace=False)
+        pts, rgb, foot = pts[pick], rgb[pick], foot[pick]
+    return pts, rgb, foot, s, align_err
+
+
 def vggt_points(frames: list[Path], device: str) -> dict:
     root = os.environ.get("VGGT_OMEGA_ROOT")
     if root and root not in sys.path:
@@ -215,18 +237,7 @@ def main() -> None:
         out.mkdir(parents=True, exist_ok=True)
         frames = [args.path / date / f"frame_{j:02d}.png" for j in range(len(frames_cams))]
         v = vggt_points(frames, device)
-        s, R, t = similarity(v["c2w"], path_c2w)
-        aligned = s * np.einsum("ij,nhwj->nhwi", R, v["points"]) + t
-        moved = s * np.einsum("ij,nj->ni", R, v["c2w"][:, :3, 3]) + t
-        align_err = float(np.linalg.norm(moved - path_c2w[:, :3, 3], axis=1).mean()
-                          / np.linalg.norm(np.ptp(path_c2w[:, :3, 3], 0)))
-        keep = v["conf"] >= np.quantile(v["conf"], args.conf_quantile)
-        pts, rgb = aligned[keep], v["rgb"][keep]
-        # pixel footprint: depth / focal, in path units
-        foot = (s * v["depth"] / v["K"][:, 0, 0][:, None, None])[keep]
-        if len(pts) > args.max_points:
-            pick = rng.choice(len(pts), args.max_points, replace=False)
-            pts, rgb, foot = pts[pick], rgb[pick], foot[pick]
+        pts, rgb, foot, s, align_err = aligned_cloud(v, path_c2w, args.conf_quantile, args.max_points, rng)
         write_point_ply(out / "points_vggt.ply", pts, rgb)
         images = torch.stack([torch.from_numpy(np.asarray(Image.open(f).convert("RGB"), dtype=np.float32) / 255)
                               .permute(2, 0, 1) for f in frames]).to(device)

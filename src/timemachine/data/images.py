@@ -80,7 +80,9 @@ def download_view_images(bucket: MegaScenesBucket, paths: DataPaths, views: pd.D
     with ThreadPoolExecutor(max_workers=workers) as pool:
         results = list(pool.map(task, views.itertuples()))
     failed = [r for r in results if "error" in r]
-    stats = pd.DataFrame([r for r in results if "error" not in r])
+    # Explicit columns: when nothing was fetched (every image failed, or no views) the merge still has a key.
+    stats = pd.DataFrame([r for r in results if "error" not in r],
+                         columns=["file_key", "image_path", "image_width", "image_height", "saturation", "chroma_minor"])
     out = views.merge(stats, on="file_key", how="inner")
     out["is_monochrome"] = out["chroma_minor"] < MONOCHROME_CHROMA
     out.attrs["failed"] = failed

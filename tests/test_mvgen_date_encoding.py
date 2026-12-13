@@ -124,16 +124,32 @@ def test_a_knot_conditioner_is_an_exact_noop_at_init(settings):
 
 
 def test_the_interval_width_reaches_the_embedding_and_changes_only_the_vague_dates():
-    # The last two views are dated to the day, so averaging over their interval is the point encoding to
-    # rounding; the first views are dated to years or decades, and their rows must move.
+    # The hat basis is piecewise linear between knots (every 10 years here), so its mean over an interval
+    # equals its value at the centre unless the interval crosses a knot. These intervals cross one (the
+    # vague old dates) or are a day wide (the modern ones): the first rows must move, the last two must not.
+    years = torch.tensor([1855.0, 1890.0, 1921.0, 1960.0, 1995.0, 2010.0, 2018.0, 2021.0])
+    widths = torch.tensor([12.0, 5.0, 4.0, 1.0, 0.5, 0.01, 0.0027, 0.0027])
     sample, timestep = inputs()
     unet, conditioner = tiny(trained=True, **KNOTS)
-    with conditioner.dates(YEARS):
+    with conditioner.dates(years):
         exact = unet(sample, timestep)
-    with conditioner.dates(YEARS, width=WIDTHS):
+    with conditioner.dates(years, width=widths):
         averaged = unet(sample, timestep)
     moved = changed_views(exact, averaged)
     assert all(moved[:4]) and not any(moved[-2:])
+
+
+def test_an_interval_inside_one_knot_segment_does_not_move_the_hat_encoding():
+    # The mean of a linear function over an interval is its value at the centre: a decade-wide interval
+    # that stays between two knots (1921-1929) reads exactly what its centre year reads, to rounding.
+    sample, timestep = inputs()
+    unet, conditioner = tiny(trained=True, **KNOTS)
+    years = torch.full((FRAMES,), 1925.0)
+    with conditioner.dates(years):
+        exact = unet(sample, timestep)
+    with conditioner.dates(years, width=torch.full((FRAMES,), 8.0)):
+        averaged = unet(sample, timestep)
+    assert not any(changed_views(exact, averaged))
 
 
 def test_a_width_of_zero_is_the_encoding_at_the_year():
@@ -164,10 +180,16 @@ def test_the_unconditional_half_still_sees_unknown_dates_when_asked_with_widths(
     unet, conditioner = tiny(trained=True, **KNOTS)
     with conditioner.dates(YEARS, uncond="unknown", width=WIDTHS):
         out = unet(sample, timestep)
-    # the unconditional half gets one "unknown" vector for every view, so its views are all alike there
-    unknown_half = out[:FRAMES]
-    assert all(torch.allclose(unknown_half[0], row) for row in unknown_half[1:])
-    assert not all(torch.allclose(out[FRAMES], row) for row in out[FRAMES + 1:])
+    # the unconditional half (first) sees every date as unknown, whatever its width; the conditional half
+    # sees the dates averaged over their intervals
+    one = sample[:1], timestep[:1]
+    with conditioner.dates(YEARS, valid=torch.zeros(FRAMES, dtype=torch.bool)):
+        all_unknown = unet(*one)
+    with conditioner.dates(YEARS, width=WIDTHS):
+        dated = unet(*one)
+    torch.testing.assert_close(out[:FRAMES], all_unknown)
+    torch.testing.assert_close(out[FRAMES:], dated)
+    assert any(changed_views(all_unknown, dated))
 
 
 @pytest.mark.parametrize("width, message", [
@@ -221,7 +243,7 @@ def test_the_two_encodings_cannot_be_mistaken_for_one_another():
                                           ("date_knot_spacing", 0.0), ("date_knot_last", 1800.0)])
 def test_a_bad_date_setting_is_refused_at_the_config(field, value):
     with pytest.raises(ValueError):
-        FinetuneConfig(date_encoding="knots", **{field: value})
+        FinetuneConfig(**{"date_encoding": "knots", field: value})
 
 
 def test_the_default_config_is_unchanged_so_a_launch_without_the_new_flags_trains_what_it_did():

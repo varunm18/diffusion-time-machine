@@ -1,3 +1,10 @@
+"""Text-to-image starting point of the project: one Stable Diffusion 1.5 image of a "historical" landmark.
+
+The first experiment, before the multi-view method; kept for reference. It downloads the model from the
+Hugging Face Hub on first use and needs a GPU (or patience on CPU).
+
+    python generate.py "A realistic historical photograph of the Eiffel Tower in winter, 1889" --output out.png
+"""
 import argparse
 
 import torch

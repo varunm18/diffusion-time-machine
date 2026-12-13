@@ -1,3 +1,5 @@
-# This file is intentionally (almost) empty. Having a conftest.py at the repo
-# root makes pytest add the repo root to Python's import path, which is what
-# lets the tests do `from data_pipeline.date_parser import ...`.
+"""Root pytest configuration (intentionally almost empty).
+
+Its presence makes pytest put the repository root on the import path, so tests can import
+``data_pipeline``, ``scripts`` and ``tests.helpers`` as packages.
+"""

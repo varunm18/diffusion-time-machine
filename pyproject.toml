@@ -13,7 +13,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "pytest-cov"]
 # PyTorch pieces outside the MVGenMaster environment (src/timemachine/data, conditioning); the method itself
 # (src/timemachine/mvgen) runs in MVGenMaster's own environment (see the README)
 torch = ["torch>=2.4", "pillow>=10"]

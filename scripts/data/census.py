@@ -36,7 +36,8 @@ def main() -> None:
         models.append(model_census(files, names.get(sid, "")))
         all_files.append(files)
     summary = passes_gate(pd.DataFrame(summaries), args.n_old, args.n_modern)
-    model_table = pd.concat([m for m in models if len(m)], ignore_index=True)
+    # No scene may have a model of >= 50 files (a census of small scenes): write an empty model table then.
+    model_table = pd.concat([m for m in models if len(m)] or [pd.DataFrame()], ignore_index=True)
     files = pd.concat(all_files, ignore_index=True)
 
     summary.to_csv(paths.tables / "census_scenes.csv", index=False)

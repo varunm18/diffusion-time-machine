@@ -67,6 +67,8 @@ def new_rows(poses: pd.DataFrame, old: pd.DataFrame, place_dir: Path, template: 
                      "saturation": stats["saturation"], "chroma_minor": stats["chroma_minor"],
                      "is_monochrome": stats["chroma_minor"] < MONOCHROME_CHROMA, "rolled": False, "duplicate_of": -1,
                      "excluded": "", "usable": True, "date_width": o.date_hi - o.date_lo})
+    if not rows:                                    # nothing to add (all left out): no columns to assign an era to
+        return template.iloc[:0].copy()
     out = pd.DataFrame(rows)
     out["era"] = assign_era(out["date_mid"], out["date_width"]).astype(str)
     return out[template.columns].astype(template.dtypes.to_dict())

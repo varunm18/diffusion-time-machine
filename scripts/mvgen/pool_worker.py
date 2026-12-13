@@ -51,6 +51,7 @@ def log(message: str) -> None:
 
 def run(pool: Path, idle_min: float, log_dir: Path) -> None:
     log(f"worker {owner()} on {pool}")
+    log_dir.mkdir(parents=True, exist_ok=True)
     idle_since = time.time()
     stop_file = pool.with_name(f"{pool.name}.stop.{os.environ.get('SLURM_JOB_ID', '-')}")
     while True:
@@ -157,7 +158,6 @@ def main() -> None:
     if args.wait:
         wait_drained(pool)
         return
-    args.log_dir.mkdir(parents=True, exist_ok=True)
     run(pool, args.idle_min, args.log_dir)
 
 

@@ -341,9 +341,9 @@ def import_anysplat(anysplat_root: str | Path) -> tuple[Any, Callable[..., Any],
     checkout without colliding with diffusion-time-machine's regular `src` package.
     """
     root_str = str(Path(anysplat_root).resolve())
-    # diffusion-time-machine defines regular packages `src/__init__.py` &
-    # `src/model/__init__.py`, which PEP 420 prioritizes over AnySplat's namespace
-    # packages whenever CWD ("") or our repo is on sys.path.
+    # diffusion-time-machine defines a regular package `src/__init__.py`, which
+    # PEP 420 prioritizes over AnySplat's namespace packages whenever CWD ("")
+    # or our repo is on sys.path.
     os.chdir(root_str)
     sys.path[:] = [
         p for p in sys.path if p not in ("", ".") and "diffusion-time-machine" not in p

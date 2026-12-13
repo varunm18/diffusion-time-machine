@@ -37,6 +37,7 @@ import math
 import os
 import time
 from collections import deque
+from contextlib import nullcontext
 from dataclasses import asdict, replace
 from datetime import timedelta
 from pathlib import Path
@@ -51,7 +52,7 @@ from timemachine.conditioning.era_encoding import (
 )
 from timemachine.mvgen.data import ViewSamplingConfig
 from timemachine.mvgen.model import (
-    DEFAULT_MODEL_DIR, FinetuneConfig, assert_exact_matmul, load_mvgen, load_trainable_state_dict,
+    DEFAULT_MODEL_DIR, FinetuneConfig, adapter_settings, assert_exact_matmul, load_mvgen, load_trainable_state_dict,
     prepare_for_finetuning, save_checkpoint, trainable_state_dict,
 )
 from timemachine.mvgen.look import LookStats
@@ -78,7 +79,8 @@ class Numbered(Dataset):
         return self.mixture[number]
 
 
-def parse_args() -> argparse.Namespace:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    """The command line (``argv``; None: ``sys.argv``)."""
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--run-dir", type=Path, required=True)
     p.add_argument("--scenes-file", type=Path, required=True, help="one dataset folder per line ('#' comments)")
@@ -116,7 +118,84 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--save-every", type=int, default=5000)
     p.add_argument("--latest-every", type=int, default=500)
     p.add_argument("--resume", action="store_true", help="continue from <run-dir>/checkpoints/latest.pt if it exists")
-    return p.parse_args()
+    return p.parse_args(argv)
+
+
+# ---------------------------------------------------------------------------------------------- small parts
+def read_scene_list(path: Path) -> list[Path]:
+    """The dataset folders of a scenes file: one per line; blank lines and lines starting with '#' skipped."""
+    lines = (line.strip() for line in Path(path).read_text().splitlines())
+    return [Path(line) for line in lines if line and not line.startswith("#")]
+
+
+def sample_numbers(step: int, grad_accum: int, world: int, rank: int):
+    """The sample numbers rank ``rank`` of ``world`` trains on from optimiser step ``step`` on.
+
+    Rank r takes r, r + world, r + 2 world, ...; each optimiser step uses ``grad_accum`` of them per rank, so a
+    run resumed at ``step`` continues every rank's stream exactly where it stopped.
+    """
+    return (n for n in range(step * grad_accum * world + rank, 2 ** 62, world))
+
+
+def rank_generator(seed: int, rank: int, step: int) -> torch.Generator:
+    """The generator of a rank's training draws (timesteps, noise, dropouts), re-seeded from the step on resume."""
+    return torch.Generator().manual_seed(seed * 100_003 + rank * 7919 + step)
+
+
+def warmup_factor(warmup: int):
+    """The learning-rate multiplier of optimiser step ``s``: a linear warm-up over ``warmup`` steps, then 1."""
+    return lambda s: min(1.0, (s + 1) / max(1, warmup))
+
+
+def clip_limit(norms) -> float:
+    """The gradient-norm clip: 10 x the median of the recent norms once there are 20 of them, else none."""
+    return 10 * float(np.median(norms)) if len(norms) >= 20 else math.inf
+
+
+def init_differences(source_config: dict, finetune: FinetuneConfig) -> list[str]:
+    """The adapter settings in which a checkpoint (its ``finetune_config``) differs from this launch's.
+
+    Empty: its trainable weights fit this launch's adapters, so ``--init-from`` can start from them.
+    """
+    theirs = adapter_settings(FinetuneConfig(**source_config))
+    ours = adapter_settings(finetune)
+    return [f"{name}: {theirs.get(name)!r} -> {ours.get(name)!r}"
+            for name in sorted(set(theirs) | set(ours)) if theirs.get(name) != ours.get(name)]
+
+
+def checkpoint_record(args: argparse.Namespace, mixture: SceneMixture, loss_cfg: LossConfig, world: int) -> dict:
+    """What every checkpoint and ``config.json`` record of the run besides the weights.
+
+    ``train_config``, ``scale`` and ``scale_factor`` take the form ``render.py`` reads (single-scene checkpoints
+    have them): no dataset, no period edges and no factor, which are the rendered scene's own (scene.json).
+    """
+    return {"train_args": {k: str(v) for k, v in vars(args).items()}, "scenes": mixture.names,
+            "shares": mixture.shares.tolist(), "precision": "bf16", "world_size": world,
+            "train_config": {"loss": asdict(loss_cfg), "sampling": {"n_ref": mixture.sampling.n_ref},
+                             "resolution": mixture.resolution, "scale": "scene", "multi_scene": True},
+            "scale": "scene", "scale_factor": None}
+
+
+def average_gradients(params: list[torch.Tensor], world: int, on_cpu: bool) -> None:
+    """Replace every parameter's gradient by its mean over the ranks (a missing gradient counts as zeros).
+
+    One ``all_reduce`` of all gradients flattened together. Every rank then takes the same optimiser step,
+    so the weights stay identical. With ``world == 1`` nothing changes: a missing gradient stays missing,
+    so the optimiser skips that parameter (as a single-GPU run always did).
+    """
+    if world == 1:
+        return
+    grads = [p.grad if p.grad is not None else torch.zeros_like(p) for p in params]
+    flat = all_reduce_mean(torch.cat([g.reshape(-1) for g in grads]), world, on_cpu)
+    offset = 0
+    for p, g in zip(params, grads):
+        p.grad = flat[offset:offset + g.numel()].view_as(g)
+        offset += g.numel()
+
+
+def weights_agree(check: float, gathered: list[float]) -> bool:
+    """Whether every rank's weight checksum is within 1e-3 (relative, at least absolute 1e-3) of this one's."""
+    return max(abs(float(g) - check) for g in gathered) <= 1e-3 * max(1.0, abs(check))
 
 
 def all_reduce_mean(flat: torch.Tensor, world: int, on_cpu: bool) -> torch.Tensor:
@@ -145,8 +224,7 @@ def main() -> None:
     lead = rank == 0
     say = (lambda *a: print(*a, flush=True)) if lead else (lambda *a: None)
 
-    folders = [Path(line.strip()) for line in args.scenes_file.read_text().splitlines()
-               if line.strip() and not line.startswith("#")]
+    folders = read_scene_list(args.scenes_file)
     model = load_mvgen(args.model_dir, device=device)
     look = LookSettings(grey=args.medium_grey, toned=args.medium_toned) if args.look else None
     # a resumed run keeps the look statistics it was trained with, also if scenes were added to the list
@@ -177,7 +255,7 @@ def main() -> None:
     params = [p for name in ("date", "lora", "look") for p in groups.get(name, [])]
     optimizer = torch.optim.AdamW([{"params": groups[n], "lr": args.lr, "name": n}
                                    for n in ("date", "lora", "look") if groups.get(n)], weight_decay=0.0)
-    schedule = torch.optim.lr_scheduler.LambdaLR(optimizer, lambda s: min(1.0, (s + 1) / max(1, args.warmup)))
+    schedule = torch.optim.lr_scheduler.LambdaLR(optimizer, warmup_factor(args.warmup))
     ema = WeightEMA(params, args.ema_decay) if args.ema_decay > 0 else None
     step, norms = 0, deque(maxlen=200)
 
@@ -187,10 +265,7 @@ def main() -> None:
         # what fork_date_arm.py writes for an arm whose date module is new, and everything else starts
         # anew (optimiser, schedule, EMA, step 0), so that the arms are comparable with one another.
         source = torch.load(args.init_from, map_location="cpu", weights_only=False)
-        theirs = adapter_settings(FinetuneConfig(**source["finetune_config"]))
-        ours = adapter_settings(finetune)
-        differing = [f"{name}: {theirs.get(name)!r} -> {ours.get(name)!r}"
-                     for name in sorted(set(theirs) | set(ours)) if theirs.get(name) != ours.get(name)]
+        differing = init_differences(source["finetune_config"], finetune)
         if differing:
             raise SystemExit(
                 f"[multi] {args.init_from} cannot start this run: its adapters are not this launch's "
@@ -214,15 +289,8 @@ def main() -> None:
         norms.extend(ckpt["grad_norms"])
         step = ckpt["step"]
         say(f"[multi] resumed from {latest} at step {step}")
-    generator = torch.Generator().manual_seed(args.seed * 100_003 + rank * 7919 + step)
-
-    # train_config / scale / scale_factor in the form render.py reads (single-scene checkpoints have them):
-    # no dataset, no period edges and no factor, which are the rendered scene's own (scene.json).
-    extra_base = {"train_args": {k: str(v) for k, v in vars(args).items()}, "scenes": mixture.names,
-                  "shares": mixture.shares.tolist(), "precision": "bf16", "world_size": world,
-                  "train_config": {"loss": asdict(loss_cfg), "sampling": {"n_ref": mixture.sampling.n_ref},
-                                   "resolution": mixture.resolution, "scale": "scene", "multi_scene": True},
-                  "scale": "scene", "scale_factor": None}
+    generator = rank_generator(args.seed, rank, step)
+    extra_base = checkpoint_record(args, mixture, loss_cfg, world)
 
     def save(path: Path, full: bool) -> None:
         extra = dict(extra_base, weights="ema" if ema is not None else "raw")
@@ -259,7 +327,7 @@ def main() -> None:
         if not lead:
             return
         model.unet.eval()
-        with torch.no_grad(), (ema.applied() if ema is not None else _nothing()):
+        with torch.no_grad(), (ema.applied() if ema is not None else nullcontext()):
             for name, probe in probes.items():
                 started = time.time()
                 result = probe(model)
@@ -287,7 +355,7 @@ def main() -> None:
     if world > 1:
         dist.barrier()
 
-    numbers = (n for n in range(step * args.grad_accum * world + rank, 2 ** 62, world))
+    numbers = sample_numbers(step, args.grad_accum, world, rank)
     loader = iter(DataLoader(Numbered(mixture), batch_size=None, sampler=numbers, num_workers=args.num_workers,
                              persistent_workers=args.num_workers > 0, prefetch_factor=4 if args.num_workers else None))
     model.unet.train(True)
@@ -300,16 +368,8 @@ def main() -> None:
             (loss / args.grad_accum).backward()
             window.append({"loss": float(loss), "scene": int(sample["scene"]), "t": info["timestep"],
                            "date_temb_ratio": info.get("date_temb_ratio"), "look_temb_ratio": info.get("look_temb_ratio")})
-        grads = [p.grad if p.grad is not None else torch.zeros_like(p) for p in params]
-        if world > 1:
-            flat = torch.cat([g.reshape(-1) for g in grads])
-            flat = all_reduce_mean(flat, world, same_gpu)
-            offset = 0
-            for p, g in zip(params, grads):
-                p.grad = flat[offset:offset + g.numel()].view_as(g)
-                offset += g.numel()
-        limit = 10 * float(np.median(norms)) if len(norms) >= 20 else math.inf
-        norm = float(torch.nn.utils.clip_grad_norm_(params, limit))
+        average_gradients(params, world, same_gpu)
+        norm = float(torch.nn.utils.clip_grad_norm_(params, clip_limit(norms)))
         if math.isfinite(norm):
             norms.append(norm)
             optimizer.step()
@@ -328,7 +388,7 @@ def main() -> None:
                 t = torch.tensor([check], device="cpu" if same_gpu else device)
                 gathered = [torch.zeros_like(t) for _ in range(world)]
                 dist.all_gather(gathered, t)
-                if max(abs(float(g) - check) for g in gathered) > 1e-3 * max(1.0, abs(check)):
+                if not weights_agree(check, [float(g) for g in gathered]):
                     raise RuntimeError(f"weights differ between ranks at step {step}")
             speed = (time.time() - started) / args.log_every
             say(f"[multi] step {step} loss {np.mean(losses):.4f} grad norm {norm:.3g} date/temb "
@@ -349,14 +409,6 @@ def main() -> None:
         started += time.time() - busy
     if world > 1:
         dist.destroy_process_group()
-
-
-class _nothing:
-    def __enter__(self):
-        return None
-
-    def __exit__(self, *exc):
-        return False
 
 
 if __name__ == "__main__":

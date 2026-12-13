@@ -28,50 +28,64 @@ from timemachine.mvgen.data import MVGenScene, ViewSamplingConfig
 from timemachine.mvgen.multiscene import scene_edges
 
 
+def keep_only_heldout(scene: MVGenScene) -> None:
+    """Make ``scene`` draw only among the views the multi-scene run holds out of it.
+
+    The run's rule for scenes without changed regions (``SceneMixture``): 10% of the views per era, seed 7.
+    Every other view is held out here, so the sampler can only use those.
+    """
+    heldout = np.zeros(len(scene.views), dtype=bool)
+    heldout[np.asarray(scene.holdout_rows(HoldoutConfig(fraction=0.1, seed=7)), dtype=int)] = True
+    scene.hold_out(np.flatnonzero(~heldout))
+
+
+def draw_sets(scene: MVGenScene, per_period: int, seed: int = 0) -> tuple[list[list[int]], list[str]]:
+    """Up to ``per_period`` cross-period view sets per target period, and a note per set (or per period without one).
+
+    For each period, the scene's anchors are restricted to that period and every reference must come from
+    another one; a draw that falls back to same-period references, or repeats a set, is rejected. At most
+    ``50 * per_period`` draws are tried per period. Each set lists its rows, references first.
+    """
+    config = scene.config
+    n_periods = len(config.period_edges) + 1
+    sets, notes = [], []
+    for period in range(n_periods):
+        weights = tuple(float(p == period) for p in range(n_periods))
+        if not (scene.period[scene.anchors] == period).any():
+            notes.append(f"period {period}: no anchor, no set")
+            continue
+        scene.config = replace(config, anchor_period_weights=weights)
+        drawn, attempts = 0, 0
+        while drawn < per_period and attempts < 50 * per_period:
+            rows, n_ref = scene.draw(attempts, epoch=0, seed=seed)
+            attempts += 1
+            refs, targets = rows[:n_ref], rows[n_ref:]
+            if (scene.period[refs] == period).any() or any(rows.tolist() == s for s in sets):
+                continue                    # a same-period fallback: not a cross-period set
+            sets.append(rows.tolist())
+            drawn += 1
+            notes.append(f"set {len(sets) - 1}: targets period {period} dates "
+                         f"{np.round(scene.dates[targets], 1).tolist()}; references dates "
+                         f"{np.round(scene.dates[refs], 1).tolist()}")
+    scene.config = config
+    return sets, notes
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dataset", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--per-period", type=int, default=3)
     parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--same-period", action="store_true",
-                        help="references from the targets' own period (to render real views at OTHER dates)")
-    parser.add_argument("--periods", type=int, nargs="*", help="only these target periods (default: all)")
     parser.add_argument("--heldout-only", action="store_true",
                         help="only the views the multi-scene run holds out of this (training) scene")
     args = parser.parse_args()
 
-    edges = scene_edges(args.dataset)
-    config = ViewSamplingConfig(period_edges=edges, cross_period_prob=0.0 if args.same_period else 1.0)
+    config = ViewSamplingConfig(period_edges=scene_edges(args.dataset), cross_period_prob=1.0)
     scene = MVGenScene(args.dataset, config, seed=args.seed, require_depth=True, scale="scene")
-    if args.heldout_only:          # the multi-scene run's rule for scenes without regions (SceneMixture)
-        heldout = np.zeros(len(scene.views), dtype=bool)
-        heldout[np.asarray(scene.holdout_rows(HoldoutConfig(fraction=0.1, seed=7)), dtype=int)] = True
-        scene.hold_out(np.flatnonzero(~heldout))     # train on nothing: draw among the held-out views
-    n_periods = len(edges) + 1
-    sets, notes = [], []
-    for period in range(n_periods):
-        if args.periods and period not in args.periods:
-            continue
-        weights = tuple(float(p == period) for p in range(n_periods))
-        anchors = scene.period[scene.anchors]
-        if not (anchors == period).any():
-            notes.append(f"period {period}: no anchor, no set")
-            continue
-        scene.config = replace(config, anchor_period_weights=weights)
-        drawn, attempts = 0, 0
-        while drawn < args.per_period and attempts < 50 * args.per_period:
-            rows, n_ref = scene.draw(attempts, epoch=0, seed=args.seed)
-            attempts += 1
-            refs, targets = rows[:n_ref], rows[n_ref:]
-            other = (scene.period[refs] != period).any() if args.same_period else (scene.period[refs] == period).any()
-            if other or any(rows.tolist() == s for s in sets):
-                continue                    # not the kind of set asked for
-            sets.append(rows.tolist())
-            drawn += 1
-            notes.append(f"set {len(sets) - 1}: targets period {period} dates "
-                         f"{np.round(scene.dates[targets], 1).tolist()}; references dates "
-                         f"{np.round(scene.dates[refs], 1).tolist()}")
+    if args.heldout_only:
+        keep_only_heldout(scene)
+    sets, notes = draw_sets(scene, args.per_period, args.seed)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(sets))
     args.out.with_suffix(".txt").write_text("\n".join(notes) + "\n")
