@@ -39,6 +39,7 @@ def main() -> None:
     p.add_argument("--root", type=Path, required=True)
     p.add_argument("--sets", type=Path, help="default: <root>/sets.json")
     p.add_argument("--methods", nargs="+", required=True)
+    p.add_argument("--out-dir", type=Path, help="where scores_<region>.json goes (default: --root)")
     p.add_argument("--region", choices=("full", "right", "left"), default="full",
                    help="right: only the right half of every frame (NSC fits a target's embedding on the left half, "
                         "so its left-half scores are not held out); left: the left half")
@@ -85,7 +86,9 @@ def main() -> None:
                                       for name in dict.fromkeys(n for n, _ in targets)},
                           "per_target": {f"{n}|{j}": {k: float(r[k]) for k in ("psnr", "ssim", "lpips")}
                                          for (n, j), r in targets.items()}}
-    (args.root / f"scores_{args.region}.json").write_text(json.dumps(result, indent=1))
+    out_dir = args.out_dir or args.root
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / f"scores_{args.region}.json").write_text(json.dumps(result, indent=1))
     print(f"region: {args.region}")
     for part in ("all", "inputs_before", "inputs_after"):
         print(f"\n{part}: PSNR (dB) up | SSIM up | LPIPS down (mean +- SE over targets)")
