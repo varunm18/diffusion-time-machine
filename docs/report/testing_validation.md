@@ -142,6 +142,24 @@ training it guarded.
   - The held-out landmarks are absent from every training list.
 - **Dataset statistics**: `results/dataset_report.html` (views per era, per scene, per medium).
 
+## 3a. Checks of what the write-up says
+
+The benchmark's comparisons and the numbers the documents quote are checked by code, not by eye
+([`docs/report/statistics.md`](../statistics.md)).
+
+- **The comparison is paired and clustered.** `scripts/mvgen/benchmark_stats.py` recomputes every
+  method-against-method difference from the per-target scores, with the standard error clustered by
+  place, a BCa cluster bootstrap, an exact sign test and Holm's adjustment over the table. Running
+  it at `--level target --level set --level place` shows how much the pooled standard error in the
+  score files understates a comparison (PSNR, ours against NSC: 0.23 pooled, 0.37 by place).
+- **Every quoted number is tied to its data.** `data/report/claims.json` records 32 claims --- the
+  table in `results/README.md` section 7, the paired differences and win counts behind it, the two
+  iconic replications, and the size of each benchmark --- each with the file and computation it came
+  from. `python scripts/report/check_claims.py` exits non-zero if the data no longer gives the
+  recorded value, or if a document that quotes it no longer contains it.
+- **The same check runs as a test.** `tests/test_eval_claims.py` fails if a benchmark is re-scored
+  and the write-up is not updated, so the suite catches it before a reader does.
+
 ## 4. Evaluation of the trained model
 
 All on photos, or whole landmarks, that no run trained on. Numbers are in [`results/README.md`](../../results/README.md).

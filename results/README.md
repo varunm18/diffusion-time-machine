@@ -261,6 +261,21 @@ With the target's appearance, ours is best on every measure, with inputs before 
 the full frame. From three photos NSC renders blurry views. They match the target's average colors, which PSNR
 rewards, but its SSIM and LPIPS are the worst of the four methods.
 
+**Paired and clustered** (`python scripts/mvgen/benchmark_stats.py --benchmark data/benchmark/nsc --this
+ours_own_look --against nsc released`; the table above is unpaired and pools 57 targets that come from 7 places,
+see [`docs/report/statistics.md`](../docs/report/statistics.md)):
+
+| Ours (target's appearance) against | PSNR | SSIM | LPIPS |
+|---|---|---|---|
+| NSC | +0.73 ± 0.37, wins 37/57 | +0.085 ± 0.027, wins 49/57 | −0.234 ± 0.036, wins 56/57 |
+| Released MVGenMaster | +3.42 ± 0.32, wins 53/57 | +0.069 ± 0.007, wins 53/57 | −0.128 ± 0.013, wins 55/57 |
+
+Against the released model the gap is large and it replicates on the iconic benchmark (+2.55 ± 0.51 dB,
+−0.111 ± 0.011 LPIPS over 55 targets on 5 places). Against NSC the perceptual measures carry the result; PSNR is
+about two standard errors and a bare majority of targets, and ranges from +0.40 to +0.89 depending on which place
+is left out. So the fair statement is "better by the perceptual measures and on most targets", not "better on
+every measure".
+
 ![Examples: ground truth, ours, NSC](figures/nsc_examples.jpg)
 
 Eight unseen targets from six places (ground truth, ours with the target's appearance, NSC with its fitted target embedding).

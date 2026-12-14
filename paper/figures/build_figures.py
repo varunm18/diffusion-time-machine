@@ -14,7 +14,10 @@ of places, what is computed per photo (depth, classes, look code, co-visibility)
 
 ``results_table``: the benchmark against MVGenMaster and NSC (``data/benchmark/nsc/scores_right.json``: 57 held-out
 targets, 12 sets in 7 places, each target scored on its right half), grouped by whether the method is given the
-target photo's appearance; the best of each group in bold. ``comparison_table``: MVGenMaster, NSC and ours.
+target photo's appearance; the best of each group in bold, and each mean with a standard error clustered by place
+rather than pooled over targets (``docs/report/statistics.md``: the 57 targets come from 7 places, and pooling
+them understates the error of a comparison by more than half). ``comparison_table``: MVGenMaster, NSC and ours,
+means only, for a slide.
 """
 from __future__ import annotations
 
@@ -362,14 +365,19 @@ class Table:
 
 
 def score_table(groups: list[tuple[str | None, list[tuple[str, str]]]], first: str = "Method", bold: bool = True,
-                region: str = "right") -> Table:
+                region: str = "right", errors: bool = False) -> Table:
     """A booktabs table of the benchmark's right-half scores: ``groups`` of (title or None, [(method key, label)]).
 
     Each group gets a rule (and its title, if any); with ``bold``, the best value of each column within a group is in
-    bold.
+    bold. With ``errors``, each mean carries a standard error clustered by place
+    (``timemachine.eval.benchmark``), which is the uncertainty a reader of the paper should see: the file's own
+    ``all`` entry holds ``sd / sqrt(57)``, which treats five targets of one landmark as five independent
+    observations.
     """
-    scores = json.loads(Path(str(SCORES).format(region=region)).read_text())
+    path = Path(str(SCORES).format(region=region))
+    scores = json.loads(path.read_text())
     metrics = [("psnr", "{:.2f}", max), ("ssim", "{:.3f}", max), ("lpips", "{:.3f}", min)]
+    spread = _clustered_errors(path) if errors else {}
     lines = [r"\renewcommand{\arraystretch}{1.18}\setlength{\tabcolsep}{7pt}",
              r"\begin{tabular}{lccc}", r"\toprule",
              first + r" & PSNR $\uparrow$ & SSIM $\uparrow$ & LPIPS $\downarrow$ \\"]
@@ -382,10 +390,38 @@ def score_table(groups: list[tuple[str | None, list[tuple[str, str]]]], first: s
             cells = []
             for m, fmt, _ in metrics:
                 v = scores[key]["all"][m][0]
-                cells.append(r"\textbf{" + fmt.format(v) + "}" if bold and v == best[m] else fmt.format(v))
+                text = fmt.format(v)
+                if errors and spread.get((key, m)) is not None:
+                    text += r" $\pm$ " + fmt.format(spread[(key, m)])
+                cells.append(r"\textbf{" + text + "}" if bold and v == best[m] else text)
             lines.append((r"\quad " if title else "") + label + " & " + " & ".join(cells) + r" \\")
     lines += [r"\bottomrule", r"\end{tabular}"]
     return Table("\n".join(lines) + "\n")
+
+
+def _clustered_errors(path: Path) -> dict[tuple[str, str], float | None]:
+    """``{(method, metric): standard error clustered by place}`` for a scores file.
+
+    Returns nothing at all if the errors cannot be worked out -- the evaluation package is not
+    importable from wherever the figures are being built, or the scores file holds only pooled means
+    (an older file, or a stand-in in a test) -- so that the paper always compiles; the table then
+    prints bare means, as it did before.
+    """
+    try:
+        from timemachine.eval import benchmark as bench
+        from timemachine.eval import stats as st
+    except ImportError:
+        return {}
+    try:
+        scores = bench.load_scores(path)
+        clusters = bench.clusters_for(scores.targets(), "place")
+        out: dict[tuple[str, str], float | None] = {}
+        for method in scores.methods:
+            for metric in bench.METRIC_NAMES:
+                out[(method, metric)] = st.clustered_mean(scores.values(method, metric), clusters).se
+        return out
+    except (OSError, ValueError, KeyError):
+        return {}
 
 
 def results_table() -> Table:
@@ -393,7 +429,8 @@ def results_table() -> Table:
     return score_table([("Without the target's appearance", [("released", "Released MVGenMaster"),
                                                              ("ours", "Ours (inputs' appearance)")]),
                         ("With the target's appearance", [("nsc", "NSC (per-target embedding)"),
-                                                          ("ours_own_look", "Ours (target's appearance)")])])
+                                                          ("ours_own_look", "Ours (target's appearance)")])],
+                       errors=True)
 
 
 def comparison_table() -> Table:

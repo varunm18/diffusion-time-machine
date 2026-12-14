@@ -83,6 +83,8 @@ by [`mvgen/build_scene.py`](mvgen/build_scene.py), [`mvgen/prepare_depth.py`](mv
 | `mvgen/look_edit.py` | Appearance only: re-render a photo with some class colours of its look code changed. |
 | `mvgen/make_benchmark_sets.py` | The benchmark's view sets (targets no run trained on). |
 | `mvgen/benchmark_render.py`, `mvgen/benchmark_score.py`, `mvgen/benchmark_grids.py` | Render every method, score PSNR/SSIM/LPIPS (full frame or right half), comparison sheets. |
+| `mvgen/benchmark_stats.py` | Compare methods on those scores properly: paired over targets, clustered by place, with a cluster bootstrap, a sign test and Holm's adjustment ([`docs/report/statistics.md`](../docs/report/statistics.md)). No GPU. |
+| `report/check_claims.py` | Check every number the write-up quotes against the committed data it came from. No GPU. |
 | `nsc/benchmark_to_nsc.py`, `nsc/nsc_fit_render.py` | Neural Scene Chronology baseline on the benchmark sets (sparse), with per-target embeddings. |
 | `nsc/scene_to_nsc.py`, `nsc/score_dense.py` | Dense NSC on every Notre-Dame training photo, scored on held-out ones. |
 

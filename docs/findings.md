@@ -1755,3 +1755,38 @@ what the learned embedding can do:
   - New guides: `scripts/README.md` (every script by stage) and `tests/README.md`.
   - The final report's sections on project structure, deliverables, and testing and validation are in
     `docs/report/`.
+
+**The benchmark comparison, done paired and clustered: the perceptual measures carry the result against NSC
+(2026-12-13)**
+*Code: `src/timemachine/eval/stats.py`, `src/timemachine/eval/benchmark.py`,
+`scripts/mvgen/benchmark_stats.py`. Claim checking: `src/timemachine/eval/claims.py`,
+`scripts/report/check_claims.py`, `data/report/claims.json`. Write-up: `docs/report/statistics.md`.
+No GPU: every number here is recomputed from the committed per-target scores in about a second.*
+
+The benchmark table set each method's `mean +- sd/sqrt(57)` beside another's. That is unpaired, although both
+numbers are measured on the same 57 targets, and it counts 57 targets from **7 places** as 57 independent
+observations. Redone on the per-target scores, paired over targets and clustered by place:
+
+| Ours (target's appearance) against | PSNR | SSIM | LPIPS |
+|---|---|---|---|
+| NSC | +0.73 +- 0.37 (37/57 targets) | +0.085 +- 0.027 (49/57) | -0.234 +- 0.036 (56/57) |
+| Released MVGenMaster | +3.42 +- 0.32 (53/57) | +0.069 +- 0.007 (53/57) | -0.128 +- 0.013 (55/57) |
+
+- **Pairing and clustering pull opposite ways, and both are needed.** The paired standard error of the PSNR
+  difference against NSC is 0.23 pooling targets, where the unpaired table implies 0.35; clustering the same
+  paired differences by place puts it back to 0.37. Pairing alone would overstate the result, clustering alone
+  would understate it.
+- **"Best on every measure" was too strong.** LPIPS is 6.5 standard errors and 56 of 57 targets, SSIM 3.1 and
+  49 of 57, but PSNR is 2.0 and only 37 of 57, and it ranges from +0.40 to +0.89 depending on which place is
+  dropped. That matches what the renders show: NSC's blurry views match the target's average colours, which PSNR
+  rewards. `results/README.md` now says "better by the perceptual measures and on most targets".
+- **Against the released backbone the result is large and it replicates.** +3.42 +- 0.32 dB and -0.128 +- 0.013
+  LPIPS on the NSC benchmark, +2.55 +- 0.51 and -0.111 +- 0.011 on the iconic one (55 targets, 5 places, built
+  independently). Dropping any one place leaves the PSNR gap above 2.5 dB. Without the target's appearance code
+  it falls to +0.68 +- 0.27 and +0.46 +- 0.43: the appearance code carries most of the measured advantage.
+- **Every number the write-up quotes is now tied to its data.** 32 claims in `data/report/claims.json` name the
+  file and the computation behind them; `check_claims.py` exits non-zero when the data moves or when a document
+  stops quoting the value, and `tests/test_eval_claims.py` runs the same check, so a re-scored benchmark that
+  nobody has written up fails the suite.
+- The statistics are pure NumPy (the normal CDF from `math.erf`, the binomial tail summed with `math.comb`, both
+  checked against SciPy in the tests), so a table never fails to build over a dependency. 153 new tests.
