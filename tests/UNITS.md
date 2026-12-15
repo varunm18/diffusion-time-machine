@@ -2,7 +2,7 @@
 
 Written by `python tests/unit_map.py > tests/UNITS.md`. A unit is one Python file; its tests are the test files that import it or load it as a script (with their number of test functions). How to run them: [`tests/README.md`](README.md).
 
-**157 of 157 units have tests; 2710 test functions in 129 test files.**
+**157 of 157 units have tests; 2716 test functions in 129 test files.**
 
 ## The method: date-conditioned MVGenMaster (`src/timemachine/mvgen`)
 
@@ -227,7 +227,7 @@ Written by `python tests/unit_map.py > tests/UNITS.md`. A unit is one Python fil
 
 | Unit | Tests |
 |---|---|
-| `paper/figures/build_figures.py` | [`test_paper_figures.py`](test_paper_figures.py) (21) |
-| `paper/figures/make_assets.py` | [`test_paper_figures.py`](test_paper_figures.py) (21) |
-| `paper/figures/tikz.py` | [`test_paper_figures.py`](test_paper_figures.py) (21) |
+| `paper/figures/build_figures.py` | [`test_paper_figures.py`](test_paper_figures.py) (27) |
+| `paper/figures/make_assets.py` | [`test_paper_figures.py`](test_paper_figures.py) (27) |
+| `paper/figures/tikz.py` | [`test_paper_figures.py`](test_paper_figures.py) (27) |
 

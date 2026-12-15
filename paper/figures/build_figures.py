@@ -9,6 +9,14 @@ priors (warped pixels, Plücker rays) of MVGenMaster's frozen multi-view U-Net; 
 its date (Fourier features, MLP) and its look code (MLP), added to the timestep embedding that each ResBlock reads.
 Trained: the two MLPs and LoRA. The same inputs and cameras at two dates give the apse before and after the fire.
 
+``teaser``: the first-page figure. Three camera paths, each from three real photographs (with their dates) and
+generated at two target dates with the same cameras and noise: Notre-Dame before and after the 2019 fire, the Avenue
+de l'Opéra (not in training) at 2015 and 1900, and the Opéra Garnier (not in training) from historical prints at 1876
+and 2015.
+
+``bench_examples``: six unseen benchmark targets (columns) as the real photo, the released MVGenMaster, ours and NSC
+render them (rows), with each column's place, target date and input dates.
+
 ``data``: how MegaScenes becomes training samples: dated photos of a place across eras, the census and selection
 of places, what is computed per photo (depth, classes, look code, co-visibility) and one training sample.
 
@@ -21,7 +29,6 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import numpy as np
 
 from tikz import BLK, LBL, SML, TTL, Fig, compile_figure
 
@@ -49,6 +56,79 @@ def rainbow_chip(f: Fig, x: float, y: float, s: float) -> None:
     for k, h in enumerate(hues):
         f.add(rf"\definecolor{{hue{k}}}{{HTML}}{{{h}}}")
         f.rect(x + k * s / 6, y, x + (k + 1) * s / 6, y + s, fill=f"hue{k}")
+
+
+# The teaser's rows: the inputs' date labels, the two target dates with a note on what changes, and the frames
+# (make_assets.TEASER_FRAMES). The rows are named in the figure's caption.
+TEASER_ROWS = [
+    ("nd", ["2010", "2017", "2016"], [("2016", "spire and lead roof"), ("2021", "burned roof, scaffolding")], (3, 17)),
+    ("avenue", ["2016"] * 3, [("2015", "traffic, color"), ("1900", "no traffic, monochrome")], (2, 10)),
+    ("garnier", ["1870s", "c.1900", "1870s"], [("1876", "sepia print"), ("2015", "color, green dome, crowd")],
+     (4, 16)),
+]
+
+
+def date_badge(f: Fig, x: float, y: float, s: str, size: float = 6.2) -> None:
+    """A dark, semi-transparent label with a target date, its top-left corner at (x, y)."""
+    font = rf"\fontsize{{{size}}}{{{size * 1.2:.2f}}}\selectfont\bfseries"
+    f.add(rf"\node[anchor=north west,fill=black,fill opacity=0.6,text opacity=1,text=white,rounded corners=1pt,"
+          rf"inner xsep=2.2pt,inner ysep=1.3pt,font={font}] at ({x:.4f},{y:.4f}) {{{s}}};")
+
+
+def teaser() -> Fig:
+    """4.86 in wide, included at its natural size, so its type sizes are the printed ones. Every image has a thin
+    black border; the target dates are dark labels."""
+    f = Fig()
+    tile, gap, pair_gap = 1.00, 0.02, 0.10          # output tiles, the gap inside a date's pair, between the dates
+    thumb, tgap = 0.32, 0.02                         # input thumbnails, three to a column as tall as a tile
+    x_in, x_out = 0.0, 0.64                          # left edges of the inputs column and the outputs
+    border = dict(border="black", lw=0.3)
+    row_h = tile + 0.17
+    top = 3 * row_h + 0.15
+    x_end = x_out + 4 * tile + 2 * gap + pair_gap
+    f.text(x_in + thumb / 2, top - 0.02, "Inputs", size=6.2, anchor="north", bold=True)
+    f.text((x_out + x_end) / 2, top - 0.02, "Output views at target dates", size=6.2, anchor="north", bold=True)
+    for r, (key, inputs, outputs, frames) in enumerate(TEASER_ROWS):
+        y1 = top - 0.15 - r * row_h                  # the row's top
+        y0 = y1 - tile                                # the tiles' bottom
+        for k, label in enumerate(inputs):            # the three inputs with their dates
+            yk = y1 - (k + 1) * thumb - k * tgap
+            f.img(a(f"teaser/{key}_in{k}.jpg"), x_in, yk, thumb, thumb, **border)
+            white_label(f, x_in + 0.015, yk + 0.012, label, size=4.6)
+        f.line([(x_in + thumb + 0.05, y0 + tile / 2), (x_out - 0.06, y0 + tile / 2)], lw=0.6)
+        for d, (date, note) in enumerate(outputs):    # two target dates, two views each
+            xd = x_out + d * (2 * tile + gap + pair_gap)
+            for k, frame in enumerate(frames):
+                f.img(a(f"teaser/{key}_{date}_{frame:02d}.jpg"), xd + k * (tile + gap), y0, tile, tile, **border)
+            date_badge(f, xd + 0.03, y1 - 0.03, date)
+            f.text(xd + tile + gap / 2, y0 - 0.025, note, size=5.4, anchor="north", color="ink")
+    return f
+
+
+BENCH_PLACES = ("Notre-Dame", "Opéra Garnier", "Sydney", "Vilnius", "Great Sphinx", "Forth Bridge")
+BENCH_ROWS = (("gt", "Ground truth", "ink"), ("released", "MVGenMaster", "muted"), ("ours", "Ours", "gen"),
+              ("nsc", "NSC", "muted"))
+
+
+def bench_examples() -> Fig:
+    """5.5 in wide. Columns: the sets of ``make_assets.BENCH_SETS``; rows: ``BENCH_ROWS``."""
+    f = Fig()
+    sets = json.loads((A / "bench" / "bench.json").read_text())
+    x0, tile, gap = 0.66, 0.785, 0.02
+    top = 4 * (tile + gap) + 0.36
+    for k, (info, place) in enumerate(zip(sets, BENCH_PLACES)):
+        x = x0 + k * (tile + gap)
+        inputs = ", ".join(str(int(y)) for y in sorted(info["inputs"]))
+        f.text(x + tile / 2, top - 0.01, rf"{place}, {int(info['target'])}", size=5.6, anchor="north", bold=True)
+        f.text(x + tile / 2, top - 0.125, rf"inputs {inputs}", size=5.0, anchor="north", color="muted")
+        for r, (method, _, colour) in enumerate(BENCH_ROWS):
+            y = top - 0.26 - (r + 1) * tile - r * gap
+            border = {"gt": None, "ours": "gen"}.get(method)
+            f.img(a(f"bench/{method}_{k}.jpg"), x, y, tile, tile, border=border, lw=0.8)
+    for r, (_, label, colour) in enumerate(BENCH_ROWS):
+        y = top - 0.26 - (r + 0.5) * tile - r * gap
+        f.text(x0 - 0.05, y, label, size=6.0, anchor="east", color=colour, bold=(label == "Ours"))
+    return f
 
 
 def method() -> Fig:
@@ -402,7 +482,7 @@ def comparison_table() -> Table:
 
 
 def main() -> None:
-    for name, build in (("method", method), ("data", data)):
+    for name, build in (("teaser", teaser), ("bench_examples", bench_examples), ("method", method), ("data", data)):
         png = compile_figure(name, build(), HERE)
         print(png)
     for name, build in (("results_table", results_table), ("comparison_table", comparison_table)):

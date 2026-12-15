@@ -8,6 +8,11 @@ Notre-Dame's co-visibility matrix, and for one path camera the references' pixel
 (each and all together, as in the 3D priors) and its ray directions (the Plücker rays' direction part as colour). Runs in the repository's ``.venv`` (CPU):
 
     .venv/bin/python paper/figures/make_assets.py
+    .venv/bin/python paper/figures/make_assets.py --teaser-only     # only the teaser's and benchmark's images
+
+The teaser's images (``assets/teaser/``) are the three input crops and two generated frames per date of three camera
+paths: Notre-Dame's apse at 2016 and 2021 (ms1), the Avenue de l'Opéra at 2015 and 1900 (ms2) and the Opéra Garnier
+from 1870s prints at 1876 and 2015 (ms1); ``TEASER`` names them.
 """
 from __future__ import annotations
 
@@ -25,6 +30,24 @@ ND = REPO / "data" / "datasets" / "25512_model0_v2"
 PATH = REPO / "data" / "experiments" / "mvgen" / "multi" / "ms1" / "path_nd_apse_f21"
 CKPT = REPO / "data" / "experiments" / "mvgen" / "multi" / "ms1" / "checkpoints" / "step_220000.pt"   # look statistics
 from timemachine.mvgen.look import ADE20K_GROUPS as GROUPS  # noqa: E402  (the look code's own class groups)
+
+MULTI = REPO / "data" / "experiments" / "mvgen" / "multi"
+# The teaser's rows: the folder of each date's camera-path frames (frame_XX.png; ref_0..2.png are the inputs the model
+# saw), and the two frames shown per date.
+TEASER = {
+    "nd": {"2016": MULTI / "ms1" / "path_nd_apse_f21" / "2016", "2021": MULTI / "ms1" / "path_nd_apse_f21" / "2021"},
+    "avenue": {"2015": MULTI / "ms2" / "avenue_opera" / "s1" / "2015", "1900": MULTI / "ms2" / "avenue_opera" / "s1" / "1900"},
+    "garnier": {"1876": MULTI / "ms1" / "btf_garnier" / "path_1876" / "1876",
+                "2015": MULTI / "ms1" / "btf_garnier" / "path_2015" / "2015"},
+}
+TEASER_FRAMES = {"nd": (3, 17), "avenue": (2, 10), "garnier": (4, 16)}
+# The benchmark examples: one unseen target (t0) of six sets, as the ground truth, the released model, ours (the
+# target's appearance) and NSC (its embedding fitted to the target) render it (seed 0).
+BENCH = REPO / "data" / "benchmark" / "nsc"
+BENCH_SETS = ("25512_model0_v2__mod-aft__1", "195324_model0__p0", "1752_model0__p1", "24906_model0__p1",
+              "131955_model0__p1", "3531_model0__p1")
+BENCH_METHODS = {"gt": "gt/{set}/t0.png", "released": "released/{set}/s0_t0.png",
+                 "ours": "ours_own_look/{set}/s0_t0.png", "nsc": "nsc/{set}/t0.png"}
 
 GROUP_RGB = {"sky": (120, 170, 220), "building": (205, 180, 140), "vegetation": (95, 160, 90),
              "ground": (150, 150, 150), "water": (70, 120, 190), "other": (60, 60, 60)}
@@ -86,7 +109,45 @@ def _splat(points: list, colours: list, K: np.ndarray, w2c: np.ndarray, H: int, 
     return Image.fromarray(out)
 
 
+def teaser_assets(out: Path = OUT / "teaser", size: int = 384) -> list[Path]:
+    """Write the teaser's images as squares of side ``size``: ``<row>_in<k>.jpg`` (the three inputs the model saw, from the
+    first date's folder) and ``<row>_<date>_<frame>.jpg`` (the generated frames of ``TEASER_FRAMES``)."""
+    out.mkdir(parents=True, exist_ok=True)
+    written = []
+    for row, dates in TEASER.items():
+        first = next(iter(dates.values()))
+        for k in range(3):
+            written.append(out / f"{row}_in{k}.jpg")
+            Image.open(first / f"ref_{k}.png").convert("RGB").resize((size, size)).save(written[-1], quality=92)
+        for date, folder in dates.items():
+            for frame in TEASER_FRAMES[row]:
+                written.append(out / f"{row}_{date}_{frame:02d}.jpg")
+                Image.open(folder / f"frame_{frame:02d}.png").convert("RGB").resize((size, size)).save(
+                    written[-1], quality=92)
+    return written
+
+
+def benchmark_assets(out: Path = OUT / "bench", size: int = 320) -> list[Path]:
+    """Write ``<method>_<k>.jpg`` (``BENCH_METHODS``, ``k`` the index in ``BENCH_SETS``) as squares of side ``size``
+    and ``bench.json``: each set's input and target dates (its cameras file)."""
+    out.mkdir(parents=True, exist_ok=True)
+    written, dates = [], []
+    for k, name in enumerate(BENCH_SETS):
+        for method, pattern in BENCH_METHODS.items():
+            written.append(out / f"{method}_{k}.jpg")
+            Image.open(BENCH / pattern.format(set=name)).convert("RGB").resize((size, size)).save(written[-1], quality=92)
+        cams = json.loads((BENCH / "cameras" / f"{name}.json").read_text())
+        dates.append({"set": name, "inputs": cams["dates"][:cams["n_ref"]], "target": cams["dates"][cams["n_ref"]]})
+    (out / "bench.json").write_text(json.dumps(dates, indent=1))
+    return written
+
+
 def main() -> None:
+    import sys
+    if "--teaser-only" in sys.argv[1:]:
+        print(f"{len(teaser_assets())} teaser images in {OUT / 'teaser'}, "
+              f"{len(benchmark_assets())} benchmark images in {OUT / 'bench'}")
+        return
     OUT.mkdir(parents=True, exist_ok=True)
     views = pd.read_parquet(ND / "views.parquet")
     cams = json.loads((PATH / "cameras.json").read_text())
@@ -157,6 +218,8 @@ def main() -> None:
     blues = matplotlib.colormaps["Blues"](np.clip(sub, 0, 1))[..., :3]
     Image.fromarray((blues * 255).astype(np.uint8)).resize((384, 384), Image.NEAREST).save(OUT / "covis_nd.png")
     warp_assets(views, cams)
+    teaser_assets()
+    benchmark_assets()
     print(f"assets in {OUT}: {sorted(p.name for p in OUT.iterdir())}")
 
 

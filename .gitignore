@@ -16,3 +16,6 @@ test*_ws/
 /external/
 .DS_Store
 .coverage
+
+# The class report is kept locally only, never pushed
+paper/report/

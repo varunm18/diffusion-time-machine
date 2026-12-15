@@ -197,3 +197,76 @@ def test_the_splat_projects_points_and_keeps_the_nearest():
     assert out[5, 5].tolist() == [0, 255, 0]                # the nearer of two points on the same pixel
     assert (out.reshape(-1, 3) == [0, 0, 255]).all(axis=1).sum() == 0       # behind the camera: dropped
     assert (out.reshape(-1, 3) == [9, 9, 9]).all(axis=1).sum() == 0         # outside the frame: dropped
+
+
+# ----------------------------------------------------------------------------- the teaser and the benchmark examples
+def test_a_date_badge_is_a_dark_semi_transparent_label_with_the_date():
+    fig = tikz.Fig()
+    build_figures.date_badge(fig, 0.1, 0.9, "1900")
+    assert fig.L[-1].startswith(r"\node[anchor=north west,fill=black,fill opacity=0.6") and fig.L[-1].endswith("{1900};")
+
+
+def test_the_teaser_shows_three_inputs_and_four_frames_per_row_with_a_badge_per_date():
+    body = build_figures.teaser().body()
+    for key, inputs, outputs, frames in build_figures.TEASER_ROWS:
+        assert sum(f"teaser/{key}_in{k}.jpg" in body for k in range(3)) == 3
+        for date, _ in outputs:
+            assert all(f"teaser/{key}_{date}_{frame:02d}.jpg" in body for frame in frames)
+            assert body.count(f"{{{date}}};") >= 1
+    assert body.count("includegraphics") == 3 * (3 + 4)
+    assert body.count(r"\draw[black,line width=0.3pt]") == 3 * (3 + 4)        # a thin black border on every image
+
+
+def test_the_teaser_rows_name_the_frames_make_assets_writes():
+    assert {key: frames for key, *_, frames in build_figures.TEASER_ROWS} == make_assets.TEASER_FRAMES
+
+
+def test_the_benchmark_examples_show_every_method_for_every_set():
+    body = build_figures.bench_examples().body()
+    assert body.count("includegraphics") == len(make_assets.BENCH_METHODS) * len(make_assets.BENCH_SETS)
+    assert all(f"{{{label}}};" in body for _, label, _ in build_figures.BENCH_ROWS)
+    assert len(build_figures.BENCH_PLACES) == len(make_assets.BENCH_SETS)
+
+
+@pytest.fixture
+def frames(tmp_path, monkeypatch):
+    """Camera-path folders with ref_0..2.png and frame_00..20.png, one per teaser date."""
+    teaser = {}
+    for row in make_assets.TEASER:
+        teaser[row] = {}
+        for date in make_assets.TEASER[row]:
+            folder = tmp_path / "paths" / row / date
+            folder.mkdir(parents=True)
+            for name in [f"ref_{k}" for k in range(3)] + [f"frame_{k:02d}" for k in range(21)]:
+                Image.new("RGB", (32, 32), (10, 20, 30)).save(folder / f"{name}.png")
+            teaser[row][date] = folder
+    monkeypatch.setattr(make_assets, "TEASER", teaser)
+    return tmp_path
+
+
+def test_teaser_assets_writes_each_rows_inputs_and_chosen_frames_as_squares(frames):
+    written = make_assets.teaser_assets(frames / "out", size=16)
+    names = {p.name for p in written}
+    for row, dates in make_assets.TEASER.items():
+        assert {f"{row}_in{k}.jpg" for k in range(3)} <= names
+        for date in dates:
+            assert {f"{row}_{date}_{f:02d}.jpg" for f in make_assets.TEASER_FRAMES[row]} <= names
+    assert len(written) == len(make_assets.TEASER) * (3 + 2 * 2)
+    assert all(Image.open(p).size == (16, 16) for p in written)
+
+
+def test_benchmark_assets_writes_every_method_and_the_sets_dates(tmp_path, monkeypatch):
+    import json
+    bench = tmp_path / "bench"
+    for name in make_assets.BENCH_SETS:
+        for pattern in make_assets.BENCH_METHODS.values():
+            path = bench / pattern.format(set=name)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            Image.new("RGB", (40, 40)).save(path)
+        (bench / "cameras").mkdir(exist_ok=True)
+        (bench / "cameras" / f"{name}.json").write_text(json.dumps({"n_ref": 3, "dates": [1900, 1901, 1902, 2015.5]}))
+    monkeypatch.setattr(make_assets, "BENCH", bench)
+    written = make_assets.benchmark_assets(tmp_path / "out", size=20)
+    assert len(written) == len(make_assets.BENCH_SETS) * len(make_assets.BENCH_METHODS)
+    dates = json.loads((tmp_path / "out" / "bench.json").read_text())
+    assert dates[0] == {"set": make_assets.BENCH_SETS[0], "inputs": [1900, 1901, 1902], "target": 2015.5}
