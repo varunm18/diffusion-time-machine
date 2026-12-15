@@ -350,10 +350,10 @@ def data() -> Fig:
         x, y = 0.10 + (k % 3) * T, 1.27 - (k // 3) * T
         f.img(a(f"era_{k}.jpg"), x, y, T, T)
         white_label(f, x + 0.025, y + 0.02, str(year))
-    f.text(0.10, 0.66, r"MegaScenes: Commons photos, COLMAP poses", size=SML, anchor="north west")
-    f.text(0.10, 0.52, r"date from metadata and title:", size=LBL, anchor="north west")
+    f.text(0.10, 0.66, r"MegaScenes Commons photos with COLMAP poses", size=SML, anchor="north west")
+    f.text(0.10, 0.52, r"date from metadata and title", size=LBL, anchor="north west")
     f.text(0.10, 0.38, r"``1890s'' $\rightarrow$ [1890, 1899]", size=LBL, anchor="north west")
-    f.text(0.10, 0.22, r"Notre-Dame: 1,115 photos, 1859--2023", size=SML, anchor="north west")
+    f.text(0.10, 0.22, r"Notre-Dame has 1,115 photos from 1859--2023", size=SML, anchor="north west")
     f.line([(1.78, 1.05), (1.86, 1.05)])
 
     # ---------------------------------------------------------------- 2. which places
@@ -404,9 +404,9 @@ def data() -> Fig:
     f.text(xl, 0.840 - tile / 2 - 0.03, r"appearance code $a$", size=LBL, anchor="north west")
     f.img(a("covis_nd.png"), 4.52, 1.290, 0.48, 0.48)
     f.text(4.76, 1.260, "co-visibility", size=LBL, anchor="north")
-    f.text(3.32, 0.40, r"depth: Depth-Pro, scaled to COLMAP points", size=SML, anchor="west")
-    f.text(3.32, 0.28, r"appearance: mean color of each class, tone (24 numbers)", size=SML, anchor="west")
-    f.text(3.32, 0.16, r"co-visibility: COLMAP points two photos share", size=SML, anchor="west")
+    f.text(3.32, 0.40, r"Depth-Pro depth, scaled to COLMAP points", size=SML, anchor="west")
+    f.text(3.32, 0.28, r"appearance code of class colors and tone (24 numbers)", size=SML, anchor="west")
+    f.text(3.32, 0.16, r"co-visibility from shared COLMAP points", size=SML, anchor="west")
     f.line([(5.12, 1.05), (5.20, 1.05)])
 
     # ---------------------------------------------------------------- 4. one training sample
@@ -418,16 +418,16 @@ def data() -> Fig:
         f.img(a(f"sample_{k}.jpg"), x, 1.20, S, S)
         white_label(f, x + 0.02, 1.215, str(years[k]))
     f.rect(5.28, 1.20, 5.28 + 3 * S, 1.20 + S, draw="ref", lw=0.8)
-    f.text(5.28, 1.16, r"3 references: co-visible, with depth", size=SML, anchor="north west")
+    f.text(5.28, 1.16, r"3 co-visible input views with depth", size=SML, anchor="north west")
     S2 = 1.56 / 5
     for k in range(5):
         x = 5.28 + k * S2
         f.img(a(f"sample_{k + 3}.jpg"), x, 0.62, S2, S2)
         white_label(f, x + 0.015, 0.632, str(years[k + 3]), size=5.0)
     f.rect(5.28, 0.62, 5.28 + 5 * S2, 0.62 + S2, draw="gen", lw=0.8)
-    f.text(5.28, 0.58, r"5 targets: an anchor, 4 co-visible", size=SML, anchor="north west")
-    f.text(5.28, 0.36, r"references from another period", size=SML, anchor="north west")
-    f.text(5.28, 0.24, r"half of the time (here: before the fire)", size=SML, anchor="north west")
+    f.text(5.28, 0.58, r"5 targets, an anchor and 4 co-visible views", size=SML, anchor="north west")
+    f.text(5.28, 0.36, r"inputs from another period", size=SML, anchor="north west")
+    f.text(5.28, 0.24, r"half of the time (here before the fire)", size=SML, anchor="north west")
     return f
 
 
